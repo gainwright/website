@@ -17,14 +17,25 @@ export function isAdmin(req: Request): boolean {
   return !!found && timingSafeEqual(sha(found.slice(COOKIE.length + 1)), sha(cookieValue()));
 }
 
-// A few wrong keys and the door shuts for a while. Held in memory, so it resets on restart.
-const tries = new Map<string, number[]>();
-export function tooManyTries(address: string): boolean {
-  const now = Date.now(), recent = (tries.get(address) || []).filter((t) => now - t < 15 * 60 * 1000);
-  if (tries.size > 5000) tries.clear();
-  recent.push(now);
-  tries.set(address, recent);
-  return recent.length > 8;
+// A few wrong keys and the door shuts for a while. Counted per visitor address and, because an
+// address can be faked by anyone who reaches the server directly, across everyone as well.
+// Held in memory, so it resets on restart.
+const WINDOW_MS = 15 * 60 * 1000, MAX_PER_ADDRESS = 8, MAX_OVERALL = 40;
+const fails = new Map<string, number[]>();
+let allFails: number[] = [];
+/** True while sign-in is shut, for this address or for everyone. */
+export function lockedOut(address: string): boolean {
+  const now = Date.now(), fresh = (t: number) => now - t < WINDOW_MS;
+  allFails = allFails.filter(fresh);
+  return allFails.length >= MAX_OVERALL || (fails.get(address) || []).filter(fresh).length >= MAX_PER_ADDRESS;
+}
+export function recordFailure(address: string): void {
+  const now = Date.now(), fresh = (t: number) => now - t < WINDOW_MS;
+  // Drop addresses with nothing recent, so the table cannot grow without bound.
+  if (fails.size > 2000) for (const [key, times] of fails) if (!times.some(fresh)) fails.delete(key);
+  if (fails.size > 4000) for (const key of fails.keys()) { fails.delete(key); if (fails.size <= 2000) break; }
+  fails.set(address, [...(fails.get(address) || []).filter(fresh), now]);
+  allFails.push(now);
 }
 export function clientAddress(req: Request): string {
   const cf = req.headers.get("cf-connecting-ip");

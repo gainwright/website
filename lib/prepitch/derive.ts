@@ -1,5 +1,5 @@
 // Turns the seven booking answers into the first draft of a "Before our call" page.
-import { blank, list, newId, save, type Rec } from "./store";
+import { blank, newId, save, type Rec } from "./store";
 
 const line = (v: unknown, max = 200) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
 const items = (v: unknown) => (Array.isArray(v) ? v.slice(0, 12).map((x) => line(x, 60)).filter(Boolean) : []);
@@ -55,13 +55,11 @@ export function fromAnswers(rec: Rec, body: Record<string, unknown>, answers: st
 }
 
 /**
- * Called when someone sends the booking form. Starts their page, or refreshes it if they have sent
- * the form before and nothing has gone out to them yet. Returns the page id.
+ * Called when someone sends the booking form. Always starts a new page: the form is open to anyone,
+ * so a submission must never be able to change a page that already exists. Returns the page id.
  */
 export async function draftFromBooking(body: Record<string, unknown>, answers: string[]): Promise<string> {
-  const email = line(body.email, 254).toLowerCase();
-  const earlier = (await list()).find((r) => !r.sentAt && r.email.toLowerCase() === email);
-  const rec = fromAnswers(earlier || blank(newId(line(body.company, 120))), body, answers);
+  const rec = fromAnswers(blank(newId(line(body.company, 120))), body, answers);
   await save(rec);
   return rec.id;
 }
