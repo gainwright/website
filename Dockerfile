@@ -16,6 +16,9 @@ ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
 COPY --from=build /app/public ./public
 COPY --from=build /app/.next/standalone ./
 COPY --from=build /app/.next/static ./.next/static
+# ffmpeg converts the video messages on "Before our call" pages; /data holds those pages and is
+# mounted as a persistent volume, so it has to belong to the user the server runs as.
+RUN apk add --no-cache ffmpeg && mkdir -p /data/prepitch && chown -R node:node /data
 USER node
 EXPOSE 3000
 CMD ["node", "server.js"]

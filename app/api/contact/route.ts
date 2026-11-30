@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import nodemailer from "nodemailer";
+import { draftFromBooking } from "@/lib/prepitch/derive";
 
 export const runtime = "nodejs";
 
@@ -204,6 +205,17 @@ export async function POST(req: Request) {
   if (!mail) return NextResponse.json({ ok: false, error: "Invalid submission" }, { status: 400 });
   // Counted only once a submission is valid, so junk requests cannot use up the allowance.
   if (limited(clientAddress(req))) return NextResponse.json({ ok: false, error: "Too many requests" }, { status: 429 });
+
+  // A booking also starts that person's "Before our call" page, ready for us to finish and send.
+  // If that fails the answers still reach us; the page can be started by hand.
+  if (body.type === "call-request") {
+    try {
+      const id = await draftFromBooking(body, mail.lines.slice(0, -2));
+      mail.lines.push("", `Their "Before our call" page is drafted. Add the call time and your video, then send it: https://gainwright.ai/before/admin?id=${id}`);
+    } catch (err) {
+      console.error("[contact] could not draft the Before our call page:", err);
+    }
+  }
 
   const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS } = process.env;
   if (!SMTP_HOST || !SMTP_USER || !SMTP_PASS) {
