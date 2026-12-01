@@ -70,7 +70,7 @@
       var subject=h("input",{type:"text", value:j.message.subject}), body=h("textarea",{rows:"18"}); body.value=j.message.body;
       [subject, body].forEach(function(el){ el.addEventListener("input", function(){ msgEdited=true; }); });
       // The preview is the wide-screen page, drawn at full size and scaled down to fit its box.
-      var frame=h("iframe",{src:"/before/"+id, title:"The page as they will see it"}), frameBox=h("div",{class:"frame"},[frame]);
+      var frame=h("iframe",{src:"/for/"+id, title:"The page as they will see it"}), frameBox=h("div",{class:"frame"},[frame]);
       function fitFrame(){ frame.style.transform="scale("+(frameBox.clientWidth/1600)+")"; }
       window.addEventListener("resize", fitFrame);
       var sendNote=h("p",{class:rec.sentAt?"good":"muted", text:rec.sentAt?"Sent "+dateText(rec.sentAt)+" to "+rec.email+".":"Not sent yet."});
@@ -83,7 +83,7 @@
           if(!r.ok){ status.textContent=r.error||"Not saved."; return false; }
           rec=r.record; status.textContent="Saved";
           if(!msgEdited){ subject.value=r.message.subject; body.value=r.message.body; }
-          frame.src="/before/"+id+"?t="+Date.now(); return true; });
+          frame.src="/for/"+id+"?t="+Date.now(); return true; });
       }
 
       /* video */
@@ -92,10 +92,10 @@
         videoBox.textContent=""; clearTimeout(poll);
         var file=h("input",{type:"file", accept:"video/*"}), bar=h("progress",{max:"100", value:"0", hidden:true}), note=h("p",{class:"muted"});
         if(rec.video==="ready"){ note.textContent="A video is on the page.";
-          videoBox.appendChild(h("video",{src:"/before/"+id+"/video?v="+rec.videoV, controls:true, playsinline:true, preload:"metadata"}));
-          videoBox.appendChild(h("button",{class:"btn ghost", type:"button", text:"Take the video off", onclick:function(){ if(!confirm("Take the video off this page?")) return; api("DELETE","/api/before/records/"+id+"/video").then(function(){ rec.video=""; drawVideo(); frame.src="/before/"+id+"?t="+Date.now(); refreshMsg(); }); }}));
+          videoBox.appendChild(h("video",{src:"/for/"+id+"/video?v="+rec.videoV, controls:true, playsinline:true, preload:"metadata"}));
+          videoBox.appendChild(h("button",{class:"btn ghost", type:"button", text:"Take the video off", onclick:function(){ if(!confirm("Take the video off this page?")) return; api("DELETE","/api/before/records/"+id+"/video").then(function(){ rec.video=""; drawVideo(); frame.src="/for/"+id+"?t="+Date.now(); refreshMsg(); }); }}));
         } else if(rec.video==="processing"){ note.textContent="Preparing the video so it plays on every phone. This takes about a minute; you can leave this page.";
-          poll=setTimeout(function(){ api("GET","/api/before/records/"+id).then(function(r){ if(r.ok){ rec.video=r.record.video; rec.videoV=r.record.videoV; if(rec.video!=="processing"){ frame.src="/before/"+id+"?t="+Date.now(); refreshMsg(); } } drawVideo(); }); }, 4000);
+          poll=setTimeout(function(){ api("GET","/api/before/records/"+id).then(function(r){ if(r.ok){ rec.video=r.record.video; rec.videoV=r.record.videoV; if(rec.video!=="processing"){ frame.src="/for/"+id+"?t="+Date.now(); refreshMsg(); } } drawVideo(); }); }, 4000);
         } else if(rec.video==="failed"){ note.textContent="That video could not be prepared. Try another file."; note.className="err"; }
         else note.textContent="No video yet. Without one the page still works; it just leaves the video card off the first slide.";
         videoBox.appendChild(note);
@@ -152,7 +152,7 @@
             h("div",{class:"bar"},[h("button",{class:"btn", type:"button", text:"Save and refresh the preview", onclick:saveAll}), status])
           ]),
           h("div",{},[
-            h("section",{class:"card"},[h("h2",{text:"Preview"}), frameBox, h("p",{},[h("a",{href:"/before/"+id, target:"_blank", rel:"noopener", text:"Open it full size"})])]),
+            h("section",{class:"card"},[h("h2",{text:"Preview"}), frameBox, h("p",{},[h("a",{href:"/for/"+id, target:"_blank", rel:"noopener", text:"Open it full size"})])]),
             h("section",{class:"card"},[h("h2",{text:"5. Send it"}), h("label",{class:"f"},[h("span",{text:"Subject"}), subject]), h("label",{class:"f"},[h("span",{text:"Message"}), body]),
               h("div",{class:"bar"},[sendBtn, copyBtn]), sendNote]),
             rec.answers && rec.answers.length ? h("section",{class:"card"},[h("h2",{text:"Their answers, as sent"}), h("pre",{text:rec.answers.join("\n")})]) : null,

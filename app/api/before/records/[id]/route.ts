@@ -14,7 +14,7 @@ export async function GET(req: Request, { params }: Ctx) {
   if (!isAdmin(req)) return denied();
   const rec = await load((await params).id);
   if (!rec) return missing();
-  return NextResponse.json({ ok: true, record: rec, message: defaultMessage(rec), url: `${SITE}/before/${rec.id}` });
+  return NextResponse.json({ ok: true, record: rec, message: defaultMessage(rec), url: `${SITE}/for/${rec.id}` });
 }
 
 export async function PUT(req: Request, { params }: Ctx) {
@@ -28,7 +28,7 @@ export async function PUT(req: Request, { params }: Ctx) {
     return NextResponse.json({ ok: false, error: "Invalid request" }, { status: 400 });
   }
   await save(applyEdits(rec, body));
-  return NextResponse.json({ ok: true, record: rec, message: defaultMessage(rec), url: `${SITE}/before/${rec.id}` });
+  return NextResponse.json({ ok: true, record: rec, message: defaultMessage(rec), url: `${SITE}/for/${rec.id}` });
 }
 
 export async function DELETE(req: Request, { params }: Ctx) {

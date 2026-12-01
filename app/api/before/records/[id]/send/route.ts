@@ -22,7 +22,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     subject = typeof body?.subject === "string" ? body.subject.replace(/[\r\n]+/g, " ").trim().slice(0, 160) : "";
     text = typeof body?.body === "string" ? body.body.trim().slice(0, 6000) : "";
   } catch {}
-  const link = `${SITE}/before/${rec.id}`;
+  const link = `${SITE}/for/${rec.id}`;
   if (!subject || !text) return NextResponse.json({ ok: false, error: "The message needs a subject and some words." }, { status: 400 });
   if (!text.includes(link)) return NextResponse.json({ ok: false, error: "The message has lost its link to the page. Put it back, or reset the message." }, { status: 400 });
 
