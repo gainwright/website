@@ -33,7 +33,7 @@
   document.addEventListener('touchstart',function(e){tx=e.touches[0].clientX},{passive:true});
   document.addEventListener('touchend',function(e){ if(tx===null||mq.matches) return; var dx=e.changedTouches[0].clientX-tx; if(Math.abs(dx)>50){ dx<0?next():prev(); } tx=null; },{passive:true});
   window.addEventListener('resize',fit); fit();
-  // A link such as /before/abc#6 opens on that slide.
+  // A link such as /for/abc#6 opens on that slide.
   var start=parseInt((location.hash||'').slice(1),10); if(start>1) show(start-1);
   prog.style.width=((i+1)/n*100)+'%';
   // Don's message: open the overlay and play

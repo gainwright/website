@@ -252,7 +252,7 @@ ${sections}
 <div id="vo" aria-hidden="true">
   <div class="box">
     <div class="x" id="voclose"><span>Close</span><i>×</i></div>${hasVideo ? `
-    <video id="donv" src="/before/${rec.id}/video?v=${rec.videoV}" playsinline controls preload="metadata"></video>` : ""}
+    <video id="donv" src="/for/${rec.id}/video?v=${rec.videoV}" playsinline controls preload="metadata"></video>` : ""}
   </div>
 </div>
 
@@ -271,7 +271,7 @@ ${sections}
 /** The note that goes out with the link. Plain text, from Don. */
 export function defaultMessage(rec: Rec): { subject: string; body: string } {
   const call = callWords(rec.callAt);
-  const link = `${SITE}/before/${rec.id}`;
+  const link = `${SITE}/for/${rec.id}`;
   const video = rec.video === "ready";
   return {
     subject: call ? `Before our call on ${call.day}` : "Before we speak",

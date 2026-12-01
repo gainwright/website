@@ -1,12 +1,11 @@
-import { load } from "@/lib/prepitch/store";
-import { renderDeck } from "@/lib/prepitch/deck";
+import { validId } from "@/lib/prepitch/store";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/** The "Before our call" page for one person. The address is the only key to it, so it is never listed or indexed. */
+/** Pages used to live at /before/<id>. They are now at /for/<id>; this keeps any old link working. */
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const rec = await load((await params).id);
-  if (!rec) return new Response("Not found", { status: 404, headers: { "X-Robots-Tag": "noindex, nofollow" } });
-  return new Response(renderDeck(rec), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow", "Referrer-Policy": "no-referrer" } });
+  const { id } = await params;
+  if (!validId(id)) return new Response("Not found", { status: 404, headers: { "X-Robots-Tag": "noindex, nofollow" } });
+  return new Response(null, { status: 308, headers: { Location: `/for/${id}`, "X-Robots-Tag": "noindex, nofollow" } });
 }
