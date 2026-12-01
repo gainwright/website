@@ -22,89 +22,14 @@ function list(v: unknown): string {
   return Array.isArray(v) ? v.slice(0, 12).map((x) => line(x, 60)).filter(Boolean).join("; ") : "";
 }
 /**
- * One plain address and nothing else. Deliberately strict, because the scorecard sends mail to this
- * address: no commas, semicolons, brackets, quotes or spaces that a mail library could read as a
- * second recipient or a display name.
+ * One plain address and nothing else: no commas, semicolons, brackets, quotes or spaces that a mail
+ * library could read as a second recipient or a display name.
  */
 function isEmail(v: string): boolean {
   return v.length <= 254 && /^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/.test(v);
 }
 
-// Where visitors are sent to book: the seven questions on their own page, which lead on to the calendar.
-const BOOKING_URL = "https://gainwright.ai/book";
-const REPLY_FROM = process.env.CONTACT_REPLY_FROM || "Gainwright <hello@gainwright.ai>";
-const REPLY_TO = process.env.CONTACT_REPLY_TO || "hello@gainwright.ai";
-
-/**
- * The eight scorecard jobs, as written in components/sections/FirstCall.tsx. The reply to a visitor
- * only ever contains jobs from this list, so the form cannot be used to send someone arbitrary text.
- */
-const SCORECARD_JOBS = [
-  "Bank lines reconciled in your accounts every morning",
-  "A fitted connector between the two systems",
-  "An inbox agent that turns emails into tasks with owners",
-  "A quote drafter working from the last fifty you won",
-  "A weekly exceptions report, before the customer calls",
-  "A management report that writes itself from your accounts and your CRM",
-  "A credit-control agent that chases, politely, on schedule",
-  "Your written way of working, loaded into Claude",
-];
-
-type Mail = { subject: string; lines: string[]; replyTo: string; visitor?: { to: string; subject: string; lines: string[] } };
-
-// Limits on the reply sent to visitors, separate from and tighter than the limits on notifying us, so
-// the form cannot be used to mail a stranger repeatedly. Held in memory, so they reset on restart.
-const REPLY_WINDOW_MS = 24 * 60 * 60 * 1000;
-const MAX_REPLIES_PER_RECIPIENT = 2; // per mailbox, per day
-const MAX_REPLIES_PER_SENDER = 3; // per visitor network address, per day, so one visitor cannot use up the overall allowance
-const MAX_REPLIES_OVERALL = 60; // across everyone, per day
-const replies = new Map<string, number[]>();
-
-/**
- * The mailbox an address delivers to, as far as we can tell, so that variants of one address share a
- * limit: case is ignored, a "+tag" is dropped, and Gmail's dots and its googlemail.com name are folded.
- */
-function mailbox(address: string): string {
-  const at = address.lastIndexOf("@");
-  let local = address.slice(0, at).toLowerCase().split("+")[0];
-  let domain = address.slice(at + 1).toLowerCase();
-  if (domain === "googlemail.com") domain = "gmail.com";
-  if (domain === "gmail.com") local = local.replace(/\./g, "");
-  return `${local}@${domain}`;
-}
-
-/** Records and allows a reply to this address from this sender, or returns false if either has had its share. */
-function mayReply(address: string, sender: string): boolean {
-  const now = Date.now();
-  const fresh = (t: number) => now - t < REPLY_WINDOW_MS;
-  let total = 0;
-  for (const [key, times] of replies) {
-    const kept = times.filter(fresh);
-    if (kept.length) { replies.set(key, kept); if (key.startsWith("to:")) total += kept.length; } else replies.delete(key);
-  }
-  const toKey = `to:${mailbox(address)}`;
-  const fromKey = `from:${sender}`;
-  const to = replies.get(toKey) || [];
-  const from = replies.get(fromKey) || [];
-  if (to.length >= MAX_REPLIES_PER_RECIPIENT || from.length >= MAX_REPLIES_PER_SENDER || total >= MAX_REPLIES_OVERALL) return false;
-  replies.set(toKey, [...to, now]);
-  replies.set(fromKey, [...from, now]);
-  return true;
-}
-
-/** The email a visitor gets back after asking for their scorecard list. */
-function scorecardReply(jobs: string[]): { subject: string; lines: string[] } {
-  const opening = jobs.length
-    ? [`You ticked ${jobs.length} of 8. Here is what we would fit for each:`, "", ...jobs.map((j, i) => `${i + 1}. ${j}`)]
-    : ["You ticked none of the eight, which means the business is already running tighter than most."];
-  const next = jobs.length
-    ? "The next step is a free 20 minute call. You walk us through one of these jobs and leave with a rough figure for what it costs you a year."
-    : "If there is a job that eats the week and was not on the list, there is a free 20 minute call. You walk us through it and leave with a rough figure for what it costs you a year.";
-  return {
-    subject: "Your list: the jobs AI should already be doing for you",
-    lines: [...opening, "", next, "", `Answer seven short questions and pick a time: ${BOOKING_URL}`, "", "Or just reply to this email.", "", "Don Demetrius", "Gainwright", "gainwright.ai"],
-  };
-}
+type Mail = { subject: string; lines: string[]; replyTo: string };
 
 /** Turns a form payload into an email, or returns null if it is not a valid submission. */
 function compose(body: Fields): Mail | null {
@@ -135,17 +60,6 @@ function compose(body: Fields): Mail | null {
         "",
         "They were sent on to the calendar to pick a time. If no booking follows, they answered but did not book.",
       ],
-    };
-  }
-  if (body.type === "scorecard") {
-    const sent = Array.isArray(body.jobs) ? body.jobs.slice(0, 8).map((j) => line(j)) : [];
-    const jobs = SCORECARD_JOBS.filter((j) => sent.includes(j));
-    const score = jobs.length;
-    return {
-      subject: `Scorecard: ${email}, ${score} of 8`,
-      replyTo: email,
-      lines: [`${email} asked for their scorecard list.`, `Score: ${score} of 8`, "", "Jobs ticked:", ...(jobs.length ? jobs.map((j) => `- ${j}`) : ["-"])],
-      visitor: { to: email, ...scorecardReply(jobs) },
     };
   }
   return null;
@@ -231,16 +145,7 @@ export async function POST(req: Request) {
   try {
     const port = Number(SMTP_PORT) || 465;
     const transport = nodemailer.createTransport({ host: SMTP_HOST, port, secure: port === 465, auth: { user: SMTP_USER, pass: SMTP_PASS } });
-    // Decided before we are notified, so our copy says whether the visitor was sent their list or needs it sending by hand.
-    const reply = mail.visitor && mayReply(mail.visitor.to, clientAddress(req)) ? mail.visitor : null;
-    const note = !mail.visitor ? [] : ["", reply ? "They have been emailed their list automatically." : "NOT emailed their list: the daily limit for automatic replies was reached. Reply to this email to send it by hand."];
-    await transport.sendMail({ from: FROM, to: TO, replyTo: mail.replyTo, subject: mail.subject, text: [...mail.lines, ...note].join("\n") });
-    if (reply) {
-      // The visitor was promised their list by email. If this second send fails, say so, so the page shows its fallback message.
-      const v = reply;
-      // The recipient is passed as a single structured address, so it can never be split into several.
-      await transport.sendMail({ from: REPLY_FROM, to: { name: "", address: v.to }, replyTo: REPLY_TO, subject: v.subject, text: v.lines.join("\n") });
-    }
+    await transport.sendMail({ from: FROM, to: TO, replyTo: mail.replyTo, subject: mail.subject, text: mail.lines.join("\n") });
     return NextResponse.json({ ok: true, delivered: true });
   } catch (err) {
     console.error("[contact] send failed:", err);

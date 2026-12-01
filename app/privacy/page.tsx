@@ -5,7 +5,7 @@ export const metadata: Metadata = { title: "Privacy · Gainwright" };
 
 export default function Privacy() {
   return (
-    <LegalPage label="Privacy" title="What we do with your data." updated="22 November 2026">
+    <LegalPage label="Privacy" title="What we do with your data." updated="1 December 2026">
       <h2>The short version</h2>
       <p>
         Gainwright runs this site at gainwright.ai. We do not set tracking cookies or sell anything to advertisers. We count
@@ -30,14 +30,13 @@ export default function Privacy() {
 
       <h2>What we collect when you contact us</h2>
       <p>
-        The site has two forms: the call booking questions and the scorecard. Each sends us an email containing what you typed,
+        The site has one form: the call booking questions. It sends us an email containing what you typed,
         which is typically your name, email address, business, and anything you tell us about it. We use it to reply, to send what you
         asked for and to arrange a call. We do not add you to a mailing list unless you ask us to.
       </p>
       <p>
         To stop the forms being abused, the server keeps a count of recent submissions against your IP address. That count is held in
-        memory for ten minutes and is never written to disk. When the scorecard emails you your list, the server also remembers the
-        address it sent to for a day, in memory only, so that nobody can use the form to email you repeatedly.
+        memory for ten minutes and is never written to disk.
       </p>
       <p>
         Emails are stored by our mail provider. Call bookings are handled by Calendly, which has its own privacy policy. When you finish the booking questions we pass your name and email address to Calendly, so you do not have to type them twice. Your answers stay with us.

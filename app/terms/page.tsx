@@ -23,7 +23,7 @@ export default function Terms() {
 
       <h2>No professional advice</h2>
       <p>
-        Anything written here is general information, not advice. The calculator and the scorecard give rough figures from the numbers you
+        Anything written here is general information, not advice. The calculator gives rough figures from the numbers you
         enter. Decisions about AI, security and your business should be made with someone who has looked at your situation.
       </p>
 
