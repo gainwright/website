@@ -1,0 +1,38 @@
+/* The lead board. Loaded after /before/admin.css, which holds the shared form and button styles. */
+main.wide{max-width:1680px}
+.head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+.head h1{margin:8px 0}
+.head .bar{margin:0}
+.board{display:flex;gap:12px;align-items:flex-start;overflow-x:auto;padding:10px 0 24px}
+.col{flex:1 0 210px;min-width:210px;max-width:320px;background:#e1e4e6;padding:8px;min-height:140px;border:2px solid transparent}
+.col.over{border-color:#1f4fd1;background:#dbe3f6}
+.col h2{display:flex;justify-content:space-between;font-size:14px;margin:4px 4px 10px;padding-bottom:8px;border-bottom:3px solid #9aa2a8}
+.col h2 i{font-style:normal;font-weight:400;color:#5d656b}
+.col[data-status="Sent"] h2{border-color:#1f4fd1}
+.col[data-status="Replied"] h2{border-color:#a15c00}
+.col[data-status="Call booked"] h2{border-color:#c2410c}
+.col[data-status="Intro made"] h2{border-color:#6d3fc4}
+.col[data-status="Client"] h2{border-color:#17663a}
+.col[data-status="No / closed"] h2{border-color:#b3261e}
+.col .none{font-size:13px;color:#5d656b;margin:4px}
+.lead{display:block;width:100%;text-align:left;font:inherit;color:inherit;background:#fff;border:1px solid #c9ced2;padding:10px 12px;margin-bottom:8px;cursor:grab}
+.lead:hover{border-color:#1f4fd1}
+.lead:focus-visible{outline:2px solid #1f4fd1;outline-offset:1px}
+.lead.drag{opacity:.4}
+.lead b{display:block;font-size:15px}
+.lead .who{display:block;font-size:13px;color:#5d656b}
+.lead .notes{font-size:13px;margin-top:6px;color:#3a4147;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.lead .tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.lead .tags:empty{display:none}
+.tag.late{border-color:#b3261e;color:#b3261e;font-weight:600}
+dialog{border:1px solid #9aa2a8;padding:24px;width:min(560px,calc(100vw - 24px));max-height:calc(100vh - 24px);color:inherit;font:inherit}
+dialog::backdrop{background:rgba(11,35,82,.45)}
+dialog h2{font-size:22px;margin-bottom:16px}
+dialog .bar{justify-content:space-between;margin:4px 0 0}
+select{width:100%;font:inherit;padding:10px 12px;border:1px solid #9aa2a8;background:#fff;color:inherit;border-radius:0}
+input[type=date]{width:100%;font:inherit;padding:9px 12px;border:1px solid #9aa2a8;background:#fff;color:inherit;border-radius:0}
+select:focus,input[type=date]:focus{outline:2px solid #1f4fd1;outline-offset:1px}
+@media (max-width:900px){
+  .board{flex-direction:column;overflow:visible}
+  .col{flex:none;width:100%;max-width:none;min-height:0}
+}

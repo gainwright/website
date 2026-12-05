@@ -2,8 +2,10 @@
 @font-face{font-family:"Archivo";font-style:normal;font-weight:100 900;font-display:swap;src:url(/before/fonts/archivo.woff2) format("woff2")}
 *{box-sizing:border-box}
 body{margin:0;background:#eceeef;color:#1d2124;font:16px/1.45 "Archivo",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
-header{background:#0b2352;padding:16px 24px}
+header{background:#0b2352;color:#fff;padding:16px 24px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
 header a{color:#fff;text-decoration:none}
+header nav{display:flex;gap:20px;font-size:14px}
+header nav a[aria-current]{font-weight:600;border-bottom:2px solid #fff}
 main{max-width:1240px;margin:0 auto;padding:24px}
 h1{font-size:30px;letter-spacing:-.02em;margin:8px 0 18px}
 h2{font-size:18px;margin:0 0 12px}

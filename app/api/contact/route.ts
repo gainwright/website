@@ -125,7 +125,7 @@ export async function POST(req: Request) {
   if (body.type === "call-request") {
     try {
       const id = await draftFromBooking(body, mail.lines.slice(0, -2));
-      mail.lines.push("", `Their "Before our call" page is drafted. Add the call time and your video, then send it: https://gainwright.ai/before/admin?id=${id}`);
+      mail.lines.push("", `Their "Before our call" page is drafted. Add the call time and your video, then send it: https://${process.env.ADMIN_HOST || "admin.gainwright.ai"}/before/admin?id=${id}`);
     } catch (err) {
       console.error("[contact] could not draft the Before our call page:", err);
     }
