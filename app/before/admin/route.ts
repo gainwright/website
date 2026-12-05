@@ -1,7 +1,7 @@
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/** The editor for "Before our call" pages. The page itself holds nothing private; every request it makes needs the sign-in cookie. */
+/** The editor for "Before our call" pages, at admin.gainwright.ai/before/admin (see proxy.ts). The page itself holds nothing private; every request it makes needs the sign-in cookie. */
 export async function GET() {
   const html = `<!doctype html>
 <html lang="en-GB">
@@ -11,10 +11,10 @@ export async function GET() {
 <meta name="robots" content="noindex,nofollow">
 <title>Before our call · Gainwright</title>
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/before/admin.css?v=1">
+<link rel="stylesheet" href="/before/admin.css?v=2">
 </head>
 <body>
-<header><a href="/before/admin"><b>Gainwright</b> · Before our call</a></header>
+<header><a href="/before/admin"><b>Gainwright</b> · Before our call</a><nav><a href="/leads">Leads</a><a href="/before/admin" aria-current="page">Before our call</a></nav></header>
 <main id="app"><p class="muted">Loading…</p></main>
 <script src="/before/admin.js?v=2"></script>
 </body>

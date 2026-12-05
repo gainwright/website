@@ -1,0 +1,37 @@
+// admin.gainwright.ai is the same app as gainwright.ai, showing only the parts that are for us: the
+// lead board at its front page, and the "Before our call" editor at /before/admin. In production
+// neither is served on the public address. Everything on the admin address still needs the sign-in
+// cookie; the hostname is a tidy address, not a lock.
+import { NextResponse } from "next/server";
+import type { NextRequest } from "next/server";
+import { boardPage } from "@/lib/leads/page";
+
+const bare = (host: string) => host.toLowerCase().replace(/:\d+$/, "");
+const ADMIN_HOST = bare(process.env.ADMIN_HOST || "admin.gainwright.ai");
+const SITE = (process.env.SITE_URL || "https://gainwright.ai").replace(/\/+$/, "");
+
+/** What the admin address serves. Anything else on it is sent to the public site. */
+const ADMIN_PATHS = [/^\/$/, /^\/leads(\/|$)/, /^\/before\//, /^\/for\//, /^\/api\/(leads|before)(\/|$)/, /^\/brand\//, /^\/(icon\.svg|favicon\.ico|apple-icon\.png|robots\.txt)$/];
+
+export function proxy(req: NextRequest) {
+  const { pathname, search } = req.nextUrl;
+  const onAdmin = bare(req.headers.get("host") || "") === ADMIN_HOST;
+  if (onAdmin) {
+    // Answered here, not rewritten to /leads: when tried, a rewrite came back through this function
+    // without the admin hostname and was redirected to this address again, in a loop.
+    if (pathname === "/" || pathname === "/leads") return boardPage();
+    if (!ADMIN_PATHS.some((p) => p.test(pathname))) return NextResponse.redirect(`${SITE}${pathname}${search}`, 307);
+    return NextResponse.next();
+  }
+  // The board and the editor have one address each. In development they also answer on whatever
+  // host is running, at /leads and /before/admin. The pages people are sent (/for/<id>), and the
+  // old /before/<id> links to them, stay on the public address.
+  if (process.env.NODE_ENV === "production") {
+    if (pathname === "/leads") return NextResponse.redirect(`https://${ADMIN_HOST}/`, 307);
+    if (pathname === "/before/admin") return NextResponse.redirect(`https://${ADMIN_HOST}/before/admin${search}`, 307);
+    if (/^\/api\/(leads|before)(\/|$)/.test(pathname)) return NextResponse.json({ ok: false, error: "Not found" }, { status: 404 });
+  }
+  return NextResponse.next();
+}
+
+export const config = { matcher: ["/((?!_next/static|_next/image).*)"] };
