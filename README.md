@@ -17,6 +17,8 @@ npm install
 npm run dev
 ```
 
+`npm test` runs the tests in `tests/` (Node's own test runner; each file gets fresh, empty data folders).
+
 Then open http://localhost:3000. Without mail settings, form submissions are printed in the terminal instead of being sent.
 
 ## Form email
@@ -43,6 +45,21 @@ Everyone we are talking to, or mean to, as a board with one column per status.
 - `lib/leads/store.ts`: the record for one lead and how the board is saved. `lib/leads/page.ts`: the page. `app/api/leads/`: what the board calls. `public/leads/`: its script and styles.
 - **Storage.** One file, `/data/leads/leads.json`, on the same Coolify volume as the pages. It is not in git and must never be: this repository is public. Local dev uses `.data/leads`; set `LEADS_DIR` to use another folder.
 - **Backups.** "Download a copy" saves the whole board as a JSON file, and "Import a file" reads one back in. Importing skips anyone whose name is already on the board, so the same file can be imported twice safely.
+
+### Claude connector (MCP)
+
+Claude can read and change the lead board as a custom connector, at `https://admin.gainwright.ai/mcp`. It has four tools: `list_leads`, `get_lead`, `add_lead` and `update_lead`. There is no delete: removing a lead stays on the board.
+
+- **Same code as the board.** The tools (`lib/mcp/tools.ts`) save through `lib/leads/store.ts`, the same functions and the same queue the board's API uses, so a lead added from Claude is saved exactly as one added on the board. They check every value first (`checkEdits` in the store) and say which field is wrong instead of quietly dropping it. `update_lead`'s `note` adds a dated line to the end of the notes in the same save.
+- **Sign-in.** OAuth 2.1, built to the MCP authorization spec (2025-11-25) and Claude's connector docs: protected-resource and authorization-server metadata under `/.well-known/`, dynamic client registration at `/oauth/register`, PKCE (S256) only, tokens bound to the `/mcp` address. Codes are only ever sent to Claude's callback (`https://claude.ai/api/mcp/auth_callback`; add others with `MCP_REDIRECT_URIS`). The approval page at `/oauth/authorize` asks for the admin key (`PREPITCH_KEY`), with the same limit on wrong tries as the board, or just asks you to Allow if this browser is already signed in to the board. A token only works on `/mcp`; it does not open the board, the editor or anything else.
+- **Tokens.** Access tokens are signed (with `MCP_TOKEN_SECRET`), last an hour and are not stored. Refresh tokens last 30 days, work once each, and only their hashes are kept, in `/data/mcp/grants.json` on the same volume (`.data/mcp` locally; `MCP_DIR` to change). Using a refresh token twice cancels that sign-in.
+- **To sign Claude out everywhere**, change `MCP_TOKEN_SECRET` (or `PREPITCH_KEY`) and redeploy. Claude then asks to be approved again. Removing the connector in Claude also stops it.
+- **Switched off** unless both `PREPITCH_KEY` and `MCP_TOKEN_SECRET` (32 characters or more) are set.
+- Code: `lib/mcp/` (`server.ts` the endpoint, `oauth.ts` the sign-in, `consent.ts` the approval page, `tokens.ts`, `grants.ts`, `config.ts`), `app/mcp/`, `app/oauth/`, `app/.well-known/`. `proxy.ts` serves them on the admin address only.
+
+To add it in Claude (web; it then works in the Claude apps too): Settings → Connectors → Add custom connector. Name it "Gainwright leads", URL `https://admin.gainwright.ai/mcp`, leave the OAuth client fields empty, and press Add, then Connect. Claude opens the approval page: enter the admin key and press Allow.
+
+To try it locally: `npm run dev`, then `npx @modelcontextprotocol/inspector` and connect to `http://localhost:3000/mcp` (Streamable HTTP). Outside production a callback on localhost is allowed, so the Inspector's sign-in works.
 
 ## "Before our call" pages (one per prospect)
 
