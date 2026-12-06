@@ -37,7 +37,8 @@ const line = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/\s
 const text = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/\r\n?/g, "\n").trim().slice(0, max) : "");
 const day = (v: unknown) => {
   const s = line(v, 10);
-  return /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(Date.parse(`${s}T00:00:00Z`)) ? s : "";
+  // Checked by turning it back into text: Date.parse alone accepts 2026-02-30 and rolls it into March.
+  return /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(Date.parse(`${s}T00:00:00Z`)) && new Date(`${s}T00:00:00Z`).toISOString().slice(0, 10) === s ? s : "";
 };
 
 export function blank(): Lead {
@@ -45,12 +46,51 @@ export function blank(): Lead {
   return { id: newId(), createdAt: now, updatedAt: now, name: "", company: "", relationship: "", status: "To send", channel: "", notes: "", dateSent: "", followUp: "" };
 }
 
+/** The longest each field may be. applyEdits cuts anything longer to this. */
+export const LIMITS = { name: 120, company: 120, relationship: 200, notes: 4000 } as const;
+/** The fields applyEdits will change. */
+export const EDITABLE = ["name", "company", "relationship", "status", "channel", "notes", "dateSent", "followUp"] as const;
+
+/** Something wrong with one field of an edit, said so a person (or a model) can put it right. */
+export class LeadError extends Error {
+  constructor(public field: string, message: string) {
+    super(`${field}: ${message}`);
+  }
+}
+
+/**
+ * Lists what applyEdits would quietly cut, drop or ignore in an edit, one message per field. The board
+ * does not call this (it only ever sends what its own form allows); callers that take edits from
+ * elsewhere, such as the MCP tools, check first so a bad value is refused rather than lost.
+ */
+export function checkEdits(body: Record<string, unknown>): LeadError[] {
+  const out: LeadError[] = [];
+  for (const key of Object.keys(body)) {
+    if (!(EDITABLE as readonly string[]).includes(key)) out.push(new LeadError(key, `not a field of a lead. The fields are: ${EDITABLE.join(", ")}.`));
+  }
+  for (const key of ["name", "company", "relationship", "notes"] as const) {
+    if (!(key in body)) continue;
+    const v = body[key];
+    if (typeof v !== "string") out.push(new LeadError(key, "must be text."));
+    else if (v.trim().length > LIMITS[key]) out.push(new LeadError(key, `is ${v.trim().length} characters; the most is ${LIMITS[key]}.`));
+  }
+  if ("name" in body && typeof body.name === "string" && !body.name.trim()) out.push(new LeadError("name", "cannot be empty."));
+  if ("status" in body && !(STATUSES as readonly unknown[]).includes(body.status)) out.push(new LeadError("status", `must be one of: ${STATUSES.map((s) => `"${s}"`).join(", ")}.`));
+  if ("channel" in body && !(CHANNELS as readonly unknown[]).includes(body.channel)) out.push(new LeadError("channel", `must be one of: ${CHANNELS.map((s) => `"${s}"`).join(", ")} (empty for none).`));
+  for (const key of ["dateSent", "followUp"] as const) {
+    if (!(key in body)) continue;
+    const v = body[key];
+    if (typeof v !== "string" || (v.trim() !== "" && day(v) === "")) out.push(new LeadError(key, "must be a date written YYYY-MM-DD, or empty to clear it."));
+  }
+  return out;
+}
+
 /** Applies edits from the board. Only the fields listed here can be changed, each capped in length. */
 export function applyEdits(lead: Lead, body: Record<string, unknown>): Lead {
-  if ("name" in body) lead.name = line(body.name, 120);
-  if ("company" in body) lead.company = line(body.company, 120);
-  if ("relationship" in body) lead.relationship = line(body.relationship, 200);
-  if ("notes" in body) lead.notes = text(body.notes, 4000);
+  if ("name" in body) lead.name = line(body.name, LIMITS.name);
+  if ("company" in body) lead.company = line(body.company, LIMITS.company);
+  if ("relationship" in body) lead.relationship = line(body.relationship, LIMITS.relationship);
+  if ("notes" in body) lead.notes = text(body.notes, LIMITS.notes);
   if ("status" in body && (STATUSES as readonly unknown[]).includes(body.status)) lead.status = body.status as Status;
   if ("channel" in body && (CHANNELS as readonly unknown[]).includes(body.channel)) lead.channel = body.channel as Channel;
   if ("dateSent" in body) lead.dateSent = day(body.dateSent);
@@ -96,6 +136,10 @@ function change<T>(fn: (leads: Lead[]) => T | Promise<T>): Promise<T> {
 }
 
 export const list = (): Promise<Lead[]> => queue.then(read);
+export const get = (id: string): Promise<Lead | null> => queue.then(read).then((leads) => leads.find((l) => l.id === id) || null);
+
+/** Today's date in London, as "YYYY-MM-DD", for dating a note. */
+const londonDay = (at = new Date()) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London" }).format(at);
 
 export function create(body: Record<string, unknown>): Promise<Lead | null> {
   return change((leads) => {
@@ -106,10 +150,22 @@ export function create(body: Record<string, unknown>): Promise<Lead | null> {
   });
 }
 
-export function update(id: string, body: Record<string, unknown>): Promise<Lead | null> {
+/**
+ * Changes a lead. A note, if given, goes on the end of its notes on a new line, dated, in the same
+ * save, so it cannot be lost to another change made at the same moment. A note that would take the
+ * notes past their limit throws a LeadError and nothing is saved.
+ */
+export function update(id: string, body: Record<string, unknown>, note = ""): Promise<Lead | null> {
   return change((leads) => {
     const lead = leads.find((l) => l.id === id);
     if (!lead) return null;
+    const added = text(note, LIMITS.notes);
+    if (added) {
+      const base = "notes" in body ? text(body.notes, LIMITS.notes) : lead.notes;
+      const notes = (base ? `${base}\n` : "") + `${londonDay()}: ${added}`;
+      if (notes.length > LIMITS.notes) throw new LeadError("note", `would make the notes ${notes.length} characters; the most is ${LIMITS.notes}. Shorten the note, or tidy the notes first.`);
+      body = { ...body, notes };
+    }
     applyEdits(lead, body);
     lead.updatedAt = new Date().toISOString();
     return lead;

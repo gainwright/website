@@ -1,7 +1,8 @@
 // admin.gainwright.ai is the same app as gainwright.ai, showing only the parts that are for us: the
 // lead board at its front page, and the "Before our call" editor at /before/admin. In production
 // neither is served on the public address. Everything on the admin address still needs the sign-in
-// cookie; the hostname is a tidy address, not a lock.
+// cookie; the hostname is a tidy address, not a lock. The MCP server Claude connects to (/mcp) and its
+// OAuth sign-in (/oauth/*, /.well-known/oauth-*) also live only on the admin address.
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { boardPage } from "@/lib/leads/page";
@@ -10,8 +11,11 @@ const bare = (host: string) => host.toLowerCase().replace(/:\d+$/, "");
 const ADMIN_HOST = bare(process.env.ADMIN_HOST || "admin.gainwright.ai");
 const SITE = (process.env.SITE_URL || "https://gainwright.ai").replace(/\/+$/, "");
 
+/** The MCP server and its sign-in. On the public address they answer 404 in production. */
+const MCP_PATHS = /^\/(mcp$|oauth\/|\.well-known\/oauth-)/;
+
 /** What the admin address serves. Anything else on it is sent to the public site. */
-const ADMIN_PATHS = [/^\/$/, /^\/leads(\/|$)/, /^\/before\//, /^\/for\//, /^\/api\/(leads|before)(\/|$)/, /^\/brand\//, /^\/(icon\.svg|favicon\.ico|apple-icon\.png|robots\.txt)$/];
+const ADMIN_PATHS = [/^\/$/, /^\/leads(\/|$)/, /^\/before\//, /^\/for\//, /^\/api\/(leads|before)(\/|$)/, MCP_PATHS, /^\/brand\//, /^\/(icon\.svg|favicon\.ico|apple-icon\.png|robots\.txt)$/];
 
 export function proxy(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
@@ -29,7 +33,7 @@ export function proxy(req: NextRequest) {
   if (process.env.NODE_ENV === "production") {
     if (pathname === "/leads") return NextResponse.redirect(`https://${ADMIN_HOST}/`, 307);
     if (pathname === "/before/admin") return NextResponse.redirect(`https://${ADMIN_HOST}/before/admin${search}`, 307);
-    if (/^\/api\/(leads|before)(\/|$)/.test(pathname)) return NextResponse.json({ ok: false, error: "Not found" }, { status: 404 });
+    if (/^\/api\/(leads|before)(\/|$)/.test(pathname) || MCP_PATHS.test(pathname)) return NextResponse.json({ ok: false, error: "Not found" }, { status: 404 });
   }
   return NextResponse.next();
 }
