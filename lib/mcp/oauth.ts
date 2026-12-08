@@ -1,10 +1,10 @@
 // The OAuth 2.1 sign-in that lets Claude use the lead tools: discovery metadata, client registration,
-// the consent page (approved with the admin key, or straight away if this browser is already signed in
-// to the board), the token endpoint and revocation. Built to the MCP authorization spec (2025-11-25):
+// the consent page (always approved with the admin key, even when this browser is signed in to the
+// board, so a link sent by someone else cannot be approved with one click), the token endpoint and revocation. Built to the MCP authorization spec (2025-11-25):
 // PKCE with S256 only, tokens bound to the /mcp address they were issued for (RFC 8707), and
 // refresh tokens that work once.
 import { createHash } from "node:crypto";
-import { clientAddress, isAdmin, keyMatches, lockedOut, recordFailure } from "@/lib/prepitch/auth";
+import { clientAddress, keyMatches, lockedOut, recordFailure } from "@/lib/prepitch/auth";
 import { ACCESS_TTL, CODE_TTL, CONSENT_TTL, mcpEnabled, origin, redirectAllowed, resourceUrl, SCOPE } from "./config";
 import { issueRefresh, revokeRefresh, rotateRefresh } from "./grants";
 import { consentPage, errorPage } from "./consent";
@@ -122,7 +122,7 @@ export function authorizeGet(req: Request): Response {
   if ("page" in checked) return checked.page;
   if ("redirect" in checked) return checked.redirect;
   const r = checked.ok;
-  return consentPage({ clientName: r.n, redirectHost: new URL(r.ru).host, request: seal("consent", r, CONSENT_TTL), signedIn: isAdmin(req) });
+  return consentPage({ clientName: r.n, redirectHost: new URL(r.ru).host, request: seal("consent", r, CONSENT_TTL) });
 }
 
 export async function authorizePost(req: Request): Promise<Response> {
@@ -147,16 +147,16 @@ export async function authorizePost(req: Request): Promise<Response> {
   };
   if (form.get("decision") !== "allow") return back({ error: "access_denied", error_description: "Don declined the connection." });
 
-  if (!isAdmin(req)) {
-    // The same key, and the same limit on wrong tries, as the board's own sign-in.
-    const address = clientAddress(req);
-    const key = String(form.get("key") || "").trim().slice(0, 200);
-    const again = (note: string, status: number) => consentPage({ clientName: r.n, redirectHost: new URL(r.ru).host, request: String(form.get("request")), signedIn: false, error: note }, status);
-    if (lockedOut(address)) return again("Too many tries. Wait a quarter of an hour.", 429);
-    if (!keyMatches(key)) {
-      recordFailure(address);
-      return again("That key is not right.", 401);
-    }
+  // Always the key, never the board's sign-in cookie: otherwise anyone could start a connection in their
+  // own Claude, send Don the link, and one click on Allow from his signed-in browser would approve it.
+  // The same key, and the same limit on wrong tries, as the board's own sign-in.
+  const address = clientAddress(req);
+  const key = String(form.get("key") || "").trim().slice(0, 200);
+  const again = (note: string, status: number) => consentPage({ clientName: r.n, redirectHost: new URL(r.ru).host, request: String(form.get("request")), error: note }, status);
+  if (lockedOut(address)) return again("Too many tries. Wait a quarter of an hour.", 429);
+  if (!keyMatches(key)) {
+    recordFailure(address);
+    return again("That key is not right.", 401);
   }
   const code = seal("code", { cid: r.cid, ru: r.ru, cc: r.cc, sc: r.sc, res: r.res }, CODE_TTL);
   return back({ code });
