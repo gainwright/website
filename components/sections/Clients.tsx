@@ -117,6 +117,34 @@ export default function Clients() {
                   </div>
                 </figcaption>
               </figure>
+              <figure className="voice">
+                <blockquote>
+                  <p>
+                    I'd had the idea for Habitual for years. What stopped me was not knowing what it would take to turn a concept into
+                    something real, or how to bring it to life.
+                  </p>
+                  <p>
+                    Don took his time to understand my vision and really bought into it. Then he wasn't afraid to tell me to scale back and
+                    focus on a simpler first version. He supported us as we launched it with a test group, and that gave me priceless,
+                    real-world experience of how to adapt and iterate. Holding the finished app in my hand was a moment of pride.
+                  </p>
+                  <p>
+                    Working with him has been incredible. Genuinely. He's engaged, fast, action-oriented and business-minded, with a huge
+                    skill set and a big heart.
+                  </p>
+                  <p>
+                    If you've been sitting on an idea, go for it. An idea is worth nothing until it's built. Stop making excuses, work with
+                    Don, and you'll have it live in the world before you know it.
+                  </p>
+                </blockquote>
+                <figcaption>
+                  <img src="/images/giles.jpg" alt="Giles" width="480" height="480" />
+                  <div>
+                    <b>Giles</b>
+                    <span className="mono">Habitual · a habit app taken from a years-old idea to live</span>
+                  </div>
+                </figcaption>
+              </figure>
             </div>
           </div>
         </div>
