@@ -96,7 +96,7 @@ test("the whole sign-in, then tools work with the token", async () => {
   assert.equal(added.result.structuredContent.lead.name, "Over MCP");
 });
 
-test("the consent page needs the admin key, or the board's sign-in cookie", async () => {
+test("the consent page always needs the admin key, even with the board's sign-in cookie", async () => {
   const { body: client } = await registerClient();
   const { challenge } = verifierPair();
   const page = await authorizeGet(new Request(authorizeUrl(client.client_id, challenge)));
@@ -128,11 +128,16 @@ test("the consent page needs the admin key, or the board's sign-in cookie", asyn
   assert.equal(back.searchParams.get("error"), "access_denied");
   assert.equal(back.searchParams.get("state"), "st4te");
 
-  // Signed in to the board in this browser: no key needed, and the page says so.
+  // Signed in to the board in this browser: the key is still asked for, and Allow without it is refused,
+  // so a link someone else started cannot be approved with one click.
   const cookie = `${COOKIE}=${cookieValue()}`;
   const signedInPage = await (await authorizeGet(new Request(authorizeUrl(client.client_id, challenge), { headers: { cookie } }))).text();
-  assert.doesNotMatch(signedInPage, /name="key"/);
-  const ok = await authorizePost(formPost(`${ORIGIN}/oauth/authorize`, { request: requestField(signedInPage), decision: "allow" }, { origin: ORIGIN, cookie }));
+  assert.match(signedInPage, /name="key"/);
+  assert.match(signedInPage, /If someone sent you this link, choose Deny/);
+  const cookieOnly = await authorizePost(formPost(`${ORIGIN}/oauth/authorize`, { request: requestField(signedInPage), decision: "allow" }, { origin: ORIGIN, cookie }));
+  assert.equal(cookieOnly.status, 401);
+  assert.equal(cookieOnly.headers.get("location"), null);
+  const ok = await authorizePost(formPost(`${ORIGIN}/oauth/authorize`, { request: requestField(signedInPage), decision: "allow", key: KEY }, { origin: ORIGIN, cookie }));
   assert.equal(ok.status, 303);
   const loc = new URL(ok.headers.get("location")!);
   assert.ok(loc.searchParams.get("code"));

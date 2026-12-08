@@ -1,6 +1,6 @@
 // The page Don sees when Claude asks to connect: what is asking, where it will send him back, and an
-// Allow button. If this browser is already signed in to the board that is all; otherwise it also asks
-// for the admin key (the same one as the board). Plain HTML in the admin pages' own style.
+// Allow button, and the admin key (the same one as the board). The key is asked for every time, even
+// when this browser is signed in to the board. Plain HTML in the admin pages' own style.
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 const HEADERS = {
@@ -33,17 +33,16 @@ function shell(title: string, body: string, status: number): Response {
 }
 
 export function consentPage(
-  o: { clientName: string; redirectHost: string; request: string; signedIn: boolean; error?: string },
+  o: { clientName: string; redirectHost: string; request: string; error?: string },
   status = 200,
 ): Response {
-  const key = o.signedIn
-    ? `<p class="muted">You are signed in to the lead board in this browser.</p>`
-    : `<label class="f"><span>Admin key</span><input type="password" name="key" autocomplete="current-password" required autofocus><small>The same key as the lead board: PREPITCH_KEY in the hosting settings.</small></label>`;
+  const key = `<label class="f"><span>Admin key</span><input type="password" name="key" autocomplete="current-password" required autofocus><small>The same key as the lead board: PREPITCH_KEY in the hosting settings.</small></label>`;
   return shell(
     "Connect to Claude",
     `<form class="card narrow" method="post" action="/oauth/authorize">
 <h1>Connect the lead board?</h1>
 <p><b>${esc(o.clientName)}</b> is asking to read and change leads on this board. It will be able to list, look up, add and edit leads, and add notes. It cannot delete leads or reach anything else in admin.</p>
+<p><b>Only allow this if you have just clicked Connect in your own Claude.</b> If someone sent you this link, choose Deny: allowing it would give their Claude your leads.</p>
 <p class="muted">After you allow it you go back to <b>${esc(o.redirectHost)}</b>. If that is not where you started, choose Deny.</p>
 ${key}
 <input type="hidden" name="request" value="${esc(o.request)}">
