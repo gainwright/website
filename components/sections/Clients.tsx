@@ -138,10 +138,16 @@ export default function Clients() {
                   </p>
                 </blockquote>
                 <figcaption>
-                  <img src="/images/giles.jpg" alt="Giles" width="480" height="480" />
+                  <img src="/images/giles-denning.jpg" alt="Giles Denning" width="480" height="480" />
                   <div>
-                    <b>Giles</b>
-                    <span className="mono">Habitual · a habit app taken from a years-old idea to live</span>
+                    <b>
+                      <a href="https://www.linkedin.com/in/gilesdenning/" target="_blank" rel="noopener">
+                        Giles Denning
+                      </a>
+                    </b>
+                    <span className="mono">
+                      CEO and co-founder, Beyond Global · Habitual, a habit app taken from a years-old idea to live
+                    </span>
                   </div>
                 </figcaption>
               </figure>
