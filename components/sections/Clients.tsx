@@ -146,7 +146,14 @@ export default function Clients() {
                       </a>
                     </b>
                     <span className="mono">
-                      CEO and co-founder, Beyond Global · Habitual, a habit app taken from a years-old idea to live
+                      CEO and co-founder, Beyond Global · Habitual, a habit app taken from a years-old idea to live ·{" "}
+                      <a href="https://apps.apple.com/gb/app/id6754678919" target="_blank" rel="noopener">
+                        App Store
+                      </a>{" "}
+                      ·{" "}
+                      <a href="https://play.google.com/store/apps/details?id=com.dondemetrius.habitualmen" target="_blank" rel="noopener">
+                        Google Play
+                      </a>
                     </span>
                   </div>
                 </figcaption>
