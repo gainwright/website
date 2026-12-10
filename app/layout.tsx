@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
-const title = "Gainwright AI: AI built into the business you already run";
+const title = "Gainwright: AI built into the business you already run";
 const summary =
   "We build AI into the systems you already run, set Claude up safely, and train your team. Start with a free 20 minute call.";
 
