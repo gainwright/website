@@ -323,6 +323,8 @@ p{margin:0}
 .book-cal{margin-top:14px;border:1px solid var(--border);background:#fff}
 /* color-scheme:light keeps the frame see-through on the dark theme, so the card behind shows */
 .book-cal iframe{display:block;width:100%;height:720px;border:0;color-scheme:light}
+/* /call: over the calendar until it is ready. Fixed colours, as the card is white on both themes */
+.cal-wait{position:absolute;top:120px;left:0;right:0;margin:0;text-align:center;color:#5a6268;pointer-events:none}
 .form .done{scroll-margin-top:24px}
 .form .done .verdict{font-family:var(--font-display);font-weight:540;font-size:26px;letter-spacing:-.035em;line-height:1.1}
 .contact-side{display:grid;gap:28px}
