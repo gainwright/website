@@ -6,7 +6,11 @@ import path from "node:path";
 import { randomBytes } from "node:crypto";
 import { validId } from "@/lib/prepitch/store";
 
-type Base = { eyebrow: string; title: string; body: string[]; theme: Theme | null };
+/**
+ * `what` and `where` say what a demo is and where on the client's site it would go. `frame` is that
+ * site's address: with it, the demo is drawn inside a window carrying the address. All three optional.
+ */
+type Base = { eyebrow: string; title: string; body: string[]; theme: Theme | null; what: string; where: string; frame: string };
 /** Colours for one screen, so a demo can look like the site it is for. */
 export type Theme = { paper: string; ink: string; accent: string };
 
@@ -15,15 +19,17 @@ export type Intro = Base & { kind: "intro" };
 export type Findings = Base & { kind: "findings"; items: { where: string; now: string; better: string }[] };
 /** A table with seats that turns through the stages; one seat lights at each. */
 export type Table3d = Base & { kind: "table3d"; seats: number; stages: { label: string; title: string; text: string }[] };
+/** A small estate of homes that fill as the stages go by. `sold` is the share filled at that stage, 0 to 1. */
+export type Scheme3d = Base & { kind: "scheme3d"; homes: number; stages: { label: string; title: string; text: string; sold: number }[] };
 /** `material` and `fallback` are for the server: what the AI is told, and what is said if it cannot answer. */
 export type Boardroom = Base & { kind: "boardroom"; scenario: string; ask: string; material: string; fallback: string };
 /** Options run from best to worst, so the later the choice, the weaker the answer. `closing` ends every readout. */
 export type HealthCheck = Base & { kind: "healthcheck"; material: string; fallback: string; closing: string; questions: { q: string; options: string[]; advice: string }[] };
-/** `site` is whose website the chat stands in for. `whatsapp` is the number in international form, digits only, as wa.me wants it. */
-export type Chat = Base & { kind: "chat"; site: string; material: string; starters: string[]; whatsapp: string; handover: string; fallback: string };
-export type Outro = Base & { kind: "outro"; cta: { label: string; url: string } };
-export type Screen = Intro | Findings | Table3d | Boardroom | HealthCheck | Chat | Outro;
-export const KINDS = ["intro", "findings", "table3d", "boardroom", "healthcheck", "chat", "outro"] as const;
+/** `site` is whose website the chat stands in for. `greeting` is the assistant's opening line, if any. `whatsapp` is the number in international form, digits only, as wa.me wants it. */
+export type Chat = Base & { kind: "chat"; site: string; greeting: string; material: string; starters: string[]; whatsapp: string; handover: string; fallback: string };
+export type Outro = Base & { kind: "outro"; ctas: { label: string; url: string }[] };
+export type Screen = Intro | Findings | Scheme3d | Table3d | Boardroom | HealthCheck | Chat | Outro;
+export const KINDS = ["intro", "findings", "scheme3d", "table3d", "boardroom", "healthcheck", "chat", "outro"] as const;
 
 export type Showcase = {
   id: string;
@@ -93,7 +99,11 @@ export function checkShowcase(value: unknown): { showcase: Showcase } | { proble
       title: text(s.title, `${at}.title`, 140),
       body: s.body === undefined ? [] : list(s.body, `${at}.body`, 0, 6, (p, pat) => text(p, pat, 600)),
       theme: s.theme === undefined || s.theme === null ? null : theme(s.theme, `${at}.theme`),
+      what: text(s.what, `${at}.what`, 240, false),
+      where: text(s.where, `${at}.where`, 240, false),
+      frame: text(s.frame, `${at}.frame`, 60, false),
     };
+    if (base.frame && !/^[a-z0-9.-]+(\/[a-z0-9\/_-]*)?$/i.test(base.frame)) problems.push(`${at}.frame must be a site address such as example.co.uk or example.co.uk/page.`);
     switch (s.kind) {
       case "intro":
         return { kind: "intro", ...base };
@@ -102,6 +112,16 @@ export function checkShowcase(value: unknown): { showcase: Showcase } | { proble
           const f = isObj(it) ? it : {};
           return { where: text(f.where, `${iat}.where`, 60), now: text(f.now, `${iat}.now`, 300), better: text(f.better, `${iat}.better`, 300) };
         }) };
+      case "scheme3d": {
+        const homes = typeof s.homes === "number" && Number.isInteger(s.homes) && s.homes >= 6 && s.homes <= 40 ? s.homes : 0;
+        if (!homes) problems.push(`${at}.homes must be a whole number from 6 to 40.`);
+        return { kind: "scheme3d", ...base, homes, stages: list(s.stages, `${at}.stages`, 2, 8, (it, iat) => {
+          const g = isObj(it) ? it : {};
+          const sold = typeof g.sold === "number" && g.sold >= 0 && g.sold <= 1 ? g.sold : -1;
+          if (sold < 0) problems.push(`${iat}.sold must be a number from 0 to 1.`);
+          return { label: text(g.label, `${iat}.label`, 30), title: text(g.title, `${iat}.title`, 80), text: text(g.text, `${iat}.text`, 300), sold: Math.max(sold, 0) };
+        }) };
+      }
       case "table3d": {
         const seats = typeof s.seats === "number" && Number.isInteger(s.seats) && s.seats >= 4 && s.seats <= 24 ? s.seats : 0;
         if (!seats) problems.push(`${at}.seats must be a whole number from 4 to 24.`);
@@ -120,11 +140,15 @@ export function checkShowcase(value: unknown): { showcase: Showcase } | { proble
       case "chat": {
         const whatsapp = typeof s.whatsapp === "string" && /^[1-9]\d{7,14}$/.test(s.whatsapp) ? s.whatsapp : "";
         if (!whatsapp) problems.push(`${at}.whatsapp must be the number in international form, digits only, for example 447700900123.`);
-        return { kind: "chat", ...base, site: text(s.site, `${at}.site`, 80), material: text(s.material, `${at}.material`, 20000), starters: list(s.starters, `${at}.starters`, 0, 4, (o, oat) => text(o, oat, 120)), whatsapp, handover: text(s.handover, `${at}.handover`, 80), fallback: text(s.fallback, `${at}.fallback`, 600) };
+        return { kind: "chat", ...base, site: text(s.site, `${at}.site`, 80), greeting: text(s.greeting, `${at}.greeting`, 300, false), material: text(s.material, `${at}.material`, 20000), starters: list(s.starters, `${at}.starters`, 0, 4, (o, oat) => text(o, oat, 120)), whatsapp, handover: text(s.handover, `${at}.handover`, 80), fallback: text(s.fallback, `${at}.fallback`, 600) };
       }
       case "outro": {
-        const c = isObj(s.cta) ? s.cta : {};
-        return { kind: "outro", ...base, cta: { label: text(c.label, `${at}.cta.label`, 60), url: link(c.url, `${at}.cta.url`) } };
+        // Older content files have one `cta`; it is read as a list of one.
+        const given = Array.isArray(s.ctas) ? s.ctas : isObj(s.cta) ? [s.cta] : s.ctas;
+        return { kind: "outro", ...base, ctas: list(given, `${at}.ctas`, 1, 3, (it, iat) => {
+          const c = isObj(it) ? it : {};
+          return { label: text(c.label, `${iat}.label`, 60), url: link(c.url, `${iat}.url`) };
+        }) };
       }
       default:
         problems.push(`${at}.kind must be one of: ${KINDS.join(", ")}.`);
