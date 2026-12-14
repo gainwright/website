@@ -254,9 +254,9 @@ export const TOOLS = [
         showcase: {
           type: "object",
           description:
-            `The content file: title, from, brand { name, paper, ink, accent } with colours as #rrggbb, and screens, a list of up to 14. Every screen has kind (one of ${KINDS.join(", ")}), title, and optionally eyebrow, body (paragraphs), theme { paper, ink, accent }, what, where and frame. ` +
-            "By kind: cards has items [{ label, title, text }]; findings has items [{ where, now, better }]; scheme3d has homes and stages [{ label, title, text, sold }]; table3d has seats and stages [{ label, title, text }]; " +
-            "boardroom has scenario, ask, material, fallback; healthcheck has material, fallback, closing, questions [{ q, options, advice }]; chat has site, greeting, material, starters, whatsapp (digits only, international), handover, fallback; outro has ctas [{ label, url }]. Plain text throughout: no markdown, no HTML.",
+            `The content file: title, from, brand { name, paper, ink, accent } with colours as #rrggbb, and screens, a list of up to 14. Every screen has kind (one of ${KINDS.join(", ")}), title, and optionally eyebrow, body (paragraphs), logos [{ src, alt }] (https image addresses, up to 3), theme { paper, ink, accent }, what, where and frame. ` +
+            "By kind: cards has items [{ label, title, text, icon }] (icon one of scale, auto, moon, radar, megaphone, star, chat, home, people, doc) and optionally centre, which draws them as a wheel round that word; findings has items [{ where, now, better }]; scheme3d has homes and stages [{ label, title, text, sold }]; table3d has seats and stages [{ label, title, text }]; " +
+            "boardroom has scenario, ask, material, fallback; healthcheck has material, fallback, closing, questions [{ q, short, options, advice }] (short names the question on the chart); chat has site, greeting, material, starters, whatsapp (digits only, international), handover, fallback; outro has ctas [{ label, url }]. Plain text throughout: no markdown, no HTML.",
         },
       },
       required: ["id", "showcase"], additionalProperties: false,

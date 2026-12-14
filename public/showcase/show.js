@@ -95,14 +95,75 @@
     });
   });
 
+  // The health check: counts answers as they are given, says plainly when some are missing, and
+  // draws a score and a bar for each question beside the written readout.
   document.querySelectorAll('[data-demo="healthcheck"]').forEach(function (demo) {
+    var groups = Array.prototype.slice.call(demo.querySelectorAll("fieldset"));
+    var progress = demo.querySelector(".progress"), err = demo.querySelector(".err"), score = demo.querySelector(".score"), go = demo.querySelector(".go");
+    var chosen = function (g) { var c = g.querySelector("input:checked"); return c ? parseInt(c.value, 10) : -1; };
+    function count() {
+      var done = groups.filter(function (g) { return chosen(g) >= 0; }).length;
+      progress.textContent = done + " of " + groups.length + " answered";
+      groups.forEach(function (g) { if (chosen(g) >= 0) g.classList.remove("missing"); });
+      if (done === groups.length) err.hidden = true;
+      return done;
+    }
+    demo.addEventListener("change", count);
+    function draw(answers) {
+      var el = function (tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+      var strength = answers.map(function (a, i) { return 1 - a / (groups[i].querySelectorAll("input").length - 1); });
+      var total = Math.round((strength.reduce(function (x, y) { return x + y; }, 0) / strength.length) * 100);
+      var level = function (v) { return v >= 0.99 ? "good" : v >= 0.5 ? "ok" : "weak"; };
+      score.textContent = "";
+      var dial = el("div", "dial " + level(total / 100));
+      dial.style.setProperty("--pct", total);
+      dial.appendChild(el("b", "", String(total)));
+      dial.appendChild(el("span", "", "out of 100"));
+      var bars = el("div", "bars");
+      strength.forEach(function (v, i) {
+        var row = el("div", "hbar " + level(v));
+        row.appendChild(el("span", "", groups[i].getAttribute("data-short")));
+        var track = el("i"); var fill = el("u"); fill.style.width = Math.max(8, Math.round(v * 100)) + "%"; track.appendChild(fill);
+        row.appendChild(track);
+        bars.appendChild(row);
+      });
+      score.appendChild(dial); score.appendChild(bars);
+      score.hidden = false;
+    }
     demo.addEventListener("submit", function (e) {
       e.preventDefault();
-      var groups = demo.querySelectorAll("fieldset"), answers = [], missing = null;
-      groups.forEach(function (g) { var c = g.querySelector("input:checked"); if (c) answers.push(parseInt(c.value, 10)); else if (!missing) missing = g; });
-      if (missing) { missing.scrollIntoView({ behavior: "smooth", block: "center" }); missing.querySelector("input").focus(); return; }
-      run(demo, demo.querySelector(".go"), { demo: "healthcheck", answers: answers }, "Writing your readout…");
+      var missing = groups.filter(function (g) { return chosen(g) < 0; });
+      if (missing.length) {
+        missing.forEach(function (g) { g.classList.add("missing"); });
+        err.textContent = missing.length === 1 ? "One question still needs an answer. It is marked above." : missing.length + " questions still need an answer. They are marked above.";
+        err.hidden = false;
+        missing[0].scrollIntoView({ behavior: "smooth", block: "center" });
+        return;
+      }
+      var answers = groups.map(chosen);
+      draw(answers);
+      run(demo, go, { demo: "healthcheck", answers: answers }, "Writing your readout…");
     });
+    count();
+  });
+
+  // A wheel of cards: pick a node to show its card. It turns by itself until someone picks one.
+  document.querySelectorAll(".wheel").forEach(function (wheel) {
+    var nodes = Array.prototype.slice.call(wheel.querySelectorAll(".node")), panes = Array.prototype.slice.call(wheel.querySelectorAll(".pane"));
+    var at = 0, timer = null;
+    function pick(i) {
+      at = i;
+      nodes.forEach(function (n, k) { n.classList.toggle("on", k === i); n.setAttribute("aria-pressed", k === i ? "true" : "false"); });
+      panes.forEach(function (p, k) { p.classList.toggle("on", k === i); });
+    }
+    function stop() { if (timer) { clearInterval(timer); timer = null; } }
+    nodes.forEach(function (n, i) { n.addEventListener("click", function () { stop(); pick(i); }); });
+    var still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    document.addEventListener("showcase:screen", function () {
+      stop();
+      if (!still && wheel.closest(".screen").classList.contains("on") && !wheel.touched) timer = setInterval(function () { pick((at + 1) % nodes.length); }, 3200);
+    });
+    wheel.addEventListener("pointerdown", function () { wheel.touched = true; });
   });
 
   document.querySelectorAll('[data-demo="chat"]').forEach(function (demo) {

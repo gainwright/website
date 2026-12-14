@@ -35,6 +35,9 @@ test("the checks name the field that is wrong", () => {
   assert.match(bad((s) => (s.screens = Array.from({ length: 15 }, () => s.screens[0]))), /screens/);
   assert.match(bad((s) => (s.id = "../etc")), /id/);
   assert.match(bad((s) => (s.screens[1].items = [])), /screens\[1\]\.items/);
+  assert.match(bad((s) => (s.screens[1].items[0].icon = "unicorn")), /items\[0\]\.icon/);
+  assert.match(bad((s) => (s.screens[1].logos = [{ src: "http://example.com/a.png", alt: "A" }])), /logos\[0\]\.src/);
+  assert.match(bad((s) => (s.screens[1].logos = [{ src: "https://example.com/a.js", alt: "A" }])), /logos\[0\]\.src/);
   assert.match(bad((s) => (s.screens[3].homes = 500)), /screens\[3\]\.homes/);
   assert.match(bad((s) => (s.screens[3].stages[1].sold = 1.5)), /stages\[1\]\.sold/);
   assert.match(bad((s) => (s.screens[3].frame = "<script>")), /screens\[3\]\.frame/);
@@ -80,7 +83,18 @@ test("the page is private, has one section per screen and escapes the client's t
   assert.ok((html.match(/class="bot/g) || []).length >= 2);
   assert.ok(html.includes('data-homes="12"') && html.includes('data-sold="0.5"') && html.includes("/showcase/scheme.js"));
   assert.ok(html.includes('href="https://wa.me/447700900999"'));
+  // Cards with a centre are drawn as a wheel: one node per card round the centre, and one card showing.
   assert.ok(html.includes('<span class="lab">Automation</span><h2>Rent chasers</h2><p>Drafted each &lt;Monday&gt;.</p>'));
+  assert.equal((html.match(/class="node/g) || []).length, 3);
+  // A screen's logos are shown above its heading, with the alt text escaped.
+  assert.ok(html.includes('<div class="logos"><img src="https://example.com/brightwater-logo.png" alt="Brightwater &lt;Lettings&gt;" loading="lazy" referrerpolicy="no-referrer"></div>'));
+  assert.equal((html.match(/class="logos"/g) || []).length, 1);
+  assert.equal((html.match(/class="pane on"/g) || []).length, 1);
+  assert.ok(html.includes('<b class="mid">Brightwater</b>'));
+  assert.ok((html.match(/class="ico"/g) || []).length >= 6, "each node and each card carries its picture");
+  // The health check says how many are answered, has a place for a message, and names each question for the chart.
+  assert.ok(html.includes('data-short="Pricing"') && html.includes('data-short="Q2"'));
+  assert.ok(html.includes('class="progress"') && html.includes('class="err" role="alert"'));
   // The page's own files carry a version, so a change to one is picked up at once and not after the
   // four hours a browser may keep the old copy.
   const versions = [...html.matchAll(/\/showcase\/(?:show\.css|show\.js|table\.js|scheme\.js)\?v=([a-f0-9]{10})"/g)].map((m) => m[1]);
