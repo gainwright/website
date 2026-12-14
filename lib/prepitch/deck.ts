@@ -3,7 +3,7 @@
 import type { Rec } from "./store";
 
 export const SITE = process.env.SITE_URL || "https://gainwright.ai";
-const WHATSAPP = "https://wa.me/447788611448?text=Hi%20Don";
+export const WHATSAPP = "https://wa.me/447788611448?text=Hi%20Don";
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
@@ -22,12 +22,82 @@ export function callWords(callAt: string): { day: string; date: string; time: st
   return { day, date: `${day} ${d} ${MONTHS[mo - 1]}`, time: `${m[4]}:${m[5]}` };
 }
 
-const mark = (dark: boolean) => {
+export const mark = (dark: boolean) => {
   const a = dark ? "#fff" : "#1d2124", b = dark ? "#7cd0ff" : "#1f4fd1";
   return `<svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="8" width="48" height="12" fill="${a}"/><rect x="8" y="8" width="12" height="48" fill="${a}"/><rect x="8" y="44" width="48" height="12" fill="${a}"/><rect x="30" y="30" width="26" height="12" fill="${b}"/><rect x="44" y="30" width="12" height="26" fill="${b}"/></svg>`;
 };
 
-type Slide = { cls: string; dark?: boolean; label: string; body: string };
+export type Slide = { cls: string; dark?: boolean; label: string; body: string };
+
+/** Three clients in their own words. The same slide on every page we send. */
+export function wordsSlide(): Slide {
+  const img = (name: string) => `/before/img/${name}`;
+  return {
+    cls: "s-words", label: "In their words",
+    body: `
+  <div class="pad">
+    <h2>In their <span class="ac">words.</span></h2>
+    <div class="grid">
+      <div class="q"><p>"I've been able to put someone with little planning or IT experience into a role I would otherwise pay £50,000 to £60,000 a year for. Once it's complete, it will save us about two full-time roles, around 80 hours a week. People aren't designed for data input. They're designed to talk, to connect and to create, and this gives my team more time for that."</p><div class="who"><img src="${img("simon.jpg")}" alt="" loading="lazy"><span><b>Simon Roberts</b>Vogue Worktops Ltd</span></div></div>
+      <div class="q"><p>"Every proposal would take me at least a day to create. I told Don what I needed and he made it happen. 30 minutes with Don and I'm running commands that deliver everything I need. I've sent out £50,000 in proposals in just 2 weeks. He'll save you time, and he'll make you more money."</p><div class="who"><img src="${img("charlie.jpg")}" alt="" loading="lazy"><span><b>Charlie Tillett</b>Tillett Film</span></div></div>
+      <div class="q"><p>"The biggest benefit is knowing that the application has been configured correctly, with security properly considered, and that I have a reliable foundation to continue developing it. For me, that peace of mind is far more valuable than simply saving time."</p><div class="who"><img src="${img("luke.jpg")}" alt="" loading="lazy"><span><b>Luke Heaver</b>Exact Architectural Glazing</span></div></div>
+    </div>
+    <p class="more">Full versions of each, and more, at gainwright.ai.</p>
+  </div>`,
+  };
+}
+
+/** The page around the slides: the head, the video overlay and the controls. `head.title` is already escaped. */
+export function shell(rec: Rec, slides: Slide[], head: { tab: string; title: string; description: string }): string {
+  const hasVideo = rec.video === "ready";
+  const n = slides.length, two = (x: number) => String(x).padStart(2, "0");
+  const sections = slides.map((s, i) => `
+<section class="slide${s.dark ? " dark" : ""} ${s.cls}${i === 0 ? " on" : ""}" data-n="${two(i + 1)}">
+  <div class="tb">${mark(!!s.dark)}<span class="mono"><b>Gainwright</b> · ${esc(s.label)}</span></div>
+  <span class="pn mono">${two(i + 1)} / ${two(n)}</span>${s.body}
+</section>`).join("\n");
+
+  return `<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Gainwright · ${esc(head.tab)}</title>
+<meta property="og:title" content="${head.title}">
+<meta property="og:description" content="${esc(head.description)}">
+<meta property="og:image" content="${SITE}/opengraph-image.png">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/before/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/before/deck.css?v=6">
+</head>
+<body>
+<div id="stage-wrap">
+<div id="stage">
+${sections}
+
+</div>
+</div>
+
+<div id="vo" aria-hidden="true">
+  <div class="box">
+    <div class="x" id="voclose"><span>Close</span><i>×</i></div>${hasVideo ? `
+    <video id="donv" src="/for/${rec.id}/video?v=${rec.videoV}" playsinline controls preload="metadata"></video>` : ""}
+  </div>
+</div>
+
+<div id="nav" aria-label="Slide navigation">
+  <button id="prev" aria-label="Previous"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <button id="next" aria-label="Next"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg></button>
+</div>
+<div id="prog"></div>
+<div id="hint">Tap or press the arrow key to continue <i>→</i></div>
+<script src="/before/deck.js?v=1"></script>
+</body>
+</html>
+`;
+}
+
 
 export function renderDeck(rec: Rec): string {
   const first = esc(rec.first || "there"), company = esc(rec.company || "your business");
@@ -186,19 +256,7 @@ export function renderDeck(rec: Rec): string {
   </div>`,
   });
 
-  slides.push({
-    cls: "s-words", label: "In their words",
-    body: `
-  <div class="pad">
-    <h2>In their <span class="ac">words.</span></h2>
-    <div class="grid">
-      <div class="q"><p>"I've been able to put someone with little planning or IT experience into a role I would otherwise pay £50,000 to £60,000 a year for. Once it's complete, it will save us about two full-time roles, around 80 hours a week. People aren't designed for data input. They're designed to talk, to connect and to create, and this gives my team more time for that."</p><div class="who"><img src="${img("simon.jpg")}" alt="" loading="lazy"><span><b>Simon Roberts</b>Vogue Worktops Ltd</span></div></div>
-      <div class="q"><p>"Every proposal would take me at least a day to create. I told Don what I needed and he made it happen. 30 minutes with Don and I'm running commands that deliver everything I need. I've sent out £50,000 in proposals in just 2 weeks. He'll save you time, and he'll make you more money."</p><div class="who"><img src="${img("charlie.jpg")}" alt="" loading="lazy"><span><b>Charlie Tillett</b>Tillett Film</span></div></div>
-      <div class="q"><p>"The biggest benefit is knowing that the application has been configured correctly, with security properly considered, and that I have a reliable foundation to continue developing it. For me, that peace of mind is far more valuable than simply saving time."</p><div class="who"><img src="${img("luke.jpg")}" alt="" loading="lazy"><span><b>Luke Heaver</b>Exact Architectural Glazing</span></div></div>
-    </div>
-    <p class="more">Full versions of each, and more, at gainwright.ai.</p>
-  </div>`,
-  });
+  slides.push(wordsSlide());
 
   const name = rec.first ? `, ${first}` : "";
   const cal = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>`;
@@ -219,53 +277,8 @@ export function renderDeck(rec: Rec): string {
   </div>`,
   });
 
-  const n = slides.length, two = (x: number) => String(x).padStart(2, "0");
-  const sections = slides.map((s, i) => `
-<section class="slide${s.dark ? " dark" : ""} ${s.cls}${i === 0 ? " on" : ""}" data-n="${two(i + 1)}">
-  <div class="tb">${mark(!!s.dark)}<span class="mono"><b>Gainwright</b> · ${esc(s.label)}</span></div>
-  <span class="pn mono">${two(i + 1)} / ${two(n)}</span>${s.body}
-</section>`).join("\n");
-
   const title = `${rec.first ? `${first}, a` : "A"} short note before ${call ? day : "we speak"}`;
-  return `<!doctype html>
-<html lang="en-GB">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="robots" content="noindex,nofollow">
-<title>Gainwright · Before our call</title>
-<meta property="og:title" content="${title}">
-<meta property="og:description" content="Who we are, and what we will bring to the call.">
-<meta property="og:image" content="${SITE}/opengraph-image.png">
-<link rel="icon" href="/icon.svg" type="image/svg+xml">
-<link rel="preload" href="/before/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/before/deck.css?v=1">
-</head>
-<body>
-<div id="stage-wrap">
-<div id="stage">
-${sections}
-
-</div>
-</div>
-
-<div id="vo" aria-hidden="true">
-  <div class="box">
-    <div class="x" id="voclose"><span>Close</span><i>×</i></div>${hasVideo ? `
-    <video id="donv" src="/for/${rec.id}/video?v=${rec.videoV}" playsinline controls preload="metadata"></video>` : ""}
-  </div>
-</div>
-
-<div id="nav" aria-label="Slide navigation">
-  <button id="prev" aria-label="Previous"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 5l-7 7 7 7"/></svg></button>
-  <button id="next" aria-label="Next"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg></button>
-</div>
-<div id="prog"></div>
-<div id="hint">Tap or press the arrow key to continue <i>→</i></div>
-<script src="/before/deck.js?v=1"></script>
-</body>
-</html>
-`;
+  return shell(rec, slides, { tab: "Before our call", title, description: "Who we are, and what we will bring to the call." });
 }
 
 /** The note that goes out with the link. Plain text, from Don. */
