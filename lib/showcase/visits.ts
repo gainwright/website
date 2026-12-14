@@ -9,6 +9,8 @@ import { SHOWCASE_DIR, type Showcase } from "./store";
 
 const DIR = path.join(SHOWCASE_DIR, "visits");
 export const MAX_VISITORS = 200;
+/** One network address can add only this many visitors, however many browsers it claims to be. */
+export const MAX_PER_ADDRESS = 5;
 export const DEMOS = ["scheme3d", "table3d", "boardroom", "healthcheck", "chat", "wheel"] as const;
 
 export type Visitor = {
@@ -21,6 +23,8 @@ export type Visitor = {
   tried: Record<string, number>;
   /** The buttons pressed on the last screen. */
   pressed: string[];
+  /** A hash of the network address alone, to count visitors from one place. Never shown. */
+  from?: string;
 };
 type Visits = { visitors: Record<string, Visitor> };
 export type VisitEvent = { type: "open" } | { type: "screen"; screen: number } | { type: "try"; demo: string } | { type: "press"; label: string };
@@ -36,18 +40,18 @@ async function read(id: string): Promise<Visits> {
 }
 
 // A secret mixed into every visitor's hash, so the hash cannot be worked back to an address.
-let salt = "";
+let savedSalt = "";
 async function saltOf(): Promise<string> {
-  if (salt) return salt;
+  if (savedSalt) return savedSalt;
   await fs.mkdir(DIR, { recursive: true });
   const file = path.join(DIR, ".salt");
   try {
-    salt = (await fs.readFile(file, "utf8")).trim();
+    savedSalt = (await fs.readFile(file, "utf8")).trim();
   } catch {
-    salt = randomBytes(24).toString("hex");
-    await fs.writeFile(file, salt, { flag: "wx" }).catch(async () => (salt = (await fs.readFile(file, "utf8")).trim()));
+    savedSalt = randomBytes(24).toString("hex");
+    await fs.writeFile(file, savedSalt, { flag: "wx" }).catch(async () => (savedSalt = (await fs.readFile(file, "utf8")).trim()));
   }
-  return salt;
+  return savedSalt;
 }
 
 export function deviceOf(agent: string): Visitor["device"] {
@@ -55,13 +59,18 @@ export function deviceOf(agent: string): Visitor["device"] {
   return /Mobi|iPhone|Android/i.test(agent) ? "phone" : "computer";
 }
 
-/** Turns what the page sent into an event we know, or nothing. */
-export function readEvent(body: unknown, screens: number): VisitEvent | null {
+/**
+ * Turns what the page sent into an event we know, or nothing. A pressed button must be one of the
+ * showcase's own closing buttons, so no text of a visitor's choosing is ever kept or read back.
+ */
+export function readEvent(body: unknown, showcase: Showcase): VisitEvent | null {
+  const screens = showcase.screens.length;
+  const labels = showcase.screens.flatMap((s) => (s.kind === "outro" ? s.ctas.map((c) => c.label) : []));
   const b = body && typeof body === "object" ? (body as Record<string, unknown>) : {};
   if (b.type === "open") return { type: "open" };
   if (b.type === "screen" && Number.isInteger(b.screen) && (b.screen as number) >= 1 && (b.screen as number) <= screens) return { type: "screen", screen: b.screen as number };
   if (b.type === "try" && typeof b.demo === "string" && (DEMOS as readonly string[]).includes(b.demo)) return { type: "try", demo: b.demo };
-  if (b.type === "press" && typeof b.label === "string" && b.label.trim() && b.label.length <= 60) return { type: "press", label: b.label.trim() };
+  if (b.type === "press" && typeof b.label === "string" && labels.includes(b.label.trim())) return { type: "press", label: b.label.trim() };
   return null;
 }
 
@@ -72,13 +81,19 @@ const queue = new Map<string, Promise<unknown>>();
 export function record(id: string, who: { address: string; agent: string }, event: VisitEvent, now = new Date()): Promise<{ isNew: boolean; visitor: Visitor | null }> {
   if (!validId(id)) return Promise.resolve({ isNew: false, visitor: null });
   const run = (queue.get(id) || Promise.resolve()).catch(() => {}).then(async () => {
-    const key = createHash("sha256").update(`${await saltOf()}|${id}|${who.address}|${who.agent}`).digest("hex").slice(0, 16);
+    const hash = (text: string) => createHash("sha256").update(`${salt}|${id}|${text}`).digest("hex").slice(0, 16);
+    const salt = await saltOf();
+    const key = hash(`${who.address}|${who.agent}`);
+    const from = hash(who.address);
     const visits = await read(id);
     let v = visits.visitors[key];
     const isNew = !v;
     if (!v) {
-      if (Object.keys(visits.visitors).length >= MAX_VISITORS) return { isNew: false, visitor: null };
-      v = visits.visitors[key] = { first: now.toISOString(), last: now.toISOString(), device: deviceOf(who.agent), screens: [1], tried: {}, pressed: [] };
+      const all = Object.entries(visits.visitors);
+      if (all.filter(([, x]) => x.from === from).length >= MAX_PER_ADDRESS) return { isNew: false, visitor: null };
+      // When the record is full the visitor not seen for longest makes way, so a new one is never turned away.
+      if (all.length >= MAX_VISITORS) delete visits.visitors[all.sort((a, b) => a[1].last.localeCompare(b[1].last))[0][0]];
+      v = visits.visitors[key] = { first: now.toISOString(), last: now.toISOString(), device: deviceOf(who.agent), screens: [1], tried: {}, pressed: [], from };
     }
     v.last = now.toISOString();
     if (event.type === "screen" && !v.screens.includes(event.screen)) v.screens = [...v.screens, event.screen].sort((a, b) => a - b);
