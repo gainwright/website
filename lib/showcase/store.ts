@@ -30,7 +30,8 @@ export type Table3d = Base & { kind: "table3d"; seats: number; stages: { label: 
 /** A small estate of homes that fill as the stages go by. `sold` is the share filled at that stage, 0 to 1. */
 export type Scheme3d = Base & { kind: "scheme3d"; homes: number; stages: { label: string; title: string; text: string; sold: number }[] };
 /** `material` and `fallback` are for the server: what the AI is told, and what is said if it cannot answer. */
-export type Boardroom = Base & { kind: "boardroom"; scenario: string; ask: string; material: string; fallback: string };
+/** `panel` names the people at the table, the chair first; `figures` are the paper's key numbers. Both are drawn, and both are optional. */
+export type Boardroom = Base & { kind: "boardroom"; scenario: string; ask: string; material: string; fallback: string; panel: string[]; figures: { value: string; label: string }[] };
 /** Options run from best to worst, so the later the choice, the weaker the answer. `short` names a question on the chart. `closing` ends every readout. */
 export type HealthCheck = Base & { kind: "healthcheck"; material: string; fallback: string; closing: string; questions: { q: string; short: string; options: string[]; advice: string }[] };
 /** `site` is whose website the chat stands in for. `greeting` is the assistant's opening line, if any. `whatsapp` is the number in international form, digits only, as wa.me wants it. */
@@ -153,7 +154,12 @@ export function checkShowcase(value: unknown): { showcase: Showcase } | { proble
         }) };
       }
       case "boardroom":
-        return { kind: "boardroom", ...base, scenario: text(s.scenario, `${at}.scenario`, 1200), ask: text(s.ask, `${at}.ask`, 200), material: text(s.material, `${at}.material`, 4000, false), fallback: text(s.fallback, `${at}.fallback`, 1200) };
+        return { kind: "boardroom", ...base, scenario: text(s.scenario, `${at}.scenario`, 1200), ask: text(s.ask, `${at}.ask`, 200), material: text(s.material, `${at}.material`, 4000, false), fallback: text(s.fallback, `${at}.fallback`, 1200),
+          panel: s.panel === undefined ? [] : list(s.panel, `${at}.panel`, 0, 5, (it, iat) => text(it, iat, 30)),
+          figures: s.figures === undefined ? [] : list(s.figures, `${at}.figures`, 0, 4, (it, iat) => {
+            const f = isObj(it) ? it : {};
+            return { value: text(f.value, `${iat}.value`, 14), label: text(f.label, `${iat}.label`, 50) };
+          }) };
       case "healthcheck":
         return { kind: "healthcheck", ...base, material: text(s.material, `${at}.material`, 6000, false), fallback: text(s.fallback, `${at}.fallback`, 600), closing: text(s.closing, `${at}.closing`, 400, false), questions: list(s.questions, `${at}.questions`, 2, 10, (it, iat) => {
           const q = isObj(it) ? it : {};
