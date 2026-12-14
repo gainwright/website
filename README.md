@@ -80,7 +80,7 @@ Where things are:
 
 Things that are easy to break:
 
-- **Privacy.** A page's address is its only lock. Keep the random letters on the end of each id, never list pages publicly, and keep the `noindex` headers.
+- **Privacy.** A page's address is its only lock. "Before our call" pages keep random letters on the end of their id. A proposal's id is the business and the day of the call (`reed-co-2026-12-14`), which Don chose so he can read it; it can be guessed by someone who knows both, so never list pages publicly and keep the `noindex` headers.
 - **A booking always makes a new page.** It must never update an existing one, or anyone could change a page by submitting the public form with someone else's email.
 - **Storage.** Pages and videos are files under `/data/prepitch/<id>/` on the Coolify volume `gainwright-data`. They are not in git and not in a database. Local dev uses `.data/prepitch`; set `PREPITCH_DIR` to use another folder (a local production build otherwise looks in `/data`).
 - **Video.** Uploads arrive in 4 MB parts because Cloudflare refuses requests over 100 MB. The Dockerfile installs ffmpeg, which converts each video to 720p mp4.

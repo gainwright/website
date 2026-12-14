@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { callTool } from "@/lib/mcp/tools";
 import { blank, checkProposal, load, save, type Proposal } from "@/lib/prepitch/store";
 import { messageFor, renderPage, urlFor } from "@/lib/prepitch/page";
+import { proposalMessage } from "@/lib/prepitch/proposal";
 import { GET as proposalPage } from "@/app/proposal/[id]/route";
 import { GET as forPage } from "@/app/for/[id]/route";
 import { PUT as editorSave } from "@/app/api/before/records/[id]/route";
@@ -37,7 +38,7 @@ test("create_proposal saves a proposal and returns its address and the editor's"
   const r = await run("create_proposal", { name: "Sam  Reed", company: "Reed & Co", email: "sam@example.com", proposal: words() });
   assert.equal(r.isError, undefined, r.text);
   const { id, url, editor } = r.data!;
-  assert.match(id, /^reed-co-[a-z0-9]{8}$/);
+  assert.equal(id, "reed-co-2026-12-14", "the business and the day of the call");
   assert.equal(url, `https://gainwright.ai/proposal/${id}`);
   assert.equal(editor, `https://admin.gainwright.ai/before/admin?id=${id}`);
   assert.match(r.text, /Nothing has been emailed/);
@@ -90,8 +91,12 @@ test("a Before page is not served as a proposal, and is unchanged", async () => 
 
 test("the covering note carries the proposal's own address", async () => {
   const { id } = (await run("create_proposal", { name: "Sam Reed", proposal: words() })).data!;
-  const msg = messageFor((await load(id))!);
+  const msg = proposalMessage((await load(id))!, "2026-12-16");
   assert.equal(msg.subject, "What we agreed on Monday");
+  const sameDay = proposalMessage((await load(id))!, "2026-12-14");
+  assert.equal(sameDay.subject, "What we agreed today");
+  assert.ok(sameDay.body.includes("Good to speak earlier. As promised"));
+  assert.equal(messageFor((await load(id))!).body.includes(urlFor((await load(id))!)), true);
   assert.ok(msg.body.includes(`https://gainwright.ai/proposal/${id}`));
   assert.ok(msg.body.startsWith("Hi Sam,"));
 });
@@ -249,4 +254,13 @@ test("an upload ticket from the connector puts one file on one proposal and noth
   assert.equal((await load(a))!.cover, "ready");
   assert.equal((await run("get_proposal", { id: a })).data!.coverFilm, true);
   assert.equal((await load(b))!.cover, "");
+});
+
+test("a second proposal for the same business and day gets its own address", async () => {
+  const one = (await run("create_proposal", { name: "Ada Lowe", company: "Lowe Ltd", proposal: words() })).data!.id;
+  const two = (await run("create_proposal", { name: "Ben Lowe", company: "Lowe Ltd", proposal: words() })).data!.id;
+  const undated = (await run("create_proposal", { name: "Cy Lowe", company: "Undated Co", proposal: { ...words(), callOn: "" } })).data!.id;
+  assert.equal(one, "lowe-ltd-2026-12-14");
+  assert.equal(two, "lowe-ltd-2026-12-14-2");
+  assert.match(undated, /^undated-co-\d{4}-\d{2}-\d{2}$/);
 });

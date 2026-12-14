@@ -5,7 +5,7 @@
 // or a proposal and sending are done by Don, on the board and in the editor. Claude can put a cover
 // film or Don's video on a proposal when asked, with a short-lived upload ticket (lib/prepitch/ticket.ts).
 import { CHANNELS, checkEdits, create, get, LeadError, LIMITS, list, STATUSES, update, validId, type Lead } from "@/lib/leads/store";
-import { applyEdits, blank, checkProposal, list as listPages, load as loadPage, newId, save as savePage, validId as validPageId, type Rec } from "@/lib/prepitch/store";
+import { applyEdits, blank, checkProposal, list as listPages, load as loadPage, proposalId, save as savePage, validId as validPageId, type Rec } from "@/lib/prepitch/store";
 import { isProposal, urlFor } from "@/lib/prepitch/page";
 import { ADMIN_HOST } from "./config";
 import { ticket, TICKET_TTL } from "@/lib/prepitch/ticket";
@@ -346,7 +346,7 @@ async function createProposal(args: Args): Promise<ToolResult> {
   if (typeof args.name !== "string" || !args.name.trim()) throw new ToolInputError("name: required. Give the person's full name.");
   const body = who(args);
   const proposal = words(args);
-  const rec = applyEdits(blank(newId(typeof body.company === "string" ? body.company : "")), body);
+  const rec = applyEdits(blank(await proposalId(typeof body.company === "string" ? body.company : "", proposal.callOn)), body);
   if (!rec.first) rec.first = rec.name.split(" ")[0];
   rec.kind = "proposal";
   rec.proposal = proposal;
