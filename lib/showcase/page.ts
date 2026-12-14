@@ -130,7 +130,7 @@ function inner(s: Screen): string {
 }
 
 export function renderShowcase(sc: Showcase): string {
-  const screens = sc.screens.map((s, i) => `<section class="screen k-${s.kind}${i === 0 ? " on" : ""}" data-kind="${s.kind}" style="${vars(s.theme || sc.brand)}" aria-label="${esc(s.title)}"><div class="inner">${s.logos.length ? `<div class="logos">${s.logos.map((l) => `<img src="${esc(l.src)}" alt="${esc(l.alt)}" loading="lazy" referrerpolicy="no-referrer">`).join("")}</div>` : ""}${s.eyebrow ? `<div class="eyebrow">${esc(s.eyebrow)}</div>` : ""}<h1>${esc(s.title)}</h1><div class="lede">${paras(s.body)}</div>${framed(s)}</div></section>`).join("");
+  const screens = sc.screens.map((s, i) => `<section class="screen k-${s.kind}${i === 0 ? " on" : ""}" data-kind="${s.kind}" style="${vars(s.theme || sc.brand)}" aria-label="${esc(s.title)}"><div class="inner">${s.logos.length ? `<div class="logos">${s.logos.map((l) => `<img src="${esc(l.src)}" alt="${esc(l.alt)}">`).join("")}</div>` : ""}${s.eyebrow ? `<div class="eyebrow">${esc(s.eyebrow)}</div>` : ""}<h1>${esc(s.title)}</h1><div class="lede">${paras(s.body)}</div>${framed(s)}</div></section>`).join("");
   const v = assetVersion();
   const has = (kind: Screen["kind"]) => sc.screens.some((s) => s.kind === kind);
   return `<!doctype html>

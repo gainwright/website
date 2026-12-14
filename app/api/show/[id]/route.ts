@@ -1,5 +1,6 @@
 // Saving and reading a showcase's content file. For us only: it needs the editor's sign-in cookie,
 // and in production proxy.ts serves it on the admin address alone.
+import { AssetError, keepLogos } from "@/lib/showcase/assets";
 import { NextResponse } from "next/server";
 import { isAdmin } from "@/lib/prepitch/auth";
 import { validId } from "@/lib/prepitch/store";
@@ -32,6 +33,13 @@ export async function PUT(req: Request, { params }: Ctx) {
   }
   const checked = checkShowcase({ ...(body && typeof body === "object" ? body : {}), id });
   if ("problems" in checked) return NextResponse.json({ ok: false, error: checked.problems.join(" ") }, { status: 400 });
-  const showcase = await save(checked.showcase);
+  let kept;
+  try {
+    kept = await keepLogos(checked.showcase);
+  } catch (e) {
+    if (e instanceof AssetError) return NextResponse.json({ ok: false, error: e.message }, { status: 400 });
+    throw e;
+  }
+  const showcase = await save(kept);
   return NextResponse.json({ ok: true, showcase, url: showUrl(showcase.id) });
 }
