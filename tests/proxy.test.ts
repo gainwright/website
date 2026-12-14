@@ -27,3 +27,20 @@ test("on the public address in production they answer 404", () => {
     env.NODE_ENV = was;
   }
 });
+
+test("a showcase's content file is on the admin address only; its page and its AI stay public", () => {
+  const env = process.env as Record<string, string | undefined>;
+  const was = env.NODE_ENV;
+  env.NODE_ENV = "production";
+  try {
+    assert.equal(at("gainwright.ai", "/api/show/brightwater-k7pm2xqa").status, 404);
+    assert.ok(passes(at("gainwright.ai", "/api/show/brightwater-k7pm2xqa/ai")));
+    assert.ok(passes(at("gainwright.ai", "/show/brightwater-k7pm2xqa")));
+    assert.ok(passes(at("gainwright.ai", "/showcase/show.js")));
+    assert.ok(passes(at("admin.gainwright.ai", "/api/show/brightwater-k7pm2xqa")));
+    // The admin address does not serve the page itself or its AI: those go to the public site.
+    assert.equal(at("admin.gainwright.ai", "/api/show/brightwater-k7pm2xqa/ai").status, 307);
+  } finally {
+    env.NODE_ENV = was;
+  }
+});

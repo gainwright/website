@@ -15,8 +15,11 @@ const SITE = (process.env.SITE_URL || "https://gainwright.ai").replace(/\/+$/, "
 /** The MCP server and its sign-in. On the public address they answer 404 in production. */
 const MCP_PATHS = /^\/(mcp$|oauth\/|\.well-known\/oauth-)/;
 
+/** A showcase's content file (not its page, and not the AI its page calls). For us only. */
+const SHOW_CONTENT = /^\/api\/show\/[^/]+\/?$/;
+
 /** What the admin address serves. Anything else on it is sent to the public site. */
-const ADMIN_PATHS = [/^\/$/, /^\/leads(\/|$)/, /^\/before\//, /^\/proposals\/admin$/, /^\/for\//, /^\/api\/(leads|before)(\/|$)/, MCP_PATHS, /^\/brand\//, /^\/(icon\.svg|favicon\.ico|apple-icon\.png|robots\.txt)$/];
+const ADMIN_PATHS = [/^\/$/, /^\/leads(\/|$)/, /^\/before\//, /^\/proposals\/admin$/, /^\/for\//, /^\/api\/(leads|before)(\/|$)/, SHOW_CONTENT, MCP_PATHS, /^\/brand\//, /^\/(icon\.svg|favicon\.ico|apple-icon\.png|robots\.txt)$/];
 
 export function proxy(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
@@ -34,7 +37,7 @@ export function proxy(req: NextRequest) {
   if (process.env.NODE_ENV === "production") {
     if (pathname === "/leads") return NextResponse.redirect(`https://${ADMIN_HOST}/`, 307);
     if (pathname === "/before/admin" || pathname === "/proposals/admin") return NextResponse.redirect(`https://${ADMIN_HOST}${pathname}${search}`, 307);
-    if (/^\/api\/(leads|before)(\/|$)/.test(pathname) || MCP_PATHS.test(pathname)) return NextResponse.json({ ok: false, error: "Not found" }, { status: 404 });
+    if (/^\/api\/(leads|before)(\/|$)/.test(pathname) || SHOW_CONTENT.test(pathname) || MCP_PATHS.test(pathname)) return NextResponse.json({ ok: false, error: "Not found" }, { status: 404 });
   }
   return NextResponse.next();
 }
