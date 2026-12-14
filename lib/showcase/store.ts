@@ -10,7 +10,7 @@ import { validId } from "@/lib/prepitch/store";
  * `what` and `where` say what a demo is and where on the client's site it would go. `frame` is that
  * site's address: with it, the demo is drawn inside a window carrying the address. All three optional.
  */
-/** `logos` are pictures shown above a screen's heading: a client's own logo, loaded from its https address. */
+/** `logos` are pictures shown above a screen's heading: a client's own logo. A copy is kept on the server. */
 type Base = { eyebrow: string; title: string; body: string[]; logos: { src: string; alt: string }[]; theme: Theme | null; what: string; where: string; frame: string };
 /** Colours for one screen, so a demo can look like the site it is for. */
 export type Theme = { paper: string; ink: string; accent: string };
@@ -112,8 +112,9 @@ export function checkShowcase(value: unknown): { showcase: Showcase } | { proble
       frame: text(s.frame, `${at}.frame`, 60, false),
       logos: s.logos === undefined ? [] : list(s.logos, `${at}.logos`, 0, 3, (it, iat) => {
         const l = isObj(it) ? it : {};
-        const src = text(l.src, `${iat}.src`, 400);
-        if (src && !/^https:\/\/[^\s"<>]+\.(png|svg|webp|jpe?g)$/i.test(src)) problems.push(`${iat}.src must be an https address ending in .png, .svg, .webp or .jpg.`);
+        // An https address or a data: address is copied onto the server when the showcase is saved (see assets.ts).
+        const src = text(l.src, `${iat}.src`, 400_000);
+        if (src && !/^(https:\/\/[^\s"<>]+\.(png|webp|jpe?g)|data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+|\/show\/asset\/[a-f0-9]{16}\.(png|jpg|webp))$/i.test(src)) problems.push(`${iat}.src must be an https address ending in .png, .webp or .jpg, or a data: address of one.`);
         return { src, alt: text(l.alt, `${iat}.alt`, 80) };
       }),
     };

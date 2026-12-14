@@ -7,6 +7,8 @@ import { GET as showPage } from "@/app/show/[id]/route";
 import { GET as readContent, PUT as saveContent } from "@/app/api/show/[id]/route";
 import { cookieValue, COOKIE } from "@/lib/prepitch/auth";
 import { sample } from "./showcase-sample";
+import { keepLogos } from "@/lib/showcase/assets";
+import { GET as showAsset } from "@/app/show/asset/[name]/route";
 
 const ctx = (id: string) => ({ params: Promise.resolve({ id }) });
 const signedIn = { cookie: `${COOKIE}=${cookieValue()}` };
@@ -87,7 +89,7 @@ test("the page is private, has one section per screen and escapes the client's t
   assert.ok(html.includes('<span class="lab">Automation</span><h2>Rent chasers</h2><p>Drafted each &lt;Monday&gt;.</p>'));
   assert.equal((html.match(/class="node/g) || []).length, 3);
   // A screen's logos are shown above its heading, with the alt text escaped.
-  assert.ok(html.includes('<div class="logos"><img src="https://example.com/brightwater-logo.png" alt="Brightwater &lt;Lettings&gt;" loading="lazy" referrerpolicy="no-referrer"></div>'));
+  assert.ok(html.includes('<div class="logos"><img src="/show/asset/0123456789abcdef.png" alt="Brightwater &lt;Lettings&gt;"></div>'));
   assert.equal((html.match(/class="logos"/g) || []).length, 1);
   assert.equal((html.match(/class="pane on"/g) || []).length, 1);
   assert.ok(html.includes('<b class="mid">Brightwater</b>'));
@@ -124,4 +126,41 @@ test("only a signed-in editor can save or read a content file", async () => {
   assert.equal((await readContent(new Request(`https://admin.gainwright.ai/api/show/${id}`), ctx(id))).status, 401);
   const got = await readContent(new Request(`https://admin.gainwright.ai/api/show/${id}`, { headers: signedIn }), ctx(id));
   assert.equal((await got.json()).showcase.title, "For Maya");
+});
+
+test("logos are copied onto the server when a showcase is saved, and served from there", async () => {
+  // A one-pixel PNG.
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
+  const asked: string[] = [];
+  const fetcher = async (url: string) => {
+    asked.push(url);
+    return url.endsWith("page.png") ? new Response("<html>not a picture</html>") : new Response(new Uint8Array(png));
+  };
+  const s = sample();
+  s.screens[0].logos = [{ src: "https://example.com/logo.png", alt: "One" }, { src: `data:image/png;base64,${png.toString("base64")}`, alt: "Two" }];
+  const checked = checkShowcase(s);
+  assert.ok("showcase" in checked, JSON.stringify(checked));
+  const kept = await keepLogos(checked.showcase, fetcher);
+  const [a, b] = kept.screens[0].logos;
+  assert.match(a.src, /^\/show\/asset\/[a-f0-9]{16}\.png$/);
+  assert.equal(a.src, b.src, "the same picture is kept once");
+  assert.deepEqual(asked, ["https://example.com/logo.png"]);
+  // A kept address passes the checks again and is not fetched a second time.
+  const again = checkShowcase(JSON.parse(JSON.stringify(kept)));
+  assert.ok("showcase" in again);
+  await keepLogos(again.showcase, fetcher);
+  assert.equal(asked.length, 1);
+
+  const res = await showAsset(new Request("http://x"), { params: Promise.resolve({ name: a.src.split("/").pop()! }) });
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get("content-type"), "image/png");
+  assert.equal(res.headers.get("x-content-type-options"), "nosniff");
+  assert.deepEqual(Buffer.from(await res.arrayBuffer()), png);
+  assert.equal((await showAsset(new Request("http://x"), { params: Promise.resolve({ name: "..%2Fsecret.png" }) })).status, 404);
+  assert.equal((await showAsset(new Request("http://x"), { params: Promise.resolve({ name: "ffffffffffffffff.png" }) })).status, 404);
+
+  // Something that is not a picture is refused, naming the field.
+  const wrong = checkShowcase({ ...sample(), screens: [{ ...sample().screens[0], logos: [{ src: "https://example.com/page.png", alt: "X" }] }, ...sample().screens.slice(1)] });
+  assert.ok("showcase" in wrong);
+  await assert.rejects(keepLogos(wrong.showcase, fetcher), /screens\[0\]\.logos\[0\]\.src/);
 });
