@@ -263,9 +263,17 @@ test("one address cannot fill the record, and when it is full the oldest visitor
 
   const full = "brightwater-cap-00002";
   for (let i = 0; i < MAX_VISITORS; i++) await record(full, { address: `198.51.100.${i}`, agent: "b" }, { type: "open" }, new Date(Date.UTC(2026, 0, 1, 0, i)));
+  // The oldest visitor went past the first screen, so it is kept and the next oldest makes way.
+  await record(full, { address: "198.51.100.0", agent: "b" }, { type: "screen", screen: 2 }, new Date(Date.UTC(2026, 0, 1, 0, 0, 30)));
   const late = await record(full, { address: "192.0.2.1", agent: "b" }, { type: "open" }, new Date(Date.UTC(2026, 0, 2)));
   assert.equal(late.isNew, true);
   assert.equal(count(full), MAX_VISITORS);
-  // The one that made way was the first, so it now counts as new again.
-  assert.equal((await record(full, { address: "198.51.100.0", agent: "b" }, { type: "open" }, new Date(Date.UTC(2026, 0, 3)))).isNew, true);
+  assert.equal((await record(full, { address: "198.51.100.0", agent: "b" }, { type: "open" }, new Date(Date.UTC(2026, 0, 3)))).isNew, false);
+  assert.equal((await record(full, { address: "198.51.100.1", agent: "b" }, { type: "open" }, new Date(Date.UTC(2026, 0, 3)))).isNew, true);
+
+  // A record full of visitors who all went further turns a new one away and drops nobody.
+  const busy = "brightwater-cap-00003";
+  for (let i = 0; i < MAX_VISITORS; i++) await record(busy, { address: `198.51.100.${i}`, agent: "b" }, { type: "screen", screen: 2 });
+  assert.equal((await record(busy, { address: "192.0.2.1", agent: "b" }, { type: "open" })).isNew, false);
+  assert.equal(count(busy), MAX_VISITORS);
 });
