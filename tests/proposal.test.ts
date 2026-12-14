@@ -95,7 +95,8 @@ test("the covering note carries the proposal's own address", async () => {
   assert.equal(msg.subject, "What we agreed on Monday");
   const sameDay = proposalMessage((await load(id))!, "2026-12-14");
   assert.equal(sameDay.subject, "What we agreed today");
-  assert.ok(sameDay.body.includes("Good to speak earlier. As promised"));
+  assert.ok(sameDay.body.includes("Good to talk earlier. I've put what we agreed on one page"));
+  assert.ok(sameDay.body.endsWith("just shout.\n\nDon"), "signed off the way Don would, with no formal signature block");
   assert.equal(messageFor((await load(id))!).body.includes(urlFor((await load(id))!)), true);
   assert.ok(msg.body.includes(`https://gainwright.ai/proposal/${id}`));
   assert.ok(msg.body.startsWith("Hi Sam,"));

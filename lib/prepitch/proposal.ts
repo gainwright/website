@@ -172,7 +172,7 @@ export function renderProposal(rec: Rec): string {
   return shell(rec, slides, { tab: "Proposal", title, description: "What we agreed on the call, what it costs and what happens next." });
 }
 
-/** The note that goes out with the proposal's link. Plain text, from Don. */
+/** The note that goes out with the proposal's link. Plain text, from Don, written the way he would type it to someone he has just spoken to. */
 export function proposalMessage(rec: Rec, today = londonDay()): { subject: string; body: string } {
   const call = callWords(`${rec.proposal?.callOn || ""}T00:00`);
   // Sent on the day of the call, "on Monday" reads oddly: say today and earlier instead.
@@ -183,19 +183,15 @@ export function proposalMessage(rec: Rec, today = londonDay()): { subject: strin
     body: [
       `Hi ${rec.first || "there"},`,
       "",
-      `Good to speak${sameDay ? " earlier" : call ? ` on ${call.day}` : ""}. As promised, I have put what we agreed on one page:`,
+      `Good to talk${sameDay ? " earlier" : call ? ` on ${call.day}` : ""}. I've put what we agreed on one page so it's all in one place:`,
       "",
       proposalUrl(rec),
       "",
-      `${video ? "There is a minute from me at the start, then it" : "It"} covers what we agreed, what it costs and what happens next. It takes about three minutes.`,
+      `${video ? "There's a short video from me at the start, then it's" : "It's got"} what we'll do, the price and what happens next.`,
       "",
-      "If anything on it is not how you remember it, tell me and I will put it right.",
+      "If I've got anything wrong, just shout.",
       "",
       "Don",
-      "",
-      "Don Demetrius",
-      "Gainwright",
-      "gainwright.ai",
     ].join("\n"),
   };
 }
