@@ -1,4 +1,4 @@
-// The tools Claude can call over MCP: four for the lead board and six for proposals. The lead tools go
+// The tools Claude can call over MCP: four for the lead board, six for proposals and three for showcase pages. The lead tools go
 // through lib/leads/store.ts, the same code the board's own API uses, so a lead added or changed here is
 // saved exactly as one from the board would be. The proposal tools save through lib/prepitch/store.ts,
 // as the editor does. Nothing here emails anyone, and a lead cannot be deleted: that and sending are
@@ -9,6 +9,8 @@ import { applyEdits, blank, checkProposal, list as listPages, load as loadPage, 
 import { isProposal, urlFor } from "@/lib/prepitch/page";
 import { ADMIN_HOST } from "./config";
 import { ticket, TICKET_TTL } from "@/lib/prepitch/ticket";
+import { checkShowcase, KINDS, list as listShows, load as loadShow, save as saveShow, type Showcase } from "@/lib/showcase/store";
+import { showUrl } from "@/lib/showcase/page";
 
 type Args = Record<string, unknown>;
 export type ToolResult = { content: { type: "text"; text: string }[]; structuredContent?: Record<string, unknown>; isError?: boolean };
@@ -225,6 +227,42 @@ export const TOOLS = [
     },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },
+  {
+    name: "list_showcases",
+    title: "List showcase pages",
+    description: "List the showcase pages on the site: the stepped walkthroughs at gainwright.ai/show/<id> that show one client what AI could do for them. Gives each one's id, title, address, number of screens and when it last changed.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  {
+    name: "get_showcase",
+    title: "Get a showcase page",
+    description: "Get one showcase page's whole content file by its id. Find the id with list_showcases. Use it before changing one: save_showcase replaces the whole file.",
+    inputSchema: { type: "object", properties: { id: { type: "string", description: "The showcase's id, from list_showcases." } }, required: ["id"], additionalProperties: false },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  {
+    name: "save_showcase",
+    title: "Save a showcase page",
+    description:
+      "Put up a showcase page, or replace one, when Don asks: the page at gainwright.ai/show/<id> shows the new content at once. It is saved whole or not at all; a mistake comes back naming the field. " +
+      "To change one that exists, get_showcase first, change what Don asked for and send the whole file back. Nothing is emailed, and the address is not listed anywhere: Don sends it himself.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "string", description: "The id, which is the end of the address: lower-case letters, digits and hyphens, 6 to 80 long, ending in random letters so it cannot be guessed, for example brightwater-k7pm2xqa." },
+        showcase: {
+          type: "object",
+          description:
+            `The content file: title, from, brand { name, paper, ink, accent } with colours as #rrggbb, and screens, a list of up to 14. Every screen has kind (one of ${KINDS.join(", ")}), title, and optionally eyebrow, body (paragraphs), theme { paper, ink, accent }, what, where and frame. ` +
+            "By kind: cards has items [{ label, title, text }]; findings has items [{ where, now, better }]; scheme3d has homes and stages [{ label, title, text, sold }]; table3d has seats and stages [{ label, title, text }]; " +
+            "boardroom has scenario, ask, material, fallback; healthcheck has material, fallback, closing, questions [{ q, options, advice }]; chat has site, greeting, material, starters, whatsapp (digits only, international), handover, fallback; outro has ctas [{ label, url }]. Plain text throughout: no markdown, no HTML.",
+        },
+      },
+      required: ["id", "showcase"], additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  },
 ];
 
 function only(args: Args, allowed: string[]) {
@@ -393,7 +431,38 @@ async function startProposalUpload(args: Args): Promise<ToolResult> {
   );
 }
 
+const showOut = (s: Showcase) => ({ id: s.id, title: s.title, url: showUrl(s.id), screens: s.screens.length, updatedAt: s.updatedAt });
+
+async function listShowcases(args: Args): Promise<ToolResult> {
+  only(args, []);
+  const found = await listShows();
+  return ok(found.length ? `${found.length} showcase page${found.length === 1 ? "" : "s"}.` : "No showcase pages.", { total: found.length, showcases: found.map(showOut) });
+}
+
+async function getShowcase(args: Args): Promise<ToolResult> {
+  only(args, ["id"]);
+  const id = typeof args.id === "string" ? args.id.trim() : "";
+  const found = id ? await loadShow(id) : null;
+  if (!found) throw new ToolInputError(`id: no showcase has the id "${id.slice(0, 80)}". Find it with list_showcases.`);
+  return ok(`The showcase "${found.title}".`, { ...showOut(found), showcase: found });
+}
+
+async function saveShowcase(args: Args): Promise<ToolResult> {
+  only(args, ["id", "showcase"]);
+  const id = typeof args.id === "string" ? args.id.trim() : "";
+  if (!validPageId(id)) throw new ToolInputError("id: lower-case letters, digits and hyphens, 6 to 80 long.");
+  if (!args.showcase || typeof args.showcase !== "object" || Array.isArray(args.showcase)) throw new ToolInputError("showcase: must be an object.");
+  // The id argument decides where it is saved, whatever the file itself says.
+  const checked = checkShowcase({ ...(args.showcase as Args), id });
+  if ("problems" in checked) throw new ToolInputError(checked.problems.join(" "));
+  const saved = await saveShow(checked.showcase);
+  return ok(`Saved "${saved.title}". It is live at ${showUrl(saved.id)}. Nothing has been sent to anyone.`, showOut(saved));
+}
+
 const HANDLERS: Record<string, (args: Args) => Promise<ToolResult>> = {
+  list_showcases: listShowcases,
+  get_showcase: getShowcase,
+  save_showcase: saveShowcase,
   list_proposals: listProposals,
   get_proposal: getProposal,
   create_proposal: createProposal,

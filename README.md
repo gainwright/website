@@ -133,7 +133,7 @@ server (`.data/showcase` locally, or `SHOWCASE_DIR`). **Content files are never 
 repository is public. `lib/showcase/store.ts` has the shape and the checks; `tests/showcase-sample.ts`
 is a made-up example.
 
-Screens: `intro`, `findings` (what is there now, and what would be better), `scheme3d` (a 3D estate
+Screens: `intro`, `cards` (a plan set out by area), `findings` (what is there now, and what would be better), `scheme3d` (a 3D estate
 whose homes sell as you step through stages), `table3d` (a 3D table whose seats fill the same way), `boardroom` (the visitor writes a recommendation and
 an AI chair pushes back), `healthcheck` (multiple-choice questions, then a written readout), `chat`
 (answers from the client's own material, then hands over to WhatsApp with the questions already
@@ -141,7 +141,8 @@ written) and `outro`. A screen can carry its own `theme` colours so a demo looks
 Give a demo `what` and `where` to say what it is and where on the client's site it would go, and
 `frame` (the site's address) to draw it inside a window carrying that address.
 
-To put one up or change it, send the file to the admin address while signed in to the editor:
+Claude can put one up or change it through the connector (`save_showcase`, with `list_showcases` and
+`get_showcase`). By hand, send the file to the admin address while signed in to the editor:
 
 ```sh
 curl -X PUT https://admin.gainwright.ai/api/show/<id> \
