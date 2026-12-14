@@ -3,6 +3,8 @@
 // saved beside the content files under a name made from the bytes, and the content points there.
 import { createHash } from "node:crypto";
 import { promises as fs } from "node:fs";
+import { lookup } from "node:dns/promises";
+import { isIP } from "node:net";
 import path from "node:path";
 import { SHOWCASE_DIR, type Showcase } from "./store";
 
@@ -24,16 +26,60 @@ function kindOf(b: Buffer): keyof typeof TYPES | null {
 
 type Fetcher = (url: string, init?: RequestInit) => Promise<Response>;
 
+/** True for an address that is not on the public internet: this machine, a private network, link-local and the like. */
+export function isPrivateAddress(ip: string): boolean {
+  const v = isIP(ip);
+  if (v === 4) {
+    const [a, b] = ip.split(".").map(Number);
+    return a === 0 || a === 10 || a === 127 || a >= 224 || (a === 100 && b >= 64 && b <= 127) || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && (b === 168 || b === 0)) || (a === 198 && (b === 18 || b === 19));
+  }
+  if (v === 6) {
+    const low = ip.toLowerCase();
+    const mapped = low.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
+    if (mapped) return isPrivateAddress(mapped[1]);
+    return low === "::" || low === "::1" || /^f[cd]/.test(low) || /^fe[89ab]/.test(low) || low.startsWith("ff") || low.startsWith("::ffff:") || low.startsWith("64:ff9b:");
+  }
+  return true;
+}
+
+/**
+ * Fetches a public https address and nothing else: the host must resolve only to public addresses,
+ * and a redirect is refused, since it could point somewhere the first check never saw.
+ */
+const publicFetch: Fetcher = async (url, init) => {
+  const { protocol, hostname } = new URL(url);
+  if (protocol !== "https:") throw new AssetError("must be an https address");
+  const host = hostname.replace(/^\[|\]$/g, "");
+  const found = isIP(host) ? [{ address: host }] : await lookup(host, { all: true });
+  if (!found.length || found.some((f) => isPrivateAddress(f.address))) throw new AssetError("is not a public address");
+  return fetch(url, { ...init, redirect: "manual" });
+};
+
 async function bytesOf(src: string, fetcher: Fetcher): Promise<Buffer> {
   if (src.startsWith("data:")) return Buffer.from(src.slice(src.indexOf(",") + 1), "base64");
   const res = await fetcher(src, { signal: AbortSignal.timeout(15000), headers: { "User-Agent": "Mozilla/5.0 (compatible; showcase)" } });
-  if (!res.ok) throw new AssetError(`could not be fetched (${res.status})`);
-  const b = Buffer.from(await res.arrayBuffer());
-  return b;
+  if (!res.ok || !res.body) throw new AssetError("could not be fetched");
+  const tooBig = new AssetError(`is larger than ${MAX_ASSET_BYTES / 1000} KB`);
+  if (Number(res.headers.get("content-length") || 0) > MAX_ASSET_BYTES) throw tooBig;
+  // Read a piece at a time and stop as soon as it is too big, so nothing large is ever held in memory.
+  const parts: Uint8Array[] = [];
+  let total = 0;
+  const reader = res.body.getReader();
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.length;
+    if (total > MAX_ASSET_BYTES) {
+      await reader.cancel();
+      throw tooBig;
+    }
+    parts.push(value);
+  }
+  return Buffer.concat(parts);
 }
 
 /** Saves a copy of every logo that is not yet kept, and returns the showcase pointing at the copies. */
-export async function keepLogos(showcase: Showcase, fetcher: Fetcher = fetch): Promise<Showcase> {
+export async function keepLogos(showcase: Showcase, fetcher: Fetcher = publicFetch): Promise<Showcase> {
   for (const [i, screen] of showcase.screens.entries()) {
     for (const [k, logo] of screen.logos.entries()) {
       if (KEPT.test(logo.src)) continue;
