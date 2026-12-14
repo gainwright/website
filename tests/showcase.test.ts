@@ -201,3 +201,51 @@ test("a logo is only fetched from the public internet, and a large one is droppe
   // A failed fetch does not pass the other server's status on.
   await assert.rejects(keepLogos(logoAt("https://example.com/gone.png"), async () => new Response("no", { status: 418 })), (e: Error) => /could not be fetched/.test(e.message) && !/418/.test(e.message));
 });
+
+test("visits are recorded through the page's own route: who is new, how far they got, what they tried", async () => {
+  const { POST: visit } = await import("@/app/api/show/[id]/visit/route");
+  const { visitsTo, deviceOf } = await import("@/lib/showcase/visits");
+  const { openedMail } = await import("@/lib/showcase/notify");
+  const id = "brightwater-visit123";
+  const checked = checkShowcase({ ...sample(), id });
+  assert.ok("showcase" in checked);
+  const showcase = await save(checked.showcase);
+  const send = (body: unknown, agent = "Mozilla/5.0 (Macintosh)", ip = "203.0.113.5") =>
+    visit(new Request("http://x", { method: "POST", headers: { "user-agent": agent, "cf-connecting-ip": ip }, body: typeof body === "string" ? body : JSON.stringify(body) }), ctx(id));
+
+  assert.equal((await send({ type: "open" })).status, 204);
+  assert.equal((await send({ type: "screen", screen: 3 })).status, 204);
+  assert.equal((await send({ type: "screen", screen: 3 })).status, 204);
+  assert.equal((await send({ type: "try", demo: "chat" })).status, 204);
+  assert.equal((await send({ type: "try", demo: "chat" })).status, 204);
+  assert.equal((await send({ type: "press", label: "Email Maya" })).status, 204);
+  // Things we do not know are refused and leave no trace.
+  assert.equal((await send({ type: "screen", screen: 99 })).status, 400);
+  assert.equal((await send({ type: "try", demo: "<script>" })).status, 400);
+  assert.equal((await send({ type: "typed", text: "hello" })).status, 400);
+  assert.equal((await send("not json")).status, 400);
+  assert.equal((await send(JSON.stringify({ type: "press", label: "x".repeat(600) }))).status, 400);
+  assert.equal((await visit(new Request("http://x", { method: "POST", body: "{}" }), ctx("nobody-here-000000"))).status, 404);
+  // A second device is a second visitor.
+  assert.equal((await send({ type: "open" }, "Mozilla/5.0 (iPhone; CPU iPhone OS) Mobile/15E148", "203.0.113.6")).status, 204);
+
+  const seen = await visitsTo(showcase);
+  assert.equal(seen.visitors, 2);
+  const laptop = seen.visits.find((v) => v.device === "computer")!;
+  assert.equal(laptop.screensSeen, "2 of 9");
+  assert.equal(laptop.reachedTheEnd, false);
+  assert.match(laptop.screens[1], /^3\. /);
+  assert.deepEqual(laptop.tried, { chat: 2 });
+  assert.deepEqual(laptop.pressed, ["Email Maya"]);
+  assert.equal(seen.visits.find((v) => v.device === "phone")!.screensSeen, "1 of 9");
+  // Nothing that identifies the visitor is kept: no address, no browser string.
+  const { readFileSync } = await import("node:fs");
+  const kept = readFileSync(`${process.env.SHOWCASE_DIR}/visits/${id}.json`, "utf8");
+  assert.ok(!kept.includes("203.0.113") && !kept.includes("Mozilla"));
+
+  assert.deepEqual([deviceOf("Mozilla/5.0 (iPad; CPU OS 17)"), deviceOf("Mozilla/5.0 (Linux; Android 14) Mobile"), deviceOf("Mozilla/5.0 (Windows NT 10.0)")], ["tablet", "phone", "computer"]);
+  const mail = openedMail(showcase, { first: "2026-12-15T09:30:00.000Z", last: "", device: "phone", screens: [1], tried: {}, pressed: [] });
+  assert.equal(mail.subject, "Opened: For Maya");
+  assert.match(mail.text, /Tuesday,? 15 December/);
+  assert.match(mail.text, /a phone/);
+});

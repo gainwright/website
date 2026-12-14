@@ -6,6 +6,32 @@
   var id = document.body.getAttribute("data-id");
   var at = 0;
 
+  // Tells our server how the page is used: opened, screens reached, demos tried. Nothing the visitor
+  // types is sent and nothing is kept on their device. Opening the page once with ?me=1 marks this
+  // device as ours, and it is not counted from then on; nor is a browser driven by a test.
+  var mine = false;
+  try {
+    if (/[?&]me=1/.test(location.search)) localStorage.setItem("gw_show_mine", "1");
+    if (/[?&]me=0/.test(location.search)) localStorage.removeItem("gw_show_mine");
+    mine = localStorage.getItem("gw_show_mine") === "1";
+  } catch (e) {}
+  var told = {};
+  function tell(event, once) {
+    if (mine || navigator.webdriver) return;
+    if (once) { if (told[once]) return; told[once] = true; }
+    try { fetch("/api/show/" + id + "/visit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(event), keepalive: true }).catch(function () {}); } catch (e) {}
+  }
+  tell({ type: "open" }, "open");
+  document.addEventListener("showcase:screen", function (e) { if (e.detail.index > 0) tell({ type: "screen", screen: e.detail.index + 1 }, "s" + e.detail.index); });
+  document.addEventListener("click", function (e) {
+    var t = e.target && e.target.closest ? e.target : null; if (!t) return;
+    var cta = t.closest(".ctas a"); if (cta) tell({ type: "press", label: cta.textContent.trim().slice(0, 60) });
+    var screen = t.closest(".screen"); if (!screen) return;
+    var kind = screen.getAttribute("data-kind");
+    if (t.closest(".stage") && (kind === "scheme3d" || kind === "table3d")) tell({ type: "try", demo: kind }, "try-" + kind + screens.indexOf(screen));
+    if (t.closest(".node")) tell({ type: "try", demo: "wheel" }, "wheel" + screens.indexOf(screen));
+  });
+
   function show(i, quiet) {
     at = Math.max(0, Math.min(screens.length - 1, i));
     screens.forEach(function (s, n) { s.classList.toggle("on", n === at); });
@@ -66,6 +92,7 @@
 
   // Demos. Every one sends what the visitor gave to our server, which holds the instructions.
   function ask(payload) {
+    tell({ type: "try", demo: payload.demo });
     return fetch("/api/show/" + id + "/ai", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) })
       .then(function (r) { return r.json(); })
       .then(function (j) { return (j && j.text) || "Something went wrong. Please try again."; })
