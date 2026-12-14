@@ -1,12 +1,14 @@
-// The tools Claude can call over MCP: four for the lead board and four for proposals. The lead tools go
+// The tools Claude can call over MCP: four for the lead board and five for proposals. The lead tools go
 // through lib/leads/store.ts, the same code the board's own API uses, so a lead added or changed here is
 // saved exactly as one from the board would be. The proposal tools save through lib/prepitch/store.ts,
 // as the editor does. There is deliberately no delete, and nothing here emails anyone: removing a lead
-// or a proposal, adding the video and sending are done by Don, on the board and in the editor.
+// or a proposal and sending are done by Don, on the board and in the editor. Claude can put a cover
+// film or Don's video on a proposal when asked, with a short-lived upload ticket (lib/prepitch/ticket.ts).
 import { CHANNELS, checkEdits, create, get, LeadError, LIMITS, list, STATUSES, update, validId, type Lead } from "@/lib/leads/store";
 import { applyEdits, blank, checkProposal, list as listPages, load as loadPage, newId, save as savePage, validId as validPageId, type Rec } from "@/lib/prepitch/store";
 import { isProposal, urlFor } from "@/lib/prepitch/page";
 import { ADMIN_HOST } from "./config";
+import { ticket, TICKET_TTL } from "@/lib/prepitch/ticket";
 
 type Args = Record<string, unknown>;
 export type ToolResult = { content: { type: "text"; text: string }[]; structuredContent?: Record<string, unknown>; isError?: boolean };
@@ -199,6 +201,21 @@ export const TOOLS = [
     inputSchema: { type: "object", properties: { id: { type: "string", description: "The proposal's id, from list_proposals." }, ...WHO, proposal: PROPOSAL_SCHEMA }, required: ["id"], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },
+  {
+    name: "start_proposal_upload",
+    title: "Upload a film or video to a proposal",
+    description:
+      "Get an address to upload one file to a proposal, when Don asks Claude to put it on for him: the cover film (`cover`, the short silent MP4 behind the first slide) or Don's own video (`video`). " +
+      "The file itself does not pass through this tool. It returns `upload`, an address that works for half an hour and only for that file on that proposal. " +
+      "Send the file to it from where the file is, with POST and the raw bytes as the body, in parts of at most 5 MB: add `&offset=<bytes already sent>` to each part and `&done=1` to the last. " +
+      "A cover film replaces the one that is there and shows at once. A video is converted after the last part, which takes a minute or two; get_proposal says when it is on. Nothing is emailed.",
+    inputSchema: {
+      type: "object",
+      properties: { id: { type: "string", description: "The proposal's id, from list_proposals." }, what: { type: "string", enum: ["cover", "video"], description: "Which file: the cover film or Don's video." } },
+      required: ["id", "what"], additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  },
 ];
 
 function only(args: Args, allowed: string[]) {
@@ -280,7 +297,7 @@ const WHO_KEYS = Object.keys(WHO);
 const editorUrl = (id: string) => `https://${ADMIN_HOST}/before/admin?id=${id}`;
 const proposalOut = (rec: Rec) => ({
   id: rec.id, url: urlFor(rec), editor: editorUrl(rec.id), name: rec.name, first: rec.first, email: rec.email, company: rec.company,
-  video: rec.video === "ready", sentAt: rec.sentAt, createdAt: rec.createdAt, updatedAt: rec.updatedAt,
+  video: rec.video === "ready", videoState: rec.video, coverFilm: rec.cover === "ready", sentAt: rec.sentAt, createdAt: rec.createdAt, updatedAt: rec.updatedAt,
 });
 const STEPS = "Next, Don opens the editor address, checks the words, adds his video and presses Send. Nothing has been emailed.";
 
@@ -348,11 +365,23 @@ async function updateProposal(args: Args): Promise<ToolResult> {
   return ok(`Updated the proposal for ${rec.name}.${rec.sentAt ? " It has already been sent, so they see the change the next time they open their link." : ` ${STEPS}`}`, { ...proposalOut(rec), proposal: rec.proposal });
 }
 
+async function startProposalUpload(args: Args): Promise<ToolResult> {
+  only(args, ["id", "what"]);
+  if (args.what !== "cover" && args.what !== "video") throw new ToolInputError(`what: "cover" for the cover film or "video" for Don's video.`);
+  const rec = await proposalById(args);
+  const upload = `https://${ADMIN_HOST}/api/before/records/${rec.id}/${args.what}?ticket=${ticket(rec.id, args.what)}`;
+  return ok(
+    `Send the file to the upload address with POST, raw bytes as the body, in parts of at most 5 MB: add &offset=<bytes already sent> to each part and &done=1 to the last. The address works for ${TICKET_TTL / 60} minutes.`,
+    { id: rec.id, what: args.what, upload, partBytes: 5 * 1024 * 1024, expiresInSeconds: TICKET_TTL, url: urlFor(rec) },
+  );
+}
+
 const HANDLERS: Record<string, (args: Args) => Promise<ToolResult>> = {
   list_proposals: listProposals,
   get_proposal: getProposal,
   create_proposal: createProposal,
   update_proposal: updateProposal,
+  start_proposal_upload: startProposalUpload,
   list_leads: listLeads,
   get_lead: getLead,
   add_lead: addLead,
