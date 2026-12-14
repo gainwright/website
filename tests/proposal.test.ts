@@ -38,7 +38,7 @@ test("create_proposal saves a proposal and returns its address and the editor's"
   const r = await run("create_proposal", { name: "Sam  Reed", company: "Reed & Co", email: "sam@example.com", proposal: words() });
   assert.equal(r.isError, undefined, r.text);
   const { id, url, editor } = r.data!;
-  assert.equal(id, "reed-co-2026-12-14", "the business and the day of the call");
+  assert.match(id, /^reed-co-2026-12-14-[a-z0-9]{4}$/, "the business, the day of the call and four random letters");
   assert.equal(url, `https://gainwright.ai/proposal/${id}`);
   assert.equal(editor, `https://admin.gainwright.ai/before/admin?id=${id}`);
   assert.match(r.text, /Nothing has been emailed/);
@@ -256,13 +256,14 @@ test("an upload ticket from the connector puts one file on one proposal and noth
   assert.equal((await load(b))!.cover, "");
 });
 
-test("a second proposal for the same business and day gets its own address", async () => {
+test("a proposal's address is the business, the day and four random letters", async () => {
   const one = (await run("create_proposal", { name: "Ada Lowe", company: "Lowe Ltd", proposal: words() })).data!.id;
   const two = (await run("create_proposal", { name: "Ben Lowe", company: "Lowe Ltd", proposal: words() })).data!.id;
   const undated = (await run("create_proposal", { name: "Cy Lowe", company: "Undated Co", proposal: { ...words(), callOn: "" } })).data!.id;
-  assert.equal(one, "lowe-ltd-2026-12-14");
-  assert.equal(two, "lowe-ltd-2026-12-14-2");
-  assert.match(undated, /^undated-co-\d{4}-\d{2}-\d{2}$/);
+  assert.match(one, /^lowe-ltd-2026-12-14-[a-z0-9]{4}$/);
+  assert.match(two, /^lowe-ltd-2026-12-14-[a-z0-9]{4}$/);
+  assert.notEqual(one, two);
+  assert.match(undated, /^undated-co-\d{4}-\d{2}-\d{2}-[a-z0-9]{4}$/);
   const nameless = (await run("create_proposal", { name: "Di Lowe", proposal: words() })).data!.id;
   assert.match(nameless, /^for-you-[a-z0-9]{8}$/, "no business: the address stays unguessable");
 });
