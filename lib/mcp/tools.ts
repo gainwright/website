@@ -4,6 +4,7 @@
 // as the editor does. Nothing here emails anyone, and a lead cannot be deleted: that and sending are
 // done by Don, on the board and in the editor. A proposal can be deleted only before it is sent. Claude can put a cover
 // film or Don's video on a proposal when asked, with a short-lived upload ticket (lib/prepitch/ticket.ts).
+import { clearVisits, visitsTo } from "@/lib/showcase/visits";
 import { AssetError, keepLogos } from "@/lib/showcase/assets";
 import { CHANNELS, checkEdits, create, get, LeadError, LIMITS, list, STATUSES, update, validId, type Lead } from "@/lib/leads/store";
 import { applyEdits, blank, checkProposal, list as listPages, load as loadPage, proposalId, remove as removePage, save as savePage, validId as validPageId, type Rec } from "@/lib/prepitch/store";
@@ -243,6 +244,13 @@ export const TOOLS = [
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
   {
+    name: "get_showcase_visits",
+    title: "See who has opened a showcase page",
+    description: "Who has opened one showcase page and what they did: when it was first opened and last seen, on a phone, tablet or computer, which screens each visitor reached, which demos they tried and which buttons they pressed on the last screen. A visitor is one browser on one network, so the same person on a phone and a laptop counts twice. Nothing a visitor typed is kept. Pass clear: true to wipe the record, for example after testing and before the address is sent to the client.",
+    inputSchema: { type: "object", properties: { id: { type: "string", description: "The showcase's id, from list_showcases." }, clear: { type: "boolean", description: "Wipe the record of visits. Only when Don asks." } }, required: ["id"], additionalProperties: false },
+    annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
+  },
+  {
     name: "save_showcase",
     title: "Save a showcase page",
     description:
@@ -448,6 +456,19 @@ async function getShowcase(args: Args): Promise<ToolResult> {
   return ok(`The showcase "${found.title}".`, { ...showOut(found), showcase: found });
 }
 
+async function getShowcaseVisits(args: Args): Promise<ToolResult> {
+  only(args, ["id", "clear"]);
+  const id = typeof args.id === "string" ? args.id.trim() : "";
+  const found = id ? await loadShow(id) : null;
+  if (!found) throw new ToolInputError(`id: no showcase has the id "${id.slice(0, 80)}". Find it with list_showcases.`);
+  if (args.clear === true) {
+    await clearVisits(found.id);
+    return ok(`The record of visits to "${found.title}" is wiped.`, { id: found.id, visitors: 0, visits: [] });
+  }
+  const seen = await visitsTo(found);
+  return ok(seen.visitors ? `"${found.title}" has been opened by ${seen.visitors} visitor${seen.visitors === 1 ? "" : "s"}.` : `Nobody has opened "${found.title}" yet.`, { id: found.id, title: found.title, ...seen });
+}
+
 async function saveShowcase(args: Args): Promise<ToolResult> {
   only(args, ["id", "showcase"]);
   const id = typeof args.id === "string" ? args.id.trim() : "";
@@ -470,6 +491,7 @@ async function saveShowcase(args: Args): Promise<ToolResult> {
 const HANDLERS: Record<string, (args: Args) => Promise<ToolResult>> = {
   list_showcases: listShowcases,
   get_showcase: getShowcase,
+  get_showcase_visits: getShowcaseVisits,
   save_showcase: saveShowcase,
   list_proposals: listProposals,
   get_proposal: getProposal,

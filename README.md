@@ -157,3 +157,7 @@ and `OPENROUTER_MODEL` to change the model). The instructions are built on the s
 content file; the browser only sends what the visitor typed or chose, and nothing typed is stored.
 Each demo has a scripted reply in the content file, used when there is no key, the model fails or
 takes over 20 seconds, or a limit is reached (30 calls an hour per visitor, 400 a day per showcase).
+
+### Visits
+
+A showcase page reports how it is used to `POST /api/show/<id>/visit`: opened, each screen reached, each demo tried, and buttons pressed on the last screen. They are kept in `SHOWCASE_DIR/visits/<id>.json`. A visitor is a salted hash of address and browser; neither is stored, nothing typed is stored, and nothing is put on the visitor's device. The first open by a new visitor sends a note to `CONTACT_TO` using the SMTP settings. Read or wipe the record with the `get_showcase_visits` tool. Open a page once with `?me=1` to stop your own device being counted (`?me=0` undoes it).

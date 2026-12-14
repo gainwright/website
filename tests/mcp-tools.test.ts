@@ -20,8 +20,8 @@ const onBoard = async (): Promise<Lead[]> => {
 };
 const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London" }).format(new Date());
 
-test("there are four lead tools, six proposal tools and three showcase tools, and none sends or deletes a lead", () => {
-  assert.deepEqual(TOOLS.map((t) => t.name), ["list_leads", "get_lead", "add_lead", "update_lead", "list_proposals", "get_proposal", "create_proposal", "update_proposal", "delete_proposal", "start_proposal_upload", "list_showcases", "get_showcase", "save_showcase"]);
+test("there are four lead tools, six proposal tools and four showcase tools, and none sends or deletes a lead", () => {
+  assert.deepEqual(TOOLS.map((t) => t.name), ["list_leads", "get_lead", "add_lead", "update_lead", "list_proposals", "get_proposal", "create_proposal", "update_proposal", "delete_proposal", "start_proposal_upload", "list_showcases", "get_showcase", "get_showcase_visits", "save_showcase"]);
   assert.ok(TOOLS.every((t) => !/send|email/.test(t.name)));
   assert.deepEqual(TOOLS.filter((t) => /delete|remove/.test(t.name)).map((t) => t.name), ["delete_proposal"], "only an unsent proposal can be deleted; leads cannot");
   assert.match(TOOLS.find((t) => t.name === "add_lead")!.description, /new prospect/);
@@ -183,6 +183,17 @@ test("a showcase is saved, listed and read back through the tools, and a bad one
   assert.deepEqual((listed.data!.showcases as { id: string; title: string; screens: number }[]).map((s) => [s.id, s.title, s.screens]), [[id, "For Maya", 9]]);
   const got = await run("get_showcase", { id });
   assert.equal((got.data!.showcase as { screens: unknown[] }).screens.length, 9);
+  // Visits: none yet, then one recorded, then wiped.
+  const { record } = await import("@/lib/showcase/visits");
+  assert.equal((await run("get_showcase_visits", { id })).data!.visitors, 0);
+  await record(id, { address: "203.0.113.9", agent: "Mozilla/5.0 (iPhone) Mobile" }, { type: "open" });
+  await record(id, { address: "203.0.113.9", agent: "Mozilla/5.0 (iPhone) Mobile" }, { type: "screen", screen: 9 });
+  const seen = await run("get_showcase_visits", { id });
+  assert.equal(seen.data!.visitors, 1);
+  const visit = (seen.data!.visits as { device: string; screensSeen: string; reachedTheEnd: boolean }[])[0];
+  assert.deepEqual([visit.device, visit.screensSeen, visit.reachedTheEnd], ["phone", "2 of 9", true]);
+  assert.equal((await run("get_showcase_visits", { id, clear: true })).data!.visitors, 0);
+  assert.equal((await run("get_showcase_visits", { id })).data!.visitors, 0);
   const bad = await run("save_showcase", { id, showcase: { ...sample(), title: "" } });
   assert.ok(bad.isError);
   assert.match(bad.text, /title/);
