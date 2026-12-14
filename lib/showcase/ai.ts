@@ -9,7 +9,9 @@ export const PER_SHOWCASE_PER_DAY = 400;
 const MAX_INPUT = 1200;
 const MAX_CHAT_INPUT = 500;
 const CHAT_TURNS = 8;
-const MAX_REPLY_TOKENS = 500;
+// The allowance covers the model's thinking as well as its answer. With too little, the thinking
+// uses it up and the answer comes back cut short or empty. The prompts keep answers under 200 words.
+const MAX_REPLY_TOKENS = 2500;
 const TIMEOUT_MS = 20_000;
 /** Looked up on OpenRouter's model list on 14 December 2026. Set OPENROUTER_MODEL to change it. */
 const DEFAULT_MODEL = "anthropic/claude-sonnet-5.5";
@@ -105,11 +107,12 @@ async function askModel(messages: Message[]): Promise<string> {
   const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
     method: "POST",
     headers: { Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`, "Content-Type": "application/json", "X-Title": "Gainwright" },
-    body: JSON.stringify({ model: process.env.OPENROUTER_MODEL || DEFAULT_MODEL, messages, max_tokens: MAX_REPLY_TOKENS, temperature: 0.5 }),
+    body: JSON.stringify({ model: process.env.OPENROUTER_MODEL || DEFAULT_MODEL, messages, max_tokens: MAX_REPLY_TOKENS, reasoning: { effort: "low", exclude: true } }),
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
   if (!res.ok) throw new Error(`OpenRouter answered ${res.status}`);
-  const data = (await res.json()) as { choices?: { message?: { content?: unknown } }[] };
+  const data = (await res.json()) as { choices?: { finish_reason?: unknown; message?: { content?: unknown } }[] };
+  if (data.choices?.[0]?.finish_reason === "length") throw new Error("OpenRouter cut the answer short");
   const text = data.choices?.[0]?.message?.content;
   if (typeof text !== "string" || !text.trim()) throw new Error("OpenRouter gave an empty answer");
   return text.trim().slice(0, 4000);
