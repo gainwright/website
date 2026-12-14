@@ -19,7 +19,7 @@ COPY --from=build /app/.next/static ./.next/static
 # ffmpeg converts the video messages on "Before our call" pages; /data holds those pages and the
 # lead board (and the Claude connector's refresh tokens), and is mounted as a persistent volume, so it
 # has to belong to the user the server runs as.
-RUN apk add --no-cache ffmpeg && mkdir -p /data/prepitch /data/leads /data/mcp && chown -R node:node /data
+RUN apk add --no-cache ffmpeg && mkdir -p /data/prepitch /data/leads /data/mcp /data/showcase && chown -R node:node /data
 USER node
 EXPOSE 3000
 CMD ["node", "server.js"]

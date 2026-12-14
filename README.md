@@ -121,3 +121,36 @@ Where things are:
 - **Uploads from Claude.** `start_proposal_upload` returns an address that takes one file (the cover film or Don's video) for one proposal for half an hour, so Claude can put it on without the editor key. The ticket in the address is signed (`lib/prepitch/ticket.ts`) and can only add or replace that file.
 - **The cover.** Every proposal opens on the shared still `public/before/img/proposal-cover.jpg`, with "Gainwright × <their business>" beside the heading. A proposal can instead have its own cover film (a short silent MP4 with both logos on the drawing), uploaded in the editor under "Cover film". It is kept as sent and looped behind the first slide; its first frame is saved as the poster. `app/api/before/records/[id]/cover/` takes it, `/for/<id>/cover` and `/for/<id>/poster` serve it. The film holds a client's logo, so it lives on the data volume, not here.
 - The words are on the server's data volume with the other pages, never in git: this repository is public.
+
+## Showcase pages (one per client)
+
+A stepped page that shows one client what AI could do on their own website:
+`gainwright.ai/show/<id>`. One screen at a time, with Next and Back. Like the other private pages it
+is never listed or indexed, and the address is the only key to it.
+
+Everything about the client is in one content file, `<id>.json`, kept in `/data/showcase` on the
+server (`.data/showcase` locally, or `SHOWCASE_DIR`). **Content files are never committed**: this
+repository is public. `lib/showcase/store.ts` has the shape and the checks; `tests/showcase-sample.ts`
+is a made-up example.
+
+Screens: `intro`, `findings` (what is there now, and what would be better), `table3d` (a 3D table
+whose seats fill as you step through stages), `boardroom` (the visitor writes a recommendation and
+an AI chair pushes back), `healthcheck` (multiple-choice questions, then a written readout), `chat`
+(answers from the client's own material, then hands over to WhatsApp with the questions already
+written) and `outro`. A screen can carry its own `theme` colours so a demo looks like the site it is for.
+
+To put one up or change it, send the file to the admin address while signed in to the editor:
+
+```sh
+curl -X PUT https://admin.gainwright.ai/api/show/<id> \
+  -H "Cookie: gw_before=<your sign-in cookie>" -H "Content-Type: application/json" \
+  --data @.data/showcase/<id>.json
+```
+
+It is saved whole or not at all, and the answer names any field that is wrong. `GET` returns it.
+
+The AI demos call `/api/show/<id>/ai`, which asks a model through OpenRouter (`OPENROUTER_API_KEY`,
+and `OPENROUTER_MODEL` to change the model). The instructions are built on the server from the
+content file; the browser only sends what the visitor typed or chose, and nothing typed is stored.
+Each demo has a scripted reply in the content file, used when there is no key, the model fails or
+takes over 20 seconds, or a limit is reached (30 calls an hour per visitor, 400 a day per showcase).

@@ -8,6 +8,7 @@ const root = mkdtempSync(path.join(tmpdir(), "gw-mcp-test-"));
 process.env.LEADS_DIR = path.join(root, "leads");
 process.env.MCP_DIR = path.join(root, "mcp");
 process.env.PREPITCH_DIR = path.join(root, "prepitch");
+process.env.SHOWCASE_DIR = path.join(root, "showcase");
 process.env.PREPITCH_KEY = "test-admin-key-123456";
 process.env.MCP_TOKEN_SECRET = "a-test-secret-that-is-at-least-32-characters";
 process.env.ADMIN_URL = "https://admin.gainwright.ai";
