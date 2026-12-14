@@ -1,5 +1,6 @@
 // admin.gainwright.ai is the same app as gainwright.ai, showing only the parts that are for us: the
-// lead board at its front page, and the "Before our call" editor at /before/admin. In production
+// lead board at its front page, the "Before our call" editor at /before/admin and the proposals
+// editor at /proposals/admin. In production
 // neither is served on the public address. Everything on the admin address still needs the sign-in
 // cookie; the hostname is a tidy address, not a lock. The MCP server Claude connects to (/mcp) and its
 // OAuth sign-in (/oauth/*, /.well-known/oauth-*) also live only on the admin address.
@@ -15,7 +16,7 @@ const SITE = (process.env.SITE_URL || "https://gainwright.ai").replace(/\/+$/, "
 const MCP_PATHS = /^\/(mcp$|oauth\/|\.well-known\/oauth-)/;
 
 /** What the admin address serves. Anything else on it is sent to the public site. */
-const ADMIN_PATHS = [/^\/$/, /^\/leads(\/|$)/, /^\/before\//, /^\/for\//, /^\/api\/(leads|before)(\/|$)/, MCP_PATHS, /^\/brand\//, /^\/(icon\.svg|favicon\.ico|apple-icon\.png|robots\.txt)$/];
+const ADMIN_PATHS = [/^\/$/, /^\/leads(\/|$)/, /^\/before\//, /^\/proposals\/admin$/, /^\/for\//, /^\/api\/(leads|before)(\/|$)/, MCP_PATHS, /^\/brand\//, /^\/(icon\.svg|favicon\.ico|apple-icon\.png|robots\.txt)$/];
 
 export function proxy(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
@@ -32,7 +33,7 @@ export function proxy(req: NextRequest) {
   // old /before/<id> links to them, stay on the public address.
   if (process.env.NODE_ENV === "production") {
     if (pathname === "/leads") return NextResponse.redirect(`https://${ADMIN_HOST}/`, 307);
-    if (pathname === "/before/admin") return NextResponse.redirect(`https://${ADMIN_HOST}/before/admin${search}`, 307);
+    if (pathname === "/before/admin" || pathname === "/proposals/admin") return NextResponse.redirect(`https://${ADMIN_HOST}${pathname}${search}`, 307);
     if (/^\/api\/(leads|before)(\/|$)/.test(pathname) || MCP_PATHS.test(pathname)) return NextResponse.json({ ok: false, error: "Not found" }, { status: 404 });
   }
   return NextResponse.next();

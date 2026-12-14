@@ -303,7 +303,7 @@ async function updateLead(args: Args): Promise<ToolResult> {
 }
 
 const WHO_KEYS = Object.keys(WHO);
-const editorUrl = (id: string) => `https://${ADMIN_HOST}/before/admin?id=${id}`;
+const editorUrl = (id: string) => `https://${ADMIN_HOST}/proposals/admin?id=${id}`;
 const proposalOut = (rec: Rec) => ({
   id: rec.id, url: urlFor(rec), editor: editorUrl(rec.id), name: rec.name, first: rec.first, email: rec.email, company: rec.company,
   video: rec.video === "ready", videoState: rec.video, coverFilm: rec.cover === "ready", sentAt: rec.sentAt, createdAt: rec.createdAt, updatedAt: rec.updatedAt,

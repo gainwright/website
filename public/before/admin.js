@@ -1,8 +1,11 @@
-// The editor for "Before our call" pages and proposals. Every request needs the sign-in cookie; without it the
+// The editor for "Before our call" pages (/before/admin) and for proposals (/proposals/admin): one script,
+// and the page says which section it is in. Each section lists and opens only its own kind. Every request needs the sign-in cookie; without it the
 // server answers 401 and this shows the sign-in box.
 (function(){
   var app=document.getElementById("app");
   var id=new URLSearchParams(location.search).get("id");
+  var KIND=document.body.getAttribute("data-kind")==="proposal"?"proposal":"before";
+  var PATHS={before:"/before/admin", proposal:"/proposals/admin"}, BASE=PATHS[KIND];
 
   function h(tag, attrs, kids){
     var el=document.createElement(tag);
@@ -40,17 +43,18 @@
       if(!j.ok) return show([h("p",{class:"err", text:j.error||"Could not load."})]);
       var name=h("input",{placeholder:"Their name"}), email=h("input",{type:"email", placeholder:"Their email"}), company=h("input",{placeholder:"Their business"});
       var add=h("form",{class:"card", onsubmit:function(e){ e.preventDefault(); if(!name.value.trim()) return name.focus();
-        api("POST","/api/before/records",{name:name.value, email:email.value, company:company.value}).then(function(r){ if(r.ok) location.href="/before/admin?id="+r.id; }); }},
+        api("POST","/api/before/records",{name:name.value, email:email.value, company:company.value}).then(function(r){ if(r.ok) location.href=BASE+"?id="+r.id; }); }},
         [h("h2",{text:"Start a page by hand"}), h("p",{class:"muted", text:"For someone who has not filled in the booking form. Pages for people who have are started for you and listed below."}),
          h("div",{class:"row3"},[name,email,company]), h("button",{class:"btn", type:"submit", text:"Start the page"})]);
-      var rows=j.records.map(function(r){
-        return h("a",{class:"item", href:"/before/admin?id="+r.id},[
+      var rows=j.records.filter(function(r){ return (r.kind==="proposal"?"proposal":"before")===KIND; }).map(function(r){
+        return h("a",{class:"item", href:BASE+"?id="+r.id},[
           h("span",{},[h("b",{text:r.name||"No name"}), h("i",{text:r.company||""})]),
-          r.kind==="proposal" ? h("span",{class:"tag", text:"Proposal"}) : h("span",{class:"muted", text:callText(r.callAt)}),
+          KIND==="proposal" ? h("span",{class:"muted", text:r.cover==="ready"?"Own cover film":"Standard cover"}) : h("span",{class:"muted", text:callText(r.callAt)}),
           h("span",{class:"tag "+(r.video==="ready"?"good":""), text:r.video==="ready"?"Video in":r.video==="processing"?"Video preparing":r.video==="failed"?"Video failed":"No video"}),
           h("span",{class:"tag "+(r.sentAt?"good":"warn"), text:r.sentAt?"Sent "+dateText(r.sentAt):"Not sent"})]);
       });
-      show([h("h1",{text:"Before our call, and proposals"}), h("div",{class:"card list"}, rows.length?rows:[h("p",{class:"muted", text:"Nothing yet. A page appears here each time someone answers the seven questions, and a proposal each time Claude writes one from a call."})]), add]);
+      if(KIND==="proposal") return show([h("h1",{text:"Proposals"}), h("div",{class:"card list"}, rows.length?rows:[h("p",{class:"muted", text:"Nothing yet. A proposal appears here each time Claude writes one from a call."})])]);
+      show([h("h1",{text:"Before our call"}), h("div",{class:"card list"}, rows.length?rows:[h("p",{class:"muted", text:"Nothing yet. A page appears here each time someone answers the seven questions."})]), add]);
     });
   }
 
@@ -58,7 +62,10 @@
   function editView(){
     api("GET","/api/before/records/"+id).then(function(j){
       if(j.status===401) return login();
-      if(!j.ok) return show([h("p",{class:"err", text:j.error||"Could not load."}), h("a",{href:"/before/admin", text:"Back to the list"})]);
+      if(!j.ok) return show([h("p",{class:"err", text:j.error||"Could not load."}), h("a",{href:BASE, text:"Back to the list"})]);
+      // Opened in the other section (an old link, say): go to the one this page belongs in.
+      var own=j.record.kind==="proposal" && j.record.proposal ? "proposal" : "before";
+      if(own!==KIND){ location.replace(PATHS[own]+"?id="+id); return; }
       var rec=j.record, url=j.url, msgEdited=false, fields={}, isProposal=rec.kind==="proposal" && !!rec.proposal;
       // A proposal's words are edited as one block. Asking Claude to change them is easier; this is for a quick fix.
       var words=h("textarea",{rows:"22", spellcheck:"false", class:"code"}); if(isProposal) words.value=JSON.stringify(rec.proposal,null,2);
@@ -162,7 +169,7 @@
         }); }});
 
       show([
-        h("p",{},[h("a",{href:"/before/admin", text:"← All pages"})]),
+        h("p",{},[h("a",{href:BASE, text:KIND==="proposal"?"← All proposals":"← All pages"})]),
         h("h1",{text:(rec.name||"New page")+(rec.company?", "+rec.company:"")}),
         h("div",{class:"cols"},[
           isProposal ? h("div",{},[
@@ -193,7 +200,7 @@
             h("section",{class:"card"},[h("h2",{text:isProposal?"4. Send it":"5. Send it"}), h("label",{class:"f"},[h("span",{text:"Subject"}), subject]), h("label",{class:"f"},[h("span",{text:"Message"}), body]),
               h("div",{class:"bar"},[sendBtn, testBtn, copyBtn]), sendNote]),
             rec.answers && rec.answers.length ? h("section",{class:"card"},[h("h2",{text:"Their answers, as sent"}), h("pre",{text:rec.answers.join("\n")})]) : null,
-            h("p",{},[h("button",{class:"link danger", type:"button", text:"Delete this page", onclick:function(){ if(!confirm("Delete this page? Its link will stop working.")) return; api("DELETE","/api/before/records/"+id).then(function(){ location.href="/before/admin"; }); }})])
+            h("p",{},[h("button",{class:"link danger", type:"button", text:"Delete this page", onclick:function(){ if(!confirm("Delete this page? Its link will stop working.")) return; api("DELETE","/api/before/records/"+id).then(function(){ location.href=BASE; }); }})])
           ])
         ])
       ]);

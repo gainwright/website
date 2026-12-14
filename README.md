@@ -32,7 +32,7 @@ In production, if these are missing the forms show their "could not send" messag
 
 ## The admin address (admin.gainwright.ai)
 
-The parts that are for us live at `admin.gainwright.ai`: the lead board at its front page, and the "Before our call" editor at `/before/admin`. It is the same app as the public site. `proxy.ts` lets that address reach only those two and sends anything else to `gainwright.ai`; in production, on the public address, `/leads` and `/before/admin` redirect to the admin one and their APIs answer 404. The pages prospects are sent (`/for/<id>`) stay on `gainwright.ai`.
+The parts that are for us live at `admin.gainwright.ai`: the lead board at its front page, the "Before our call" editor at `/before/admin`, and the proposals editor at `/proposals/admin`. It is the same app as the public site. `proxy.ts` lets that address reach only those two and sends anything else to `gainwright.ai`; in production, on the public address, `/leads` and `/before/admin` redirect to the admin one and their APIs answer 404. The pages prospects are sent (`/for/<id>`) stay on `gainwright.ai`.
 
 - Sign-in is one key and one cookie for both (`PREPITCH_KEY`). The hostname is only an address: every request for leads or pages is refused without the cookie.
 - **To put it live, in this order:** add a DNS record for `admin.gainwright.ai` pointing where `gainwright.ai` points, add `https://admin.gainwright.ai` to this app's domains in Coolify, check it answers, and only then deploy this code. Deployed first, the editor's old address would redirect to a hostname that does not exist yet.
@@ -75,7 +75,7 @@ Where things are:
 
 - `lib/prepitch/store.ts`: the record for one page and how it is saved. `derive.ts`: turns the seven answers into the page's fields. `deck.ts`: the slides themselves and the default email; change wording here. `auth.ts`: editor sign-in. `video.ts`: video conversion.
 - `app/for/[id]/`: the page and its video, served as plain HTML outside the site layout. `app/before/[id]/` only redirects old links to `/for/`.
-- `app/before/admin/` and `app/api/before/`: the editor and what it calls.
+- `app/before/admin/`, `app/proposals/admin/` and `app/api/before/`: the two sections of the editor (one page, `lib/prepitch/editor.ts`, and one script) and what they call.
 - `public/before/`: the deck's styles, script, fonts and images, and the editor's script and styles.
 
 Things that are easy to break:
@@ -108,7 +108,7 @@ The page sent after a call, setting down what was agreed on it: what they told u
 How it is used:
 
 1. After the call, Don gives Claude the transcript and asks for a proposal. Claude writes the words from what was said and saves them with the connector's `create_proposal` tool. It uses only what was said or agreed; it never invents a price, a date or a promise.
-2. Don opens the editor link Claude gives back (`admin.gainwright.ai/before/admin?id=<id>`), checks every figure, and uploads a video saying what was agreed in his own words.
+2. Don opens the editor link Claude gives back (`admin.gainwright.ai/proposals/admin?id=<id>`), checks every figure, and uploads a video saying what was agreed in his own words.
 3. Don presses Send. Nothing is ever sent automatically, and no tool can send.
 
 Where things are:
