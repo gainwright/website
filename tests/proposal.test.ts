@@ -15,6 +15,7 @@ import { GET as coverFilm } from "@/app/for/[id]/cover/route";
 import { GET as coverPoster } from "@/app/for/[id]/poster/route";
 import { cookieValue, COOKIE } from "@/lib/prepitch/auth";
 import { POST as videoUpload } from "@/app/api/before/records/[id]/video/route";
+import { POST as sendPage } from "@/app/api/before/records/[id]/send/route";
 import { TICKET_TTL, ticketOk } from "@/lib/prepitch/ticket";
 
 const words = (): Proposal => ({
@@ -282,4 +283,19 @@ test("delete_proposal removes one that has not been sent, and refuses one that h
   assert.equal(await load(draft), null);
   assert.equal((await proposalPage(new Request("http://localhost/"), page(draft))).status, 404);
   assert.match((await run("delete_proposal", { id: draft })).text, /^id: no proposal has the id/);
+});
+
+test("a test send goes to Don, not the prospect, and does not mark the proposal as sent", async () => {
+  const id = (await run("create_proposal", { name: "Gil Moss", company: "Moss Co", proposal: words() })).data!.id as string;
+  const rec = (await load(id))!;
+  const post = (body: unknown, cookie = `${COOKIE}=${cookieValue()}`) =>
+    sendPage(new Request(`http://localhost/api/before/records/${id}/send`, { method: "POST", headers: { cookie, "content-type": "application/json" }, body: JSON.stringify(body) }), page(id));
+  const note = { subject: "What we agreed", body: `Hi Gil,\n\n${urlFor(rec)}\n\nDon` };
+  assert.equal((await post({ ...note, test: true }, "")).status, 401);
+  assert.equal((await post({ subject: "x", body: "no link", test: true })).status, 400, "a test is held to the same rules as the real thing");
+  const sent = await post({ ...note, test: true });
+  assert.equal(sent.status, 200, "there is no address for Gil yet, and a test does not need one");
+  assert.deepEqual(await sent.json(), { ok: true, test: true, to: "don@gainwright.ai" });
+  assert.equal((await load(id))!.sentAt, "");
+  assert.equal((await post(note)).status, 400, "the real send still needs their address");
 });
