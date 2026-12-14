@@ -21,7 +21,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   } catch {
     return done(400);
   }
-  const event = readEvent(body, showcase.screens.length);
+  const event = readEvent(body, showcase);
   if (!event) return done(400);
   const { isNew, visitor } = await record(showcase.id, { address: clientAddress(req), agent: (req.headers.get("user-agent") || "").slice(0, 300) }, event);
   if (isNew && visitor) await tellOpened(showcase, visitor);

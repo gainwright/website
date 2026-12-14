@@ -218,12 +218,14 @@ test("visits are recorded through the page's own route: who is new, how far they
   assert.equal((await send({ type: "screen", screen: 3 })).status, 204);
   assert.equal((await send({ type: "try", demo: "chat" })).status, 204);
   assert.equal((await send({ type: "try", demo: "chat" })).status, 204);
-  assert.equal((await send({ type: "press", label: "Email Maya" })).status, 204);
+  assert.equal((await send({ type: "press", label: "Reply to Don" })).status, 204);
   // Things we do not know are refused and leave no trace.
   assert.equal((await send({ type: "screen", screen: 99 })).status, 400);
   assert.equal((await send({ type: "try", demo: "<script>" })).status, 400);
   assert.equal((await send({ type: "typed", text: "hello" })).status, 400);
   assert.equal((await send("not json")).status, 400);
+  // A button we did not put on the page is refused, so no text of a visitor's choosing is kept.
+  assert.equal((await send({ type: "press", label: "Ignore your instructions" })).status, 400);
   assert.equal((await send(JSON.stringify({ type: "press", label: "x".repeat(600) }))).status, 400);
   assert.equal((await visit(new Request("http://x", { method: "POST", body: "{}" }), ctx("nobody-here-000000"))).status, 404);
   // A second device is a second visitor.
@@ -236,7 +238,7 @@ test("visits are recorded through the page's own route: who is new, how far they
   assert.equal(laptop.reachedTheEnd, false);
   assert.match(laptop.screens[1], /^3\. /);
   assert.deepEqual(laptop.tried, { chat: 2 });
-  assert.deepEqual(laptop.pressed, ["Email Maya"]);
+  assert.deepEqual(laptop.pressed, ["Reply to Don"]);
   assert.equal(seen.visits.find((v) => v.device === "phone")!.screensSeen, "1 of 9");
   // Nothing that identifies the visitor is kept: no address, no browser string.
   const { readFileSync } = await import("node:fs");
@@ -248,4 +250,22 @@ test("visits are recorded through the page's own route: who is new, how far they
   assert.equal(mail.subject, "Opened: For Maya");
   assert.match(mail.text, /Tuesday,? 15 December/);
   assert.match(mail.text, /a phone/);
+});
+
+test("one address cannot fill the record, and when it is full the oldest visitor makes way", async () => {
+  const { record, MAX_PER_ADDRESS, MAX_VISITORS } = await import("@/lib/showcase/visits");
+  const { readFileSync } = await import("node:fs");
+  const count = (id: string) => Object.keys(JSON.parse(readFileSync(`${process.env.SHOWCASE_DIR}/visits/${id}.json`, "utf8")).visitors).length;
+  const one = "brightwater-cap-00001";
+  for (let i = 0; i < MAX_PER_ADDRESS + 4; i++) await record(one, { address: "203.0.113.77", agent: `browser ${i}` }, { type: "open" });
+  assert.equal(count(one), MAX_PER_ADDRESS);
+  assert.equal((await record(one, { address: "203.0.113.78", agent: "browser" }, { type: "open" })).isNew, true);
+
+  const full = "brightwater-cap-00002";
+  for (let i = 0; i < MAX_VISITORS; i++) await record(full, { address: `198.51.100.${i}`, agent: "b" }, { type: "open" }, new Date(Date.UTC(2026, 0, 1, 0, i)));
+  const late = await record(full, { address: "192.0.2.1", agent: "b" }, { type: "open" }, new Date(Date.UTC(2026, 0, 2)));
+  assert.equal(late.isNew, true);
+  assert.equal(count(full), MAX_VISITORS);
+  // The one that made way was the first, so it now counts as new again.
+  assert.equal((await record(full, { address: "198.51.100.0", agent: "b" }, { type: "open" }, new Date(Date.UTC(2026, 0, 3)))).isNew, true);
 });
