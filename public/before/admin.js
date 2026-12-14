@@ -153,6 +153,14 @@
             else { sendNote.className="err"; sendNote.textContent=r.error||"The email did not send."; } });
         }); }});
 
+      var testBtn=h("button",{class:"btn ghost", type:"button", text:"Send a test to me", onclick:function(){
+        saveAll().then(function(ok){ if(!ok) return;
+          testBtn.disabled=true;
+          api("POST","/api/before/records/"+id+"/send",{subject:subject.value, body:body.value, test:true}).then(function(r){ testBtn.disabled=false;
+            if(r.ok){ sendNote.className="good"; sendNote.textContent="Test sent to "+r.to+". Nothing has gone to "+(rec.first||"them")+"."; }
+            else { sendNote.className="err"; sendNote.textContent=r.error||"The test did not send."; } });
+        }); }});
+
       show([
         h("p",{},[h("a",{href:"/before/admin", text:"← All pages"})]),
         h("h1",{text:(rec.name||"New page")+(rec.company?", "+rec.company:"")}),
@@ -183,7 +191,7 @@
           h("div",{},[
             h("section",{class:"card"},[h("h2",{text:"Preview"}), frameBox, h("p",{},[h("a",{href:"/for/"+id, target:"_blank", rel:"noopener", text:"Open it full size"})])]),
             h("section",{class:"card"},[h("h2",{text:isProposal?"4. Send it":"5. Send it"}), h("label",{class:"f"},[h("span",{text:"Subject"}), subject]), h("label",{class:"f"},[h("span",{text:"Message"}), body]),
-              h("div",{class:"bar"},[sendBtn, copyBtn]), sendNote]),
+              h("div",{class:"bar"},[sendBtn, testBtn, copyBtn]), sendNote]),
             rec.answers && rec.answers.length ? h("section",{class:"card"},[h("h2",{text:"Their answers, as sent"}), h("pre",{text:rec.answers.join("\n")})]) : null,
             h("p",{},[h("button",{class:"link danger", type:"button", text:"Delete this page", onclick:function(){ if(!confirm("Delete this page? Its link will stop working.")) return; api("DELETE","/api/before/records/"+id).then(function(){ location.href="/before/admin"; }); }})])
           ])

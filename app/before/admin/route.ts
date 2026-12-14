@@ -16,7 +16,7 @@ export async function GET() {
 <body>
 <header><a href="/before/admin"><b>Gainwright</b> · Before our call</a><nav><a href="/leads">Leads</a><a href="/before/admin" aria-current="page">Before our call</a></nav></header>
 <main id="app"><p class="muted">Loading…</p></main>
-<script src="/before/admin.js?v=4"></script>
+<script src="/before/admin.js?v=5"></script>
 </body>
 </html>`;
   return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow" } });
