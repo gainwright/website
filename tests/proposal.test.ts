@@ -263,4 +263,6 @@ test("a second proposal for the same business and day gets its own address", asy
   assert.equal(one, "lowe-ltd-2026-12-14");
   assert.equal(two, "lowe-ltd-2026-12-14-2");
   assert.match(undated, /^undated-co-\d{4}-\d{2}-\d{2}$/);
+  const nameless = (await run("create_proposal", { name: "Di Lowe", proposal: words() })).data!.id;
+  assert.match(nameless, /^for-you-[a-z0-9]{8}$/, "no business: the address stays unguessable");
 });
