@@ -9,7 +9,7 @@ const denied = () => NextResponse.json({ ok: false, error: "Sign in first." }, {
 
 export async function GET(req: Request) {
   if (!isAdmin(req)) return denied();
-  const records = (await list()).map((r) => ({ id: r.id, kind: r.kind, name: r.name, company: r.company, callAt: r.callAt, video: r.video, sentAt: r.sentAt, createdAt: r.createdAt }));
+  const records = (await list()).map((r) => ({ id: r.id, kind: r.kind, name: r.name, company: r.company, callAt: r.callAt, video: r.video, cover: r.cover, sentAt: r.sentAt, createdAt: r.createdAt }));
   return NextResponse.json({ ok: true, records });
 }
 
