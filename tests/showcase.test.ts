@@ -7,7 +7,7 @@ import { GET as showPage } from "@/app/show/[id]/route";
 import { GET as readContent, PUT as saveContent } from "@/app/api/show/[id]/route";
 import { cookieValue, COOKIE } from "@/lib/prepitch/auth";
 import { sample } from "./showcase-sample";
-import { keepLogos } from "@/lib/showcase/assets";
+import { isPrivateAddress, keepLogos, MAX_ASSET_BYTES } from "@/lib/showcase/assets";
 import { GET as showAsset } from "@/app/show/asset/[name]/route";
 
 const ctx = (id: string) => ({ params: Promise.resolve({ id }) });
@@ -163,4 +163,35 @@ test("logos are copied onto the server when a showcase is saved, and served from
   const wrong = checkShowcase({ ...sample(), screens: [{ ...sample().screens[0], logos: [{ src: "https://example.com/page.png", alt: "X" }] }, ...sample().screens.slice(1)] });
   assert.ok("showcase" in wrong);
   await assert.rejects(keepLogos(wrong.showcase, fetcher), /screens\[0\]\.logos\[0\]\.src/);
+});
+
+test("a logo is only fetched from the public internet, and a large one is dropped part way", async () => {
+  for (const ip of ["127.0.0.1", "10.1.2.3", "172.16.0.9", "192.168.1.1", "169.254.169.254", "100.64.0.1", "0.0.0.0", "::1", "fd00::1", "fe80::1", "::ffff:10.0.0.1", "not-an-ip"]) assert.equal(isPrivateAddress(ip), true, ip);
+  for (const ip of ["93.184.216.34", "8.8.8.8", "172.32.0.1", "2606:2800:220:1:248:1893:25c8:1946"]) assert.equal(isPrivateAddress(ip), false, ip);
+
+  const logoAt = (src: string) => {
+    const s = sample();
+    s.screens[0].logos = [{ src, alt: "X" }];
+    const c = checkShowcase(s);
+    assert.ok("showcase" in c);
+    return c.showcase;
+  };
+  // The real fetcher refuses an address on this machine or a private network before asking for anything.
+  await assert.rejects(keepLogos(logoAt("https://127.0.0.1/a.png")), /logos\[0\]\.src is not a public address/);
+  await assert.rejects(keepLogos(logoAt("https://[::1]/a.png")), /not a public address/);
+  await assert.rejects(keepLogos(logoAt("https://169.254.169.254/a.png")), /not a public address/);
+
+  // A body that keeps coming is cut off once it passes the limit.
+  let sent = 0;
+  const endless = new ReadableStream<Uint8Array>({
+    pull(c) {
+      sent += 65536;
+      c.enqueue(new Uint8Array(65536));
+    },
+  });
+  await assert.rejects(keepLogos(logoAt("https://example.com/big.png"), async () => new Response(endless)), /larger than 600 KB/);
+  assert.ok(sent < MAX_ASSET_BYTES * 3, `read ${sent} bytes`);
+  await assert.rejects(keepLogos(logoAt("https://example.com/big.png"), async () => new Response("x", { headers: { "content-length": "9999999" } })), /larger than 600 KB/);
+  // A failed fetch does not pass the other server's status on.
+  await assert.rejects(keepLogos(logoAt("https://example.com/gone.png"), async () => new Response("no", { status: 418 })), (e: Error) => /could not be fetched/.test(e.message) && !/418/.test(e.message));
 });
