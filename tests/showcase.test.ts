@@ -21,19 +21,29 @@ const bad = (change: (s: any) => void) => {
 test("a full showcase passes the checks and comes back unchanged", () => {
   const r = checkShowcase(sample());
   assert.ok("showcase" in r, JSON.stringify(r));
-  assert.deepEqual((r as any).showcase.screens.map((s: any) => s.kind), ["intro", "findings", "table3d", "boardroom", "healthcheck", "chat", "outro"]);
+  assert.deepEqual((r as any).showcase.screens.map((s: any) => s.kind), ["intro", "findings", "scheme3d", "table3d", "boardroom", "healthcheck", "chat", "outro"]);
 });
 
 test("the checks name the field that is wrong", () => {
   assert.match(bad((s) => (s.screens[0].kind = "carousel")), /screens\[0\]\.kind/);
   assert.match(bad((s) => (s.screens[1].title = "")), /screens\[1\]\.title/);
-  assert.match(bad((s) => (s.screens[5].whatsapp = "07700 900123")), /screens\[5\]\.whatsapp/);
+  assert.match(bad((s) => (s.screens[6].whatsapp = "07700 900123")), /screens\[6\]\.whatsapp/);
   assert.match(bad((s) => (s.brand.accent = "red; background:url(x)")), /brand\.accent/);
-  assert.match(bad((s) => (s.screens[2].seats = 99)), /screens\[2\]\.seats/);
-  assert.match(bad((s) => (s.screens[4].questions[0].options = ["only one"])), /questions\[0\]\.options/);
-  assert.match(bad((s) => (s.screens[6].cta.url = "javascript:alert(1)")), /cta\.url/);
+  assert.match(bad((s) => (s.screens[3].seats = 99)), /screens\[3\]\.seats/);
+  assert.match(bad((s) => (s.screens[5].questions[0].options = ["only one"])), /questions\[0\]\.options/);
+  assert.match(bad((s) => (s.screens[7].ctas[1].url = "javascript:alert(1)")), /ctas\[1\]\.url/);
   assert.match(bad((s) => (s.screens = Array.from({ length: 13 }, () => s.screens[0]))), /screens/);
   assert.match(bad((s) => (s.id = "../etc")), /id/);
+  assert.match(bad((s) => (s.screens[2].homes = 500)), /screens\[2\]\.homes/);
+  assert.match(bad((s) => (s.screens[2].stages[1].sold = 1.5)), /stages\[1\]\.sold/);
+  assert.match(bad((s) => (s.screens[2].frame = "<script>")), /screens\[2\]\.frame/);
+});
+
+test("an outro written the old way, with one cta, still passes", () => {
+  const s: any = sample();
+  s.screens[7] = { kind: "outro", title: "Next", cta: { label: "Email", url: "mailto:a@example.com" } };
+  const r = checkShowcase(s) as any;
+  assert.deepEqual(r.showcase.screens[7].ctas, [{ label: "Email", url: "mailto:a@example.com" }]);
 });
 
 test("save then load gives the same showcase; a missing or bad id gives nothing", async () => {
@@ -41,7 +51,7 @@ test("save then load gives the same showcase; a missing or bad id gives nothing"
   await save(r.showcase);
   const back = await load("brightwater-k7pm2xqa");
   assert.equal(back?.title, "For Maya");
-  assert.equal(back?.screens.length, 7);
+  assert.equal(back?.screens.length, 8);
   assert.equal(await load("no-such-showcase"), null);
   assert.equal(await load("../../etc/passwd"), null);
 });
@@ -52,13 +62,23 @@ test("the page is private, has one section per screen and escapes the client's t
   assert.equal(res.headers.get("x-robots-tag"), "noindex, nofollow");
   assert.equal(res.headers.get("cache-control"), "no-store");
   const html = await res.text();
-  assert.equal((html.match(/<section class="screen/g) || []).length, 7);
+  assert.equal((html.match(/<section class="screen/g) || []).length, 8);
   assert.ok(html.includes("&lt;b&gt;Our story&lt;/b&gt;"));
   assert.ok(!html.includes("<b>Our story</b>"));
   // What the AI is told stays on the server.
   assert.ok(!html.includes("lets 400 homes"));
   assert.ok(!html.includes("we are independent"));
   assert.ok(html.includes(`href="https://wa.me/447700900123?text=${encodeURIComponent("Hi, I have a question after visiting the Brightwater Lettings website.")}"`));
+  // Each demo says what it is and where it would go, and sits in a window carrying the site's address.
+  assert.ok(html.includes("<dt>What it is</dt><dd>Your own chatbot.</dd>"));
+  assert.ok(html.includes("<dt>Where it goes</dt><dd>Bottom corner of every page.</dd>"));
+  assert.ok(html.includes('<span class="addr">brightwater.example</span>'));
+  // The chat is plainly a chatbot: a named assistant with a face, and a greeting from it.
+  assert.ok(html.includes("Brightwater Lettings assistant"));
+  assert.ok(html.includes("Ask me about &lt;i&gt;Brightwater&lt;/i&gt;."));
+  assert.ok((html.match(/class="bot/g) || []).length >= 2);
+  assert.ok(html.includes('data-homes="12"') && html.includes('data-sold="0.5"') && html.includes("/showcase/scheme.js"));
+  assert.ok(html.includes('href="https://wa.me/447700900999"'));
   const none = await showPage(new Request("https://gainwright.ai/show/nope-nope-nope"), ctx("nope-nope-nope"));
   assert.equal(none.status, 404);
 });

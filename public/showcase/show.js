@@ -16,8 +16,8 @@
     back.disabled = at === 0;
     next.style.visibility = at === screens.length - 1 ? "hidden" : "visible";
     if (!quiet) { history.replaceState(null, "", "#" + (at + 1)); window.scrollTo(0, 0); }
-    var host = screens[at].querySelector(".table3d");
-    if (host) startTable(screens[at], host);
+    var host = screens[at].querySelector(".model");
+    if (host) startModel(screens[at], host);
     document.dispatchEvent(new CustomEvent("showcase:screen", { detail: { index: at } }));
   }
   back.addEventListener("click", function () { show(at - 1); });
@@ -29,19 +29,35 @@
   });
   window.addEventListener("hashchange", function () { show((parseInt(location.hash.slice(1), 10) || 1) - 1, true); });
 
-  // The table: stage buttons light a seat. With no 3D (old phone, or motion turned off) the still
-  // picture lights the same seat instead.
-  function startTable(screen, host) {
+  // The 3D models: stage buttons light a seat at the table, or fill homes on the estate. With no 3D
+  // (old phone, or motion turned off) the still picture is lit the same way instead.
+  function sellOrder(n) {
+    // Homes fill in a scattered order, the same every time: step round by a number that shares no factor with n.
+    var gcd = function (a, b) { return b ? gcd(b, a % b) : a; };
+    var step = [7, 5, 11, 13, 3, 1].filter(function (k) { return gcd(k, n) === 1; })[0];
+    var order = []; for (var i = 0; i < n; i++) order.push((i * step + 2) % n);
+    return order;
+  }
+  function startModel(screen, host) {
     if (host.started) return;
     host.started = true;
     var stages = Array.prototype.slice.call(screen.querySelectorAll(".stage"));
-    var seats = parseInt(host.getAttribute("data-seats"), 10);
-    var rects = Array.prototype.slice.call(host.querySelectorAll(".still rect"));
-    var seatFor = function (n) { return Math.round((n * seats) / stages.length) % seats; };
-    var model = window.ShowTable ? window.ShowTable(host, { seats: seats, stages: stages.length, seatFor: seatFor }) : null;
+    var marks = Array.prototype.slice.call(host.querySelectorAll(".still rect, .still path"));
+    var isLit, model;
+    if (host.classList.contains("scheme3d")) {
+      var homes = parseInt(host.getAttribute("data-homes"), 10), order = sellOrder(homes);
+      var sold = stages.map(function (b) { return Math.round(parseFloat(b.getAttribute("data-sold")) * homes); });
+      isLit = function (k, n) { return order.indexOf(k) < sold[n]; };
+      model = window.ShowScheme ? window.ShowScheme(host, { homes: homes, order: order, sold: sold }) : null;
+    } else {
+      var seats = parseInt(host.getAttribute("data-seats"), 10);
+      var seatFor = function (n) { return Math.round((n * seats) / stages.length) % seats; };
+      isLit = function (k, n) { for (var j = 0; j <= n; j++) if (seatFor(j) === k) return true; return false; };
+      model = window.ShowTable ? window.ShowTable(host, { seats: seats, stages: stages.length, seatFor: seatFor }) : null;
+    }
     function pick(n) {
       stages.forEach(function (b, k) { b.classList.toggle("on", k === n); b.setAttribute("aria-selected", k === n ? "true" : "false"); });
-      rects.forEach(function (r, k) { var lit = false; for (var j = 0; j <= n; j++) if (seatFor(j) === k) lit = true; r.classList.toggle("lit", lit); });
+      marks.forEach(function (r, k) { r.classList.toggle("lit", isLit(k, n)); });
       if (model) model.setStage(n);
     }
     stages.forEach(function (b, n) { b.addEventListener("click", function () { pick(n); }); });
@@ -92,7 +108,17 @@
   document.querySelectorAll('[data-demo="chat"]').forEach(function (demo) {
     var msgs = demo.querySelector(".msgs"), form = demo.querySelector(".ask"), input = form.querySelector("input"), send = form.querySelector(".go"), wa = demo.querySelector(".wa");
     var history = [], asked = [];
-    function add(who, text) { var m = document.createElement("div"); m.className = "msg " + who; write(m, text); msgs.appendChild(m); msgs.scrollTop = msgs.scrollHeight; return m; }
+    var face = demo.querySelector(".chathead .bot");
+    // The assistant's messages carry its face; the visitor's do not.
+    function add(who, text) {
+      var m = document.createElement("div"); m.className = "msg " + who; write(m, text);
+      if (who.indexOf("them") === 0) {
+        var row = document.createElement("div"); row.className = "row";
+        var small = face.cloneNode(true); small.setAttribute("class", "bot sm");
+        row.appendChild(small); row.appendChild(m); msgs.appendChild(row);
+      } else msgs.appendChild(m);
+      msgs.scrollTop = msgs.scrollHeight; return m;
+    }
     function say(text) {
       text = text.trim();
       if (!text || send.disabled) return;
