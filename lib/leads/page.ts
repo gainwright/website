@@ -12,7 +12,7 @@ const HTML = `<!doctype html>
 <link rel="stylesheet" href="/leads/board.css?v=1">
 </head>
 <body>
-<header><span><b>Gainwright</b> · Leads</span><nav><a href="" aria-current="page">Leads</a><a href="/before/admin">Before our call</a></nav></header>
+<header><span><b>Gainwright</b> · Leads</span><nav><a href="" aria-current="page">Leads</a><a href="/before/admin">Before our call</a><a href="/proposals/admin">Proposals</a></nav></header>
 <main id="app" class="wide"><p class="muted">Loading…</p></main>
 <script src="/leads/board.js?v=1"></script>
 </body>

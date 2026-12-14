@@ -16,6 +16,8 @@ import { GET as coverPoster } from "@/app/for/[id]/poster/route";
 import { cookieValue, COOKIE } from "@/lib/prepitch/auth";
 import { POST as videoUpload } from "@/app/api/before/records/[id]/video/route";
 import { POST as sendPage } from "@/app/api/before/records/[id]/send/route";
+import { GET as proposalsAdmin } from "@/app/proposals/admin/route";
+import { GET as beforeAdmin } from "@/app/before/admin/route";
 import { TICKET_TTL, ticketOk } from "@/lib/prepitch/ticket";
 
 const words = (): Proposal => ({
@@ -41,7 +43,7 @@ test("create_proposal saves a proposal and returns its address and the editor's"
   const { id, url, editor } = r.data!;
   assert.match(id, /^reed-co-2026-12-14-[a-z0-9]{4}$/, "the business, the day of the call and four random letters");
   assert.equal(url, `https://gainwright.ai/proposal/${id}`);
-  assert.equal(editor, `https://admin.gainwright.ai/before/admin?id=${id}`);
+  assert.equal(editor, `https://admin.gainwright.ai/proposals/admin?id=${id}`);
   assert.match(r.text, /Nothing has been emailed/);
   const rec = (await load(id))!;
   assert.equal(rec.kind, "proposal");
@@ -298,4 +300,13 @@ test("a test send goes to Don, not the prospect, and does not mark the proposal 
   assert.deepEqual(await sent.json(), { ok: true, test: true, to: "don@gainwright.ai" });
   assert.equal((await load(id))!.sentAt, "");
   assert.equal((await post(note)).status, 400, "the real send still needs their address");
+});
+
+test("the admin has a section for proposals and one for before-our-call pages", async () => {
+  const proposals = await (await proposalsAdmin()).text();
+  const before = await (await beforeAdmin()).text();
+  assert.ok(proposals.includes('<body data-kind="proposal">') && proposals.includes("<title>Proposals · Gainwright</title>"));
+  assert.ok(proposals.includes('<a href="/proposals/admin" aria-current="page">Proposals</a>'));
+  assert.ok(before.includes('<body data-kind="before">') && before.includes("<title>Before our call · Gainwright</title>"));
+  assert.ok(before.includes('<a href="/before/admin" aria-current="page">Before our call</a><a href="/proposals/admin">Proposals</a>'));
 });
