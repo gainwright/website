@@ -3,7 +3,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import type { Boardroom, Cards, Chat, Findings, HealthCheck, Outro, Scheme3d, Screen, Showcase, Table3d, Theme } from "./store";
+import type { Boardroom, Cards, Chat, Icon, Findings, HealthCheck, Outro, Scheme3d, Screen, Showcase, Table3d, Theme } from "./store";
 
 // Browsers may keep the page's stylesheet and scripts for hours. Their addresses carry a version made
 // from their contents, so a new deploy is seen at once. If the files cannot be read, the time the
@@ -29,7 +29,34 @@ const paras = (body: string[]) => body.map((p) => `<p>${esc(p)}</p>`).join("");
 /** Where a showcase is read. */
 export const showUrl = (id: string) => `${(process.env.SITE_URL || "https://gainwright.ai").replace(/\/+$/, "")}/show/${id}`;
 
-const cards = (s: Cards) => `<div class="cards">${s.items.map((c) => `<article><span class="lab">${esc(c.label)}</span><h2>${esc(c.title)}</h2><p>${esc(c.text)}</p></article>`).join("")}</div>`;
+// Line pictures for cards, drawn on a 24 by 24 grid.
+const ICON_PATHS: Record<Icon, string> = {
+  scale: "M4 20h16M6 20v-5M11 20v-9M16 20V6M13 6h3v3M4 12l5-4 3 2 4-4",
+  auto: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2",
+  moon: "M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5ZM15 3v4M13 5h4",
+  radar: "M12 3a9 9 0 1 0 9 9M12 7a5 5 0 1 0 5 5M12 12l7-7M12 11v2",
+  megaphone: "M4 10v4h3l8 4V6L7 10H4ZM18 9.5a3.5 3.5 0 0 1 0 5M8 14.5V19h3v-3",
+  star: "M12 3l2.7 5.6 6.1.8-4.5 4.2 1.2 6L12 16.7 6.500 19.6l1.200-6L3.200 9.400l6.100-.8L12 3Z",
+  chat: "M4 5h16v11H10l-5 4v-4H4V5ZM8 9h8M8 12h5",
+  home: "M3 11l9-7 9 7M6 9.500V20h12V9.500M10 20v-6h4v6",
+  people: "M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM3 20c0-3.300 2.700-6 6-6s6 2.700 6 6M16 11a3 3 0 1 0-1-5.800M17 14c2.400.6 4 2.800 4 6",
+  doc: "M6 3h8l4 4v14H6V3ZM14 3v4h4M9 12h6M9 16h6",
+};
+const icon = (name: Icon | "") => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${name ? ICON_PATHS[name] : "M12 5v14M5 12h14"}"/></svg>`;
+
+const card = (c: Cards["items"][number], cls = "") => `<article${cls ? ` class="${cls}"` : ""}>${icon(c.icon)}<span class="lab">${esc(c.label)}</span><h2>${esc(c.title)}</h2><p>${esc(c.text)}</p></article>`;
+// A wheel: the cards' labels sit round a centre and one card shows beside it. show.js moves between them.
+function wheel(s: Cards): string {
+  const n = s.items.length;
+  const spot = (i: number) => {
+    const a = (i / n) * Math.PI * 2 - Math.PI / 2;
+    return { x: 50 + Math.cos(a) * 38, y: 50 + Math.sin(a) * 38 };
+  };
+  const spokes = s.items.map((_, i) => `<line x1="50" y1="50" x2="${spot(i).x.toFixed(1)}" y2="${spot(i).y.toFixed(1)}"/>`).join("");
+  const nodes = s.items.map((c, i) => `<button type="button" class="node${i === 0 ? " on" : ""}" data-i="${i}" style="left:${spot(i).x.toFixed(1)}%;top:${spot(i).y.toFixed(1)}%" aria-pressed="${i === 0}">${icon(c.icon)}<span>${esc(c.label)}</span></button>`).join("");
+  return `<div class="wheel"><div class="hub"><svg class="spokes" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="38"/>${spokes}</svg><b class="mid">${esc(s.centre)}</b>${nodes}</div><div class="panes">${s.items.map((c, i) => card(c, i === 0 ? "pane on" : "pane")).join("")}</div></div>`;
+}
+const cards = (s: Cards) => (s.centre ? wheel(s) : `<div class="cards">${s.items.map((c) => card(c)).join("")}</div>`);
 
 const findings = (s: Findings) => `<ol class="finds">${s.items.map((f) => `<li><span class="where">${esc(f.where)}</span><div class="pair"><div class="now"><b>Now</b><p>${esc(f.now)}</p></div><div class="better"><b>Better</b><p>${esc(f.better)}</p></div></div></li>`).join("")}</ol>`;
 
@@ -64,7 +91,7 @@ const table = (s: Table3d) => `<div class="tablewrap"><div class="model table3d"
 const reply = `<div class="reply" aria-live="polite" hidden></div>`;
 const boardroom = (s: Boardroom) => `<div class="demo" data-demo="boardroom"><div class="card scenario"><b>The situation</b><p>${esc(s.scenario)}</p></div><label class="field"><span>${esc(s.ask)}</span><textarea rows="4" maxlength="1200" placeholder="Two or three sentences is plenty."></textarea></label><button type="button" class="btn go">Put it to the chair</button>${reply}</div>`;
 
-const health = (s: HealthCheck) => `<form class="demo" data-demo="healthcheck">${s.questions.map((q, i) => `<fieldset><legend>${i + 1}. ${esc(q.q)}</legend>${q.options.map((o, j) => `<label class="opt"><input type="radio" name="q${i}" value="${j}"><span>${esc(o)}</span></label>`).join("")}</fieldset>`).join("")}<button type="submit" class="btn go">Get my readout</button>${reply}</form>`;
+const health = (s: HealthCheck) => `<form class="demo" data-demo="healthcheck">${s.questions.map((q, i) => `<fieldset data-short="${esc(q.short || `Q${i + 1}`)}"><legend>${i + 1}. ${esc(q.q)}</legend>${q.options.map((o, j) => `<label class="opt"><input type="radio" name="q${i}" value="${j}"><span>${esc(o)}</span></label>`).join("")}</fieldset>`).join("")}<div class="submit"><button type="submit" class="btn go">Get my readout</button><span class="progress" aria-live="polite">0 of ${s.questions.length} answered</span></div><p class="err" role="alert" hidden></p><div class="score" hidden></div>${reply}</form>`;
 
 // A small face for the assistant, so a chat reads as a chatbot at a glance.
 const BOT = (cls = "") => `<svg class="bot${cls}" viewBox="0 0 40 40" aria-hidden="true"><line x1="20" y1="3" x2="20" y2="9"/><circle class="tip" cx="20" cy="3.5" r="2.5"/><rect class="head" x="5" y="9" width="30" height="25" rx="9"/><circle class="eye" cx="14.5" cy="20" r="2.6"/><circle class="eye" cx="25.5" cy="20" r="2.6"/><path class="smile" d="M14 26.5q6 4.5 12 0"/></svg>`;
@@ -103,7 +130,7 @@ function inner(s: Screen): string {
 }
 
 export function renderShowcase(sc: Showcase): string {
-  const screens = sc.screens.map((s, i) => `<section class="screen k-${s.kind}${i === 0 ? " on" : ""}" data-kind="${s.kind}" style="${vars(s.theme || sc.brand)}" aria-label="${esc(s.title)}"><div class="inner">${s.eyebrow ? `<div class="eyebrow">${esc(s.eyebrow)}</div>` : ""}<h1>${esc(s.title)}</h1><div class="lede">${paras(s.body)}</div>${framed(s)}</div></section>`).join("");
+  const screens = sc.screens.map((s, i) => `<section class="screen k-${s.kind}${i === 0 ? " on" : ""}" data-kind="${s.kind}" style="${vars(s.theme || sc.brand)}" aria-label="${esc(s.title)}"><div class="inner">${s.logos.length ? `<div class="logos">${s.logos.map((l) => `<img src="${esc(l.src)}" alt="${esc(l.alt)}" loading="lazy" referrerpolicy="no-referrer">`).join("")}</div>` : ""}${s.eyebrow ? `<div class="eyebrow">${esc(s.eyebrow)}</div>` : ""}<h1>${esc(s.title)}</h1><div class="lede">${paras(s.body)}</div>${framed(s)}</div></section>`).join("");
   const v = assetVersion();
   const has = (kind: Screen["kind"]) => sc.screens.some((s) => s.kind === kind);
   return `<!doctype html>

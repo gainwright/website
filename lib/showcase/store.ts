@@ -10,13 +10,19 @@ import { validId } from "@/lib/prepitch/store";
  * `what` and `where` say what a demo is and where on the client's site it would go. `frame` is that
  * site's address: with it, the demo is drawn inside a window carrying the address. All three optional.
  */
-type Base = { eyebrow: string; title: string; body: string[]; theme: Theme | null; what: string; where: string; frame: string };
+/** `logos` are pictures shown above a screen's heading: a client's own logo, loaded from its https address. */
+type Base = { eyebrow: string; title: string; body: string[]; logos: { src: string; alt: string }[]; theme: Theme | null; what: string; where: string; frame: string };
 /** Colours for one screen, so a demo can look like the site it is for. */
 export type Theme = { paper: string; ink: string; accent: string };
 
 export type Intro = Base & { kind: "intro" };
-/** A grid of short cards, each a label, a heading and a line or two: for setting out a plan by area. */
-export type Cards = Base & { kind: "cards"; items: { label: string; title: string; text: string }[] };
+/**
+ * Short cards, each a label, a heading, a line or two and optionally a picture: for setting out a plan
+ * by area. With `centre` they are drawn as a wheel round that word, showing one card at a time.
+ */
+export type Cards = Base & { kind: "cards"; centre: string; items: { label: string; title: string; text: string; icon: Icon | "" }[] };
+export const ICONS = ["scale", "auto", "moon", "radar", "megaphone", "star", "chat", "home", "people", "doc"] as const;
+export type Icon = (typeof ICONS)[number];
 /** What is on their site now, and what would be better. */
 export type Findings = Base & { kind: "findings"; items: { where: string; now: string; better: string }[] };
 /** A table with seats that turns through the stages; one seat lights at each. */
@@ -25,8 +31,8 @@ export type Table3d = Base & { kind: "table3d"; seats: number; stages: { label: 
 export type Scheme3d = Base & { kind: "scheme3d"; homes: number; stages: { label: string; title: string; text: string; sold: number }[] };
 /** `material` and `fallback` are for the server: what the AI is told, and what is said if it cannot answer. */
 export type Boardroom = Base & { kind: "boardroom"; scenario: string; ask: string; material: string; fallback: string };
-/** Options run from best to worst, so the later the choice, the weaker the answer. `closing` ends every readout. */
-export type HealthCheck = Base & { kind: "healthcheck"; material: string; fallback: string; closing: string; questions: { q: string; options: string[]; advice: string }[] };
+/** Options run from best to worst, so the later the choice, the weaker the answer. `short` names a question on the chart. `closing` ends every readout. */
+export type HealthCheck = Base & { kind: "healthcheck"; material: string; fallback: string; closing: string; questions: { q: string; short: string; options: string[]; advice: string }[] };
 /** `site` is whose website the chat stands in for. `greeting` is the assistant's opening line, if any. `whatsapp` is the number in international form, digits only, as wa.me wants it. */
 export type Chat = Base & { kind: "chat"; site: string; greeting: string; material: string; starters: string[]; whatsapp: string; handover: string; fallback: string };
 export type Outro = Base & { kind: "outro"; ctas: { label: string; url: string }[] };
@@ -104,15 +110,23 @@ export function checkShowcase(value: unknown): { showcase: Showcase } | { proble
       what: text(s.what, `${at}.what`, 240, false),
       where: text(s.where, `${at}.where`, 240, false),
       frame: text(s.frame, `${at}.frame`, 60, false),
+      logos: s.logos === undefined ? [] : list(s.logos, `${at}.logos`, 0, 3, (it, iat) => {
+        const l = isObj(it) ? it : {};
+        const src = text(l.src, `${iat}.src`, 400);
+        if (src && !/^https:\/\/[^\s"<>]+\.(png|svg|webp|jpe?g)$/i.test(src)) problems.push(`${iat}.src must be an https address ending in .png, .svg, .webp or .jpg.`);
+        return { src, alt: text(l.alt, `${iat}.alt`, 80) };
+      }),
     };
     if (base.frame && !/^[a-z0-9.-]+(\/[a-z0-9\/_-]*)?$/i.test(base.frame)) problems.push(`${at}.frame must be a site address such as example.co.uk or example.co.uk/page.`);
     switch (s.kind) {
       case "intro":
         return { kind: "intro", ...base };
       case "cards":
-        return { kind: "cards", ...base, items: list(s.items, `${at}.items`, 1, 8, (it, iat) => {
+        return { kind: "cards", ...base, centre: text(s.centre, `${at}.centre`, 30, false), items: list(s.items, `${at}.items`, 1, 8, (it, iat) => {
           const c = isObj(it) ? it : {};
-          return { label: text(c.label, `${iat}.label`, 40), title: text(c.title, `${iat}.title`, 80), text: text(c.text, `${iat}.text`, 320) };
+          const icon = c.icon === undefined || c.icon === "" ? "" : (ICONS as readonly unknown[]).includes(c.icon) ? (c.icon as Icon) : null;
+          if (icon === null) problems.push(`${iat}.icon must be one of: ${ICONS.join(", ")}.`);
+          return { label: text(c.label, `${iat}.label`, 40), title: text(c.title, `${iat}.title`, 80), text: text(c.text, `${iat}.text`, 320), icon: icon || "" };
         }) };
       case "findings":
         return { kind: "findings", ...base, items: list(s.items, `${at}.items`, 1, 8, (it, iat) => {
@@ -142,7 +156,7 @@ export function checkShowcase(value: unknown): { showcase: Showcase } | { proble
       case "healthcheck":
         return { kind: "healthcheck", ...base, material: text(s.material, `${at}.material`, 6000, false), fallback: text(s.fallback, `${at}.fallback`, 600), closing: text(s.closing, `${at}.closing`, 400, false), questions: list(s.questions, `${at}.questions`, 2, 10, (it, iat) => {
           const q = isObj(it) ? it : {};
-          return { q: text(q.q, `${iat}.q`, 200), options: list(q.options, `${iat}.options`, 2, 5, (o, oat) => text(o, oat, 120)), advice: text(q.advice, `${iat}.advice`, 400) };
+          return { q: text(q.q, `${iat}.q`, 200), short: text(q.short, `${iat}.short`, 22, false), options: list(q.options, `${iat}.options`, 2, 5, (o, oat) => text(o, oat, 120)), advice: text(q.advice, `${iat}.advice`, 400) };
         }) };
       case "chat": {
         const whatsapp = typeof s.whatsapp === "string" && /^[1-9]\d{7,14}$/.test(s.whatsapp) ? s.whatsapp : "";
