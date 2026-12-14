@@ -69,7 +69,7 @@ export function shell(rec: Rec, slides: Slide[], head: { tab: string; title: str
 <meta property="og:image" content="${SITE}/opengraph-image.png">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="preload" href="/before/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/before/deck.css?v=6">
+<link rel="stylesheet" href="/before/deck.css?v=7">
 </head>
 <body>
 <div id="stage-wrap">
