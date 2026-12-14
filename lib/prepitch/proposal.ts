@@ -2,7 +2,7 @@
 // "Before our call" page, with its own slides. The words come from the record's `proposal`, which
 // Claude fills in from the call's transcript (see the README) and Don checks in the editor.
 import { callWords, esc, shell, SITE, WHATSAPP, wordsSlide, type Slide } from "./deck";
-import type { Rec } from "./store";
+import { londonDay, type Rec } from "./store";
 
 const img = (name: string) => `/before/img/${name}`;
 const COUNT = ["", "", "Two", "Three"];
@@ -173,15 +173,17 @@ export function renderProposal(rec: Rec): string {
 }
 
 /** The note that goes out with the proposal's link. Plain text, from Don. */
-export function proposalMessage(rec: Rec): { subject: string; body: string } {
+export function proposalMessage(rec: Rec, today = londonDay()): { subject: string; body: string } {
   const call = callWords(`${rec.proposal?.callOn || ""}T00:00`);
+  // Sent on the day of the call, "on Monday" reads oddly: say today and earlier instead.
+  const sameDay = !!call && rec.proposal?.callOn === today;
   const video = rec.video === "ready";
   return {
-    subject: call ? `What we agreed on ${call.day}` : "What we agreed",
+    subject: sameDay ? "What we agreed today" : call ? `What we agreed on ${call.day}` : "What we agreed",
     body: [
       `Hi ${rec.first || "there"},`,
       "",
-      `Good to speak${call ? ` on ${call.day}` : ""}. As promised, I have put what we agreed on one page:`,
+      `Good to speak${sameDay ? " earlier" : call ? ` on ${call.day}` : ""}. As promised, I have put what we agreed on one page:`,
       "",
       proposalUrl(rec),
       "",

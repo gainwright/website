@@ -83,6 +83,24 @@ export function newId(company: string): string {
   return `${slug || "for-you"}-${tail}`;
 }
 
+/** Today's date in London, as YYYY-MM-DD. */
+export const londonDay = (at = new Date()) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London" }).format(at);
+
+/**
+ * A proposal's address: the business and the day of the call, for example inspire-homes-2026-12-14.
+ * Don asked for an address he can read over a random one. It can be guessed by someone who knows the
+ * business and the day, so nothing on a proposal should be more private than that allows. A second
+ * proposal for the same business and day gets -2, and so on.
+ */
+export async function proposalId(company: string, callOn: string): Promise<string> {
+  const slug = company.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 30).replace(/-+$/, "");
+  const base = `${slug || "proposal"}-${/^\d{4}-\d{2}-\d{2}$/.test(callOn) ? callOn : londonDay()}`;
+  for (let n = 1; ; n++) {
+    const id = n === 1 ? base : `${base}-${n}`;
+    if (!(await load(id))) return id;
+  }
+}
+
 export function blank(id: string): Rec {
   const now = new Date().toISOString();
   return { id, kind: "before", proposal: null, createdAt: now, updatedAt: now, name: "", first: "", email: "", company: "", business: "", never: "", hours: "", systems: "", tried: "", bringJob: "", bringWhere: "", callAt: "", withLee: false, rescheduleUrl: "", video: "", videoV: 0, cover: "", coverV: 0, sentAt: "", answers: [] };
