@@ -19,7 +19,7 @@ export function renderProposal(rec: Rec): string {
   const slides: Slide[] = [];
 
   slides.push({
-    cls: `s-cover s-pcover photo${hasVideo ? "" : " novideo"}`, dark: true, label: "Proposal",
+    cls: `s-cover s-pcover photo${hasVideo ? "" : " novideo"}${rec.cover === "ready" ? " filmed" : ""}`, dark: true, label: "Proposal",
     body: `
   <div class="bg">${rec.cover === "ready"
     ? `<video class="film" src="/for/${rec.id}/cover?v=${rec.coverV}" poster="/for/${rec.id}/poster?v=${rec.coverV}" autoplay muted loop playsinline preload="auto" aria-hidden="true"></video>`
