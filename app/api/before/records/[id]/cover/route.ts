@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { promises as fs } from "node:fs";
 import { isAdmin } from "@/lib/prepitch/auth";
+import { ticketOk } from "@/lib/prepitch/ticket";
 import { fileOf, load, save } from "@/lib/prepitch/store";
 import { MAX_COVER, poster } from "@/lib/prepitch/video";
 
@@ -16,8 +17,10 @@ const PART = 6 * 1024 * 1024;
  * converting it would soften it, and it is made for the web to begin with.
  */
 export async function POST(req: Request, { params }: Ctx) {
-  if (!isAdmin(req)) return NextResponse.json({ ok: false, error: "Sign in first." }, { status: 401 });
-  const rec = await load((await params).id);
+  const { id } = await params;
+  // From the editor, or from Claude with an upload ticket for this page and this kind of file.
+  if (!isAdmin(req) && !ticketOk(req, id, "cover")) return NextResponse.json({ ok: false, error: "Sign in first." }, { status: 401 });
+  const rec = await load(id);
   if (!rec) return NextResponse.json({ ok: false, error: "No such page." }, { status: 404 });
   const q = new URL(req.url).searchParams;
   const offset = Number(q.get("offset") || "0");

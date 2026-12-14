@@ -13,6 +13,8 @@ import { POST as coverUpload, DELETE as coverRemove } from "@/app/api/before/rec
 import { GET as coverFilm } from "@/app/for/[id]/cover/route";
 import { GET as coverPoster } from "@/app/for/[id]/poster/route";
 import { cookieValue, COOKIE } from "@/lib/prepitch/auth";
+import { POST as videoUpload } from "@/app/api/before/records/[id]/video/route";
+import { TICKET_TTL, ticketOk } from "@/lib/prepitch/ticket";
 
 const words = (): Proposal => ({
   callOn: "2026-12-14",
@@ -223,4 +225,28 @@ test("a choice of ways gets its own slide and its own booking buttons", async ()
   assert.match((await run("update_proposal", { id, proposal: { ...p, ways: [p.ways[0], { ...p.ways[1], bookUrl: "calendly.com/x" }] } })).text, /ways\[?\.?1\]?\.bookUrl|ways.*bookUrl/);
   const none = renderPage((await load((await run("create_proposal", { name: "Jo", proposal: words() })).data!.id))!);
   assert.ok(!none.includes("ways to"));
+});
+
+test("an upload ticket from the connector puts one file on one proposal and nothing else", async () => {
+  const a = (await run("create_proposal", { name: "Sam Reed", proposal: words() })).data!.id as string;
+  const b = (await run("create_proposal", { name: "Jo Park", proposal: words() })).data!.id as string;
+  assert.match((await run("start_proposal_upload", { id: a, what: "logo" })).text, /what: "cover"/);
+  assert.match((await run("start_proposal_upload", { id: "nope-nope", what: "cover" })).text, /id/);
+  const got = (await run("start_proposal_upload", { id: a, what: "cover" })).data!;
+  const at = new URL(got.upload);
+  assert.equal(at.pathname, `/api/before/records/${a}/cover`);
+  const mp4 = Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from("ftypisom"), Buffer.alloc(2000, 1)]);
+  const post = (handler: (req: Request, ctx: ReturnType<typeof page>) => Promise<Response>, id: string, kind: string, query: string) =>
+    handler(new Request(`http://localhost/api/before/records/${id}/${kind}?offset=0&done=1&${query}`, { method: "POST", body: new Uint8Array(mp4) }), page(id));
+  const t = at.searchParams.get("ticket")!;
+  assert.equal((await post(coverUpload, b, "cover", `ticket=${t}`)).status, 401, "not another proposal");
+  assert.equal((await post(videoUpload, a, "video", `ticket=${t}`)).status, 401, "not another kind of file");
+  assert.equal((await post(coverUpload, a, "cover", `ticket=${t.slice(0, -2)}xx`)).status, 401, "not when altered");
+  assert.equal((await post(coverUpload, a, "cover", "")).status, 401);
+  const late = new Request(`http://localhost/x?ticket=${t}`);
+  assert.equal(ticketOk(late, a, "cover", Date.now() + (TICKET_TTL + 5) * 1000), false, "not after it has run out");
+  assert.equal((await post(coverUpload, a, "cover", `ticket=${t}`)).status, 200);
+  assert.equal((await load(a))!.cover, "ready");
+  assert.equal((await run("get_proposal", { id: a })).data!.coverFilm, true);
+  assert.equal((await load(b))!.cover, "");
 });
