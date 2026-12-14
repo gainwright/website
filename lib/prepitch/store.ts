@@ -90,11 +90,13 @@ export const londonDay = (at = new Date()) => new Intl.DateTimeFormat("en-CA", {
  * A proposal's address: the business and the day of the call, for example inspire-homes-2026-12-14.
  * Don asked for an address he can read over a random one. It can be guessed by someone who knows the
  * business and the day, so nothing on a proposal should be more private than that allows. A second
- * proposal for the same business and day gets -2, and so on.
+ * proposal for the same business and day gets -2, and so on. One with no business keeps a random ending.
  */
 export async function proposalId(company: string, callOn: string): Promise<string> {
   const slug = company.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 30).replace(/-+$/, "");
-  const base = `${slug || "proposal"}-${/^\d{4}-\d{2}-\d{2}$/.test(callOn) ? callOn : londonDay()}`;
+  // With no business there is nothing to tell proposals apart but the day, so keep the random ending.
+  if (!slug) return newId("");
+  const base = `${slug}-${/^\d{4}-\d{2}-\d{2}$/.test(callOn) ? callOn : londonDay()}`;
   for (let n = 1; ; n++) {
     const id = n === 1 ? base : `${base}-${n}`;
     if (!(await load(id))) return id;
