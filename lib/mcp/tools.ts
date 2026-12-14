@@ -1,11 +1,11 @@
-// The tools Claude can call over MCP: four for the lead board and five for proposals. The lead tools go
+// The tools Claude can call over MCP: four for the lead board and six for proposals. The lead tools go
 // through lib/leads/store.ts, the same code the board's own API uses, so a lead added or changed here is
 // saved exactly as one from the board would be. The proposal tools save through lib/prepitch/store.ts,
-// as the editor does. There is deliberately no delete, and nothing here emails anyone: removing a lead
-// or a proposal and sending are done by Don, on the board and in the editor. Claude can put a cover
+// as the editor does. Nothing here emails anyone, and a lead cannot be deleted: that and sending are
+// done by Don, on the board and in the editor. A proposal can be deleted only before it is sent. Claude can put a cover
 // film or Don's video on a proposal when asked, with a short-lived upload ticket (lib/prepitch/ticket.ts).
 import { CHANNELS, checkEdits, create, get, LeadError, LIMITS, list, STATUSES, update, validId, type Lead } from "@/lib/leads/store";
-import { applyEdits, blank, checkProposal, list as listPages, load as loadPage, proposalId, save as savePage, validId as validPageId, type Rec } from "@/lib/prepitch/store";
+import { applyEdits, blank, checkProposal, list as listPages, load as loadPage, proposalId, remove as removePage, save as savePage, validId as validPageId, type Rec } from "@/lib/prepitch/store";
 import { isProposal, urlFor } from "@/lib/prepitch/page";
 import { ADMIN_HOST } from "./config";
 import { ticket, TICKET_TTL } from "@/lib/prepitch/ticket";
@@ -202,6 +202,15 @@ export const TOOLS = [
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },
   {
+    name: "delete_proposal",
+    title: "Delete a proposal",
+    description:
+      "Delete a proposal that has not been sent, with its cover film and video, when Don asks for it to be removed: a duplicate, or one replaced by a newer one. It cannot be undone, and its address stops working at once. " +
+      "A proposal that has been sent is refused, because the person has its link: Don removes that one himself in the editor. Check with list_proposals that it is the right one first.",
+    inputSchema: { type: "object", properties: { id: { type: "string", description: "The proposal's id, from list_proposals." } }, required: ["id"], additionalProperties: false },
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
+  },
+  {
     name: "start_proposal_upload",
     title: "Upload a film or video to a proposal",
     description:
@@ -365,6 +374,14 @@ async function updateProposal(args: Args): Promise<ToolResult> {
   return ok(`Updated the proposal for ${rec.name}.${rec.sentAt ? " It has already been sent, so they see the change the next time they open their link." : ` ${STEPS}`}`, { ...proposalOut(rec), proposal: rec.proposal });
 }
 
+async function deleteProposal(args: Args): Promise<ToolResult> {
+  only(args, ["id"]);
+  const rec = await proposalById(args);
+  if (rec.sentAt) throw new ToolInputError(`This proposal was sent to ${rec.name}, who has its link, so it is not deleted here. Don can remove it in the editor: ${editorUrl(rec.id)}`);
+  await removePage(rec.id);
+  return ok(`Deleted the proposal for ${rec.name} (${rec.id}). Its address no longer works.`, { id: rec.id, deleted: true });
+}
+
 async function startProposalUpload(args: Args): Promise<ToolResult> {
   only(args, ["id", "what"]);
   if (args.what !== "cover" && args.what !== "video") throw new ToolInputError(`what: "cover" for the cover film or "video" for Don's video.`);
@@ -381,6 +398,7 @@ const HANDLERS: Record<string, (args: Args) => Promise<ToolResult>> = {
   get_proposal: getProposal,
   create_proposal: createProposal,
   update_proposal: updateProposal,
+  delete_proposal: deleteProposal,
   start_proposal_upload: startProposalUpload,
   list_leads: listLeads,
   get_lead: getLead,

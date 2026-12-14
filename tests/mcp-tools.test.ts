@@ -20,10 +20,10 @@ const onBoard = async (): Promise<Lead[]> => {
 };
 const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London" }).format(new Date());
 
-test("there are four lead tools and four proposal tools, and none deletes or sends", () => {
-  assert.deepEqual(TOOLS.map((t) => t.name), ["list_leads", "get_lead", "add_lead", "update_lead", "list_proposals", "get_proposal", "create_proposal", "update_proposal", "start_proposal_upload"]);
+test("there are four lead tools and six proposal tools, and none sends or deletes a lead", () => {
+  assert.deepEqual(TOOLS.map((t) => t.name), ["list_leads", "get_lead", "add_lead", "update_lead", "list_proposals", "get_proposal", "create_proposal", "update_proposal", "delete_proposal", "start_proposal_upload"]);
   assert.ok(TOOLS.every((t) => !/send|email/.test(t.name)));
-  assert.ok(TOOLS.every((t) => !/delete|remove/.test(t.name)));
+  assert.deepEqual(TOOLS.filter((t) => /delete|remove/.test(t.name)).map((t) => t.name), ["delete_proposal"], "only an unsent proposal can be deleted; leads cannot");
   assert.match(TOOLS.find((t) => t.name === "add_lead")!.description, /new prospect/);
 });
 

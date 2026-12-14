@@ -267,3 +267,18 @@ test("a proposal's address is the business, the day and four random letters", as
   const nameless = (await run("create_proposal", { name: "Di Lowe", proposal: words() })).data!.id;
   assert.match(nameless, /^for-you-[a-z0-9]{8}$/, "no business: the address stays unguessable");
 });
+
+test("delete_proposal removes one that has not been sent, and refuses one that has", async () => {
+  const draft = (await run("create_proposal", { name: "Eve Hart", company: "Hart Co", proposal: words() })).data!.id as string;
+  const sent = (await run("create_proposal", { name: "Flo Hart", company: "Hart Co", proposal: words() })).data!.id as string;
+  await save({ ...(await load(sent))!, sentAt: new Date().toISOString() });
+  const refused = await run("delete_proposal", { id: sent });
+  assert.equal(refused.isError, true);
+  assert.match(refused.text, /was sent to Flo Hart/);
+  assert.ok(await load(sent), "a sent proposal is still there");
+  const gone = await run("delete_proposal", { id: draft });
+  assert.equal(gone.isError, undefined, gone.text);
+  assert.equal(await load(draft), null);
+  assert.equal((await proposalPage(new Request("http://localhost/"), page(draft))).status, 404);
+  assert.match((await run("delete_proposal", { id: draft })).text, /^id: no proposal has the id/);
+});
