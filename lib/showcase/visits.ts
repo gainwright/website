@@ -91,8 +91,13 @@ export function record(id: string, who: { address: string; agent: string }, even
     if (!v) {
       const all = Object.entries(visits.visitors);
       if (all.filter(([, x]) => x.from === from).length >= MAX_PER_ADDRESS) return { isNew: false, visitor: null };
-      // When the record is full the visitor not seen for longest makes way, so a new one is never turned away.
-      if (all.length >= MAX_VISITORS) delete visits.visitors[all.sort((a, b) => a[1].last.localeCompare(b[1].last))[0][0]];
+      // When the record is full, a visitor who only opened the page makes way, oldest first. One who
+      // went further is never dropped, so a flood of made-up visitors cannot wipe out the real ones.
+      if (all.length >= MAX_VISITORS) {
+        const idle = all.filter(([, x]) => x.screens.length <= 1 && !Object.keys(x.tried).length && !x.pressed.length).sort((a, b) => a[1].last.localeCompare(b[1].last))[0];
+        if (!idle) return { isNew: false, visitor: null };
+        delete visits.visitors[idle[0]];
+      }
       v = visits.visitors[key] = { first: now.toISOString(), last: now.toISOString(), device: deviceOf(who.agent), screens: [1], tried: {}, pressed: [], from };
     }
     v.last = now.toISOString();
