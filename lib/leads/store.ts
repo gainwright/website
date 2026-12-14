@@ -4,7 +4,7 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { randomBytes } from "node:crypto";
 
-export const STATUSES = ["To send", "Sent", "Replied", "Call booked", "Intro made", "Client", "No / closed"] as const;
+export const STATUSES = ["To send", "Sent", "Replied", "Call booked", "Intro made", "Awaiting payment", "Client", "No / closed"] as const;
 export const CHANNELS = ["", "LinkedIn", "WhatsApp", "Email", "Telegram", "Other"] as const;
 export type Status = (typeof STATUSES)[number];
 export type Channel = (typeof CHANNELS)[number];
