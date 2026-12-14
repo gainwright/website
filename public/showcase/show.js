@@ -88,10 +88,13 @@
   }
 
   document.querySelectorAll('[data-demo="boardroom"]').forEach(function (demo) {
-    var box = demo.querySelector("textarea"), go = demo.querySelector(".go");
+    var box = demo.querySelector("textarea"), go = demo.querySelector(".go"), err = demo.querySelector(".err");
+    box.addEventListener("input", function () { err.hidden = true; });
     go.addEventListener("click", function () {
-      if (!box.value.trim()) { box.focus(); return; }
-      run(demo, go, { demo: "boardroom", text: box.value }, "The chair is reading your recommendation…");
+      if (!box.value.trim()) { err.textContent = "Write a sentence or two first, then put it to the chair."; err.hidden = false; box.focus(); return; }
+      err.hidden = true;
+      demo.classList.remove("spoken"); demo.classList.add("thinking");
+      run(demo, go, { demo: "boardroom", text: box.value }, "The chair is reading your recommendation…").then(function () { demo.classList.remove("thinking"); demo.classList.add("spoken"); });
     });
   });
 

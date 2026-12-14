@@ -89,7 +89,12 @@ const scheme = (s: Scheme3d) => `<div class="tablewrap"><div class="model scheme
 const table = (s: Table3d) => `<div class="tablewrap"><div class="model table3d" data-seats="${s.seats}">${tableStill(s.seats)}</div>${stageButtons(s.stages)}</div>`;
 
 const reply = `<div class="reply" aria-live="polite" hidden></div>`;
-const boardroom = (s: Boardroom) => `<div class="demo" data-demo="boardroom"><div class="card scenario"><b>The situation</b><p>${esc(s.scenario)}</p></div><label class="field"><span>${esc(s.ask)}</span><textarea rows="4" maxlength="1200" placeholder="Two or three sentences is plenty."></textarea></label><button type="button" class="btn go">Put it to the chair</button>${reply}</div>`;
+const BUST = `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="20" r="13"/><path d="M6 64c0-15 11-25 26-25s26 10 26 25Z"/></svg>`;
+function boardroom(s: Boardroom): string {
+  const panel = s.panel.length ? `<div class="board"><div class="panel">${s.panel.map((role, i) => `<figure class="seat${i === 0 ? " chair" : ""}">${BUST}<figcaption>${esc(role)}</figcaption></figure>`).join("")}</div><div class="tabletop"></div></div>` : "";
+  const figures = s.figures.length ? `<div class="figs">${s.figures.map((f) => `<div class="fig"><b>${esc(f.value)}</b><span>${esc(f.label)}</span></div>`).join("")}</div>` : "";
+  return `<div class="demo" data-demo="boardroom">${panel}<div class="card scenario"><b>The board paper</b>${figures}<p>${esc(s.scenario)}</p></div><label class="field"><span>${esc(s.ask)}</span><textarea rows="4" maxlength="1200" placeholder="Two or three sentences is plenty."></textarea></label><div class="submit"><button type="button" class="btn go">Put it to the chair</button></div><p class="err" role="alert" hidden></p>${reply}</div>`;
+}
 
 const health = (s: HealthCheck) => `<form class="demo" data-demo="healthcheck">${s.questions.map((q, i) => `<fieldset data-short="${esc(q.short || `Q${i + 1}`)}"><legend>${i + 1}. ${esc(q.q)}</legend>${q.options.map((o, j) => `<label class="opt"><input type="radio" name="q${i}" value="${j}"><span>${esc(o)}</span></label>`).join("")}</fieldset>`).join("")}<div class="submit"><button type="submit" class="btn go">Get my readout</button><span class="progress" aria-live="polite">0 of ${s.questions.length} answered</span></div><p class="err" role="alert" hidden></p><div class="score" hidden></div>${reply}</form>`;
 

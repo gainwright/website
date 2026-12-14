@@ -38,6 +38,8 @@ test("the checks name the field that is wrong", () => {
   assert.match(bad((s) => (s.id = "../etc")), /id/);
   assert.match(bad((s) => (s.screens[1].items = [])), /screens\[1\]\.items/);
   assert.match(bad((s) => (s.screens[1].items[0].icon = "unicorn")), /items\[0\]\.icon/);
+  assert.match(bad((s) => (s.screens.find((x: any) => x.kind === "boardroom").panel = ["a", "b", "c", "d", "e", "f"])), /\.panel must be a list/);
+  assert.match(bad((s) => (s.screens.find((x: any) => x.kind === "boardroom").figures = [{ value: "", label: "x" }])), /figures\[0\]\.value/);
   assert.match(bad((s) => (s.screens[1].logos = [{ src: "http://example.com/a.png", alt: "A" }])), /logos\[0\]\.src/);
   assert.match(bad((s) => (s.screens[1].logos = [{ src: "https://example.com/a.js", alt: "A" }])), /logos\[0\]\.src/);
   assert.match(bad((s) => (s.screens[3].homes = 500)), /screens\[3\]\.homes/);
@@ -88,6 +90,10 @@ test("the page is private, has one section per screen and escapes the client's t
   // Cards with a centre are drawn as a wheel: one node per card round the centre, and one card showing.
   assert.ok(html.includes('<span class="lab">Automation</span><h2>Rent chasers</h2><p>Drafted each &lt;Monday&gt;.</p>'));
   assert.equal((html.match(/class="node/g) || []).length, 3);
+  // The boardroom draws its panel at a table, the first seat being the chair, and the paper's key figures.
+  assert.equal((html.match(/class="seat/g) || []).length, 2);
+  assert.ok(html.includes('<figure class="seat chair">') && html.includes("<figcaption>Finance &lt;Director&gt;</figcaption>"));
+  assert.ok(html.includes('<div class="fig"><b>14 of 30</b><span>let against target</span></div>'));
   // A screen's logos are shown above its heading, with the alt text escaped.
   assert.ok(html.includes('<div class="logos"><img src="/show/asset/0123456789abcdef.png" alt="Brightwater &lt;Lettings&gt;"></div>'));
   assert.equal((html.match(/class="logos"/g) || []).length, 1);
