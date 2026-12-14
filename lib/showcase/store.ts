@@ -15,6 +15,8 @@ type Base = { eyebrow: string; title: string; body: string[]; theme: Theme | nul
 export type Theme = { paper: string; ink: string; accent: string };
 
 export type Intro = Base & { kind: "intro" };
+/** A grid of short cards, each a label, a heading and a line or two: for setting out a plan by area. */
+export type Cards = Base & { kind: "cards"; items: { label: string; title: string; text: string }[] };
 /** What is on their site now, and what would be better. */
 export type Findings = Base & { kind: "findings"; items: { where: string; now: string; better: string }[] };
 /** A table with seats that turns through the stages; one seat lights at each. */
@@ -28,8 +30,8 @@ export type HealthCheck = Base & { kind: "healthcheck"; material: string; fallba
 /** `site` is whose website the chat stands in for. `greeting` is the assistant's opening line, if any. `whatsapp` is the number in international form, digits only, as wa.me wants it. */
 export type Chat = Base & { kind: "chat"; site: string; greeting: string; material: string; starters: string[]; whatsapp: string; handover: string; fallback: string };
 export type Outro = Base & { kind: "outro"; ctas: { label: string; url: string }[] };
-export type Screen = Intro | Findings | Scheme3d | Table3d | Boardroom | HealthCheck | Chat | Outro;
-export const KINDS = ["intro", "findings", "scheme3d", "table3d", "boardroom", "healthcheck", "chat", "outro"] as const;
+export type Screen = Intro | Cards | Findings | Scheme3d | Table3d | Boardroom | HealthCheck | Chat | Outro;
+export const KINDS = ["intro", "cards", "findings", "scheme3d", "table3d", "boardroom", "healthcheck", "chat", "outro"] as const;
 
 export type Showcase = {
   id: string;
@@ -45,7 +47,7 @@ export type Showcase = {
 export const SHOWCASE_DIR = process.env.SHOWCASE_DIR || (process.env.NODE_ENV === "production" ? "/data/showcase" : path.join(process.cwd(), ".data", "showcase"));
 const fileOf = (id: string) => path.join(SHOWCASE_DIR, `${id}.json`);
 
-export const MAX_SCREENS = 12;
+export const MAX_SCREENS = 14;
 const HEX = /^#[0-9a-fA-F]{6}$/;
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 
@@ -107,6 +109,11 @@ export function checkShowcase(value: unknown): { showcase: Showcase } | { proble
     switch (s.kind) {
       case "intro":
         return { kind: "intro", ...base };
+      case "cards":
+        return { kind: "cards", ...base, items: list(s.items, `${at}.items`, 1, 8, (it, iat) => {
+          const c = isObj(it) ? it : {};
+          return { label: text(c.label, `${iat}.label`, 40), title: text(c.title, `${iat}.title`, 80), text: text(c.text, `${iat}.text`, 320) };
+        }) };
       case "findings":
         return { kind: "findings", ...base, items: list(s.items, `${at}.items`, 1, 8, (it, iat) => {
           const f = isObj(it) ? it : {};
@@ -163,8 +170,9 @@ export function checkShowcase(value: unknown): { showcase: Showcase } | { proble
 export async function load(id: string): Promise<Showcase | null> {
   if (!validId(id)) return null;
   try {
-    const checked = checkShowcase({ ...JSON.parse(await fs.readFile(fileOf(id), "utf8")), id });
-    return "showcase" in checked ? checked.showcase : null;
+    const raw = JSON.parse(await fs.readFile(fileOf(id), "utf8"));
+    const checked = checkShowcase({ ...raw, id });
+    return "showcase" in checked ? { ...checked.showcase, updatedAt: typeof raw.updatedAt === "string" ? raw.updatedAt : "" } : null;
   } catch {
     return null;
   }
@@ -179,6 +187,18 @@ export async function save(showcase: Showcase): Promise<Showcase> {
   await fs.writeFile(tmp, JSON.stringify(showcase, null, 1));
   await fs.rename(tmp, fileOf(showcase.id));
   return showcase;
+}
+
+/** Every showcase on the server, newest change first. A file that no longer passes the checks is left out. */
+export async function list(): Promise<Showcase[]> {
+  let names: string[] = [];
+  try {
+    names = await fs.readdir(SHOWCASE_DIR);
+  } catch {
+    return [];
+  }
+  const all = await Promise.all(names.filter((n) => n.endsWith(".json")).map((n) => load(n.slice(0, -5))));
+  return all.filter((s): s is Showcase => !!s).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 
 /** The first screen of a kind, or nothing. A showcase is expected to have at most one of each demo. */

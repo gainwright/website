@@ -89,7 +89,7 @@ test("the whole sign-in, then tools work with the token", async () => {
   assert.deepEqual(init.result.capabilities, { tools: { listChanged: false } });
 
   const list = await (await handleMcp(rpc({ jsonrpc: "2.0", id: 2, method: "tools/list" }, auth))).json();
-  assert.deepEqual(list.result.tools.map((t: { name: string }) => t.name), ["list_leads", "get_lead", "add_lead", "update_lead", "list_proposals", "get_proposal", "create_proposal", "update_proposal", "delete_proposal", "start_proposal_upload"]);
+  assert.deepEqual(list.result.tools.map((t: { name: string }) => t.name), ["list_leads", "get_lead", "add_lead", "update_lead", "list_proposals", "get_proposal", "create_proposal", "update_proposal", "delete_proposal", "start_proposal_upload", "list_showcases", "get_showcase", "save_showcase"]);
 
   const added = await (await handleMcp(rpc({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "add_lead", arguments: { name: "Over MCP" } } }, auth))).json();
   assert.equal(added.result.isError, undefined);

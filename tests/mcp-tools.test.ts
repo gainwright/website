@@ -20,8 +20,8 @@ const onBoard = async (): Promise<Lead[]> => {
 };
 const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London" }).format(new Date());
 
-test("there are four lead tools and six proposal tools, and none sends or deletes a lead", () => {
-  assert.deepEqual(TOOLS.map((t) => t.name), ["list_leads", "get_lead", "add_lead", "update_lead", "list_proposals", "get_proposal", "create_proposal", "update_proposal", "delete_proposal", "start_proposal_upload"]);
+test("there are four lead tools, six proposal tools and three showcase tools, and none sends or deletes a lead", () => {
+  assert.deepEqual(TOOLS.map((t) => t.name), ["list_leads", "get_lead", "add_lead", "update_lead", "list_proposals", "get_proposal", "create_proposal", "update_proposal", "delete_proposal", "start_proposal_upload", "list_showcases", "get_showcase", "save_showcase"]);
   assert.ok(TOOLS.every((t) => !/send|email/.test(t.name)));
   assert.deepEqual(TOOLS.filter((t) => /delete|remove/.test(t.name)).map((t) => t.name), ["delete_proposal"], "only an unsent proposal can be deleted; leads cannot");
   assert.match(TOOLS.find((t) => t.name === "add_lead")!.description, /new prospect/);
@@ -167,4 +167,26 @@ test("an add and an update at the same moment both land", async () => {
   assert.equal(lead.status, "Sent");
   assert.match(lead.notes, /one$/);
   assert.ok(board.some((l) => l.name === "Racer Two"));
+});
+
+test("a showcase is saved, listed and read back through the tools, and a bad one is refused with the field named", async () => {
+  const { sample } = await import("./showcase-sample");
+  const { load } = await import("@/lib/showcase/store");
+  const id = "brightwater-mcp12345";
+  assert.equal((await run("list_showcases")).data!.total, 0);
+  const saved = await run("save_showcase", { id, showcase: { ...sample(), id: "ignored-id-000" } });
+  assert.ok(!saved.isError, saved.text);
+  assert.equal(saved.data!.url, `https://gainwright.ai/show/${id}`);
+  assert.equal((await load(id))?.title, "For Maya");
+  assert.equal(await load("ignored-id-000"), null);
+  const listed = await run("list_showcases");
+  assert.deepEqual((listed.data!.showcases as { id: string; title: string; screens: number }[]).map((s) => [s.id, s.title, s.screens]), [[id, "For Maya", 9]]);
+  const got = await run("get_showcase", { id });
+  assert.equal((got.data!.showcase as { screens: unknown[] }).screens.length, 9);
+  const bad = await run("save_showcase", { id, showcase: { ...sample(), title: "" } });
+  assert.ok(bad.isError);
+  assert.match(bad.text, /title/);
+  assert.equal((await load(id))?.title, "For Maya");
+  assert.ok((await run("save_showcase", { id: "../x", showcase: sample() })).isError);
+  assert.ok((await run("get_showcase", { id: "no-such-showcase" })).isError);
 });

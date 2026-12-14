@@ -1,11 +1,16 @@
 // The HTML for one showcase. One <section> per screen; public/showcase/show.js shows them one at a
 // time and runs the demos. What the AI is told (`material`, `fallback`) is never put on the page.
-import type { Boardroom, Chat, Findings, HealthCheck, Outro, Scheme3d, Screen, Showcase, Table3d, Theme } from "./store";
+import type { Boardroom, Cards, Chat, Findings, HealthCheck, Outro, Scheme3d, Screen, Showcase, Table3d, Theme } from "./store";
 
 const esc = (v: unknown) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 // Colours are checked as hex when a content file is saved, so they are safe inside a style attribute.
 const vars = (t: Theme) => `--paper:${t.paper};--ink:${t.ink};--accent:${t.accent}`;
 const paras = (body: string[]) => body.map((p) => `<p>${esc(p)}</p>`).join("");
+
+/** Where a showcase is read. */
+export const showUrl = (id: string) => `${(process.env.SITE_URL || "https://gainwright.ai").replace(/\/+$/, "")}/show/${id}`;
+
+const cards = (s: Cards) => `<div class="cards">${s.items.map((c) => `<article><span class="lab">${esc(c.label)}</span><h2>${esc(c.title)}</h2><p>${esc(c.text)}</p></article>`).join("")}</div>`;
 
 const findings = (s: Findings) => `<ol class="finds">${s.items.map((f) => `<li><span class="where">${esc(f.where)}</span><div class="pair"><div class="now"><b>Now</b><p>${esc(f.now)}</p></div><div class="better"><b>Better</b><p>${esc(f.better)}</p></div></div></li>`).join("")}</ol>`;
 
@@ -57,6 +62,8 @@ function framed(s: Screen): string {
 
 function inner(s: Screen): string {
   switch (s.kind) {
+    case "cards":
+      return cards(s);
     case "findings":
       return findings(s);
     case "scheme3d":

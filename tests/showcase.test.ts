@@ -21,29 +21,30 @@ const bad = (change: (s: any) => void) => {
 test("a full showcase passes the checks and comes back unchanged", () => {
   const r = checkShowcase(sample());
   assert.ok("showcase" in r, JSON.stringify(r));
-  assert.deepEqual((r as any).showcase.screens.map((s: any) => s.kind), ["intro", "findings", "scheme3d", "table3d", "boardroom", "healthcheck", "chat", "outro"]);
+  assert.deepEqual((r as any).showcase.screens.map((s: any) => s.kind), ["intro", "cards", "findings", "scheme3d", "table3d", "boardroom", "healthcheck", "chat", "outro"]);
 });
 
 test("the checks name the field that is wrong", () => {
   assert.match(bad((s) => (s.screens[0].kind = "carousel")), /screens\[0\]\.kind/);
-  assert.match(bad((s) => (s.screens[1].title = "")), /screens\[1\]\.title/);
-  assert.match(bad((s) => (s.screens[6].whatsapp = "07700 900123")), /screens\[6\]\.whatsapp/);
+  assert.match(bad((s) => (s.screens[2].title = "")), /screens\[2\]\.title/);
+  assert.match(bad((s) => (s.screens[7].whatsapp = "07700 900123")), /screens\[7\]\.whatsapp/);
   assert.match(bad((s) => (s.brand.accent = "red; background:url(x)")), /brand\.accent/);
-  assert.match(bad((s) => (s.screens[3].seats = 99)), /screens\[3\]\.seats/);
-  assert.match(bad((s) => (s.screens[5].questions[0].options = ["only one"])), /questions\[0\]\.options/);
-  assert.match(bad((s) => (s.screens[7].ctas[1].url = "javascript:alert(1)")), /ctas\[1\]\.url/);
-  assert.match(bad((s) => (s.screens = Array.from({ length: 13 }, () => s.screens[0]))), /screens/);
+  assert.match(bad((s) => (s.screens[4].seats = 99)), /screens\[4\]\.seats/);
+  assert.match(bad((s) => (s.screens[6].questions[0].options = ["only one"])), /questions\[0\]\.options/);
+  assert.match(bad((s) => (s.screens[8].ctas[1].url = "javascript:alert(1)")), /ctas\[1\]\.url/);
+  assert.match(bad((s) => (s.screens = Array.from({ length: 15 }, () => s.screens[0]))), /screens/);
   assert.match(bad((s) => (s.id = "../etc")), /id/);
-  assert.match(bad((s) => (s.screens[2].homes = 500)), /screens\[2\]\.homes/);
-  assert.match(bad((s) => (s.screens[2].stages[1].sold = 1.5)), /stages\[1\]\.sold/);
-  assert.match(bad((s) => (s.screens[2].frame = "<script>")), /screens\[2\]\.frame/);
+  assert.match(bad((s) => (s.screens[1].items = [])), /screens\[1\]\.items/);
+  assert.match(bad((s) => (s.screens[3].homes = 500)), /screens\[3\]\.homes/);
+  assert.match(bad((s) => (s.screens[3].stages[1].sold = 1.5)), /stages\[1\]\.sold/);
+  assert.match(bad((s) => (s.screens[3].frame = "<script>")), /screens\[3\]\.frame/);
 });
 
 test("an outro written the old way, with one cta, still passes", () => {
   const s: any = sample();
-  s.screens[7] = { kind: "outro", title: "Next", cta: { label: "Email", url: "mailto:a@example.com" } };
+  s.screens[8] = { kind: "outro", title: "Next", cta: { label: "Email", url: "mailto:a@example.com" } };
   const r = checkShowcase(s) as any;
-  assert.deepEqual(r.showcase.screens[7].ctas, [{ label: "Email", url: "mailto:a@example.com" }]);
+  assert.deepEqual(r.showcase.screens[8].ctas, [{ label: "Email", url: "mailto:a@example.com" }]);
 });
 
 test("save then load gives the same showcase; a missing or bad id gives nothing", async () => {
@@ -51,7 +52,7 @@ test("save then load gives the same showcase; a missing or bad id gives nothing"
   await save(r.showcase);
   const back = await load("brightwater-k7pm2xqa");
   assert.equal(back?.title, "For Maya");
-  assert.equal(back?.screens.length, 8);
+  assert.equal(back?.screens.length, 9);
   assert.equal(await load("no-such-showcase"), null);
   assert.equal(await load("../../etc/passwd"), null);
 });
@@ -62,7 +63,7 @@ test("the page is private, has one section per screen and escapes the client's t
   assert.equal(res.headers.get("x-robots-tag"), "noindex, nofollow");
   assert.equal(res.headers.get("cache-control"), "no-store");
   const html = await res.text();
-  assert.equal((html.match(/<section class="screen/g) || []).length, 8);
+  assert.equal((html.match(/<section class="screen/g) || []).length, 9);
   assert.ok(html.includes("&lt;b&gt;Our story&lt;/b&gt;"));
   assert.ok(!html.includes("<b>Our story</b>"));
   // What the AI is told stays on the server.
@@ -79,6 +80,7 @@ test("the page is private, has one section per screen and escapes the client's t
   assert.ok((html.match(/class="bot/g) || []).length >= 2);
   assert.ok(html.includes('data-homes="12"') && html.includes('data-sold="0.5"') && html.includes("/showcase/scheme.js"));
   assert.ok(html.includes('href="https://wa.me/447700900999"'));
+  assert.ok(html.includes('<span class="lab">Automation</span><h2>Rent chasers</h2><p>Drafted each &lt;Monday&gt;.</p>'));
   const none = await showPage(new Request("https://gainwright.ai/show/nope-nope-nope"), ctx("nope-nope-nope"));
   assert.equal(none.status, 404);
 });
