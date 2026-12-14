@@ -5,6 +5,8 @@ import { createHash } from "node:crypto";
 import { promises as fs } from "node:fs";
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
+import { request as httpsRequest } from "node:https";
+import { Readable } from "node:stream";
 import path from "node:path";
 import { SHOWCASE_DIR, type Showcase } from "./store";
 
@@ -43,16 +45,42 @@ export function isPrivateAddress(ip: string): boolean {
 }
 
 /**
- * Fetches a public https address and nothing else: the host must resolve only to public addresses,
- * and a redirect is refused, since it could point somewhere the first check never saw.
+ * Fetches a public https address and nothing else. The host is resolved once; every address it gives
+ * must be public, and the connection is then made to that same checked address, so the name cannot
+ * give a different answer between the check and the connection. A redirect is not followed.
  */
 const publicFetch: Fetcher = async (url, init) => {
-  const { protocol, hostname } = new URL(url);
-  if (protocol !== "https:") throw new AssetError("must be an https address");
-  const host = hostname.replace(/^\[|\]$/g, "");
-  const found = isIP(host) ? [{ address: host }] : await lookup(host, { all: true });
+  const u = new URL(url);
+  if (u.protocol !== "https:") throw new AssetError("must be an https address");
+  const host = u.hostname.replace(/^\[|\]$/g, "");
+  const found = isIP(host) ? [{ address: host, family: isIP(host) }] : await lookup(host, { all: true });
   if (!found.length || found.some((f) => isPrivateAddress(f.address))) throw new AssetError("is not a public address");
-  return fetch(url, { ...init, redirect: "manual" });
+  const pinned = found[0];
+  return new Promise<Response>((resolve, reject) => {
+    const req = httpsRequest(
+      u,
+      {
+        method: "GET",
+        headers: (init?.headers as Record<string, string>) || {},
+        signal: init?.signal || undefined,
+        // Node asks this for the address to connect to: it gets the one that was checked, and no other.
+        lookup: (_name, options, done) => {
+          if (typeof options === "object" && options.all) (done as (e: null, a: { address: string; family: number }[]) => void)(null, [pinned]);
+          else (done as (e: null, a: string, f: number) => void)(null, pinned.address, pinned.family);
+        },
+      },
+      (res) => {
+        if (res.statusCode !== 200) {
+          res.destroy();
+          return resolve(new Response(null, { status: 502 }));
+        }
+        const length = res.headers["content-length"];
+        resolve(new Response(Readable.toWeb(res) as ReadableStream<Uint8Array>, { status: 200, headers: length ? { "content-length": String(length) } : {} }));
+      },
+    );
+    req.on("error", reject);
+    req.end();
+  });
 };
 
 async function bytesOf(src: string, fetcher: Fetcher): Promise<Buffer> {
