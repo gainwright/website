@@ -12,6 +12,7 @@ main.wide{max-width:1680px}
 .col[data-status="Replied"] h2{border-color:#a15c00}
 .col[data-status="Call booked"] h2{border-color:#c2410c}
 .col[data-status="Intro made"] h2{border-color:#6d3fc4}
+.col[data-status="Awaiting payment"] h2{border-color:#0f766e}
 .col[data-status="Client"] h2{border-color:#17663a}
 .col[data-status="No / closed"] h2{border-color:#b3261e}
 .col .none{font-size:13px;color:#5d656b;margin:4px}

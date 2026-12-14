@@ -201,3 +201,10 @@ test("a showcase is saved, listed and read back through the tools, and a bad one
   assert.ok((await run("save_showcase", { id: "../x", showcase: sample() })).isError);
   assert.ok((await run("get_showcase", { id: "no-such-showcase" })).isError);
 });
+
+test("a lead can be moved to Awaiting payment, which sits just before Client", async () => {
+  const { STATUSES } = await import("@/lib/leads/store");
+  assert.equal(STATUSES.indexOf("Awaiting payment"), STATUSES.indexOf("Client") - 1);
+  const made = (await create({ name: "Pay Soon" }))!;
+  assert.equal(leadOf(await run("update_lead", { id: made.id, status: "Awaiting payment" })).status, "Awaiting payment");
+});
