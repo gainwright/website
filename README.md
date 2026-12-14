@@ -48,7 +48,7 @@ Everyone we are talking to, or mean to, as a board with one column per status.
 
 ### Claude connector (MCP)
 
-Claude can read and change the lead board as a custom connector, at `https://admin.gainwright.ai/mcp`. It has four tools: `list_leads`, `get_lead`, `add_lead` and `update_lead`. There is no delete: removing a lead stays on the board.
+Claude can read and change the lead board as a custom connector, at `https://admin.gainwright.ai/mcp`. It has four lead tools (`list_leads`, `get_lead`, `add_lead`, `update_lead`) and four proposal tools (`list_proposals`, `get_proposal`, `create_proposal`, `update_proposal`; see "Proposals" below). There is no delete, and no tool emails anyone: removing a lead stays on the board, and sending a proposal stays in the editor.
 
 - **Same code as the board.** The tools (`lib/mcp/tools.ts`) save through `lib/leads/store.ts`, the same functions and the same queue the board's API uses, so a lead added from Claude is saved exactly as one added on the board. They check every value first (`checkEdits` in the store) and say which field is wrong instead of quietly dropping it. `update_lead`'s `note` adds a dated line to the end of the notes in the same save.
 - **Sign-in.** OAuth 2.1, built to the MCP authorization spec (2025-11-25) and Claude's connector docs: protected-resource and authorization-server metadata under `/.well-known/`, dynamic client registration at `/oauth/register`, PKCE (S256) only, tokens bound to the `/mcp` address. Codes are only ever sent to Claude's callback (`https://claude.ai/api/mcp/auth_callback`; add others with `MCP_REDIRECT_URIS`). The approval page at `/oauth/authorize` asks for the admin key (`PREPITCH_KEY`), with the same limit on wrong tries as the board, or just asks you to Allow if this browser is already signed in to the board. A token only works on `/mcp`; it does not open the board, the editor or anything else.
@@ -100,3 +100,23 @@ trigger a redeploy through a GitHub webhook into Coolify (project "Gainwright",
 app "gainwright-website", Dockerfile build pack, port 3000). DNS and TLS termination are on
 Cloudflare, proxied, with SSL set to Full (strict); the box holds its own
 Let's Encrypt certificates.
+
+## Proposals (one per prospect, after the call)
+
+The page sent after a call, setting down what was agreed on it: what they told us, what we agreed, what it costs, what could come after, and what happens next. It is the same deck as the "Before our call" page, with its own slides, at `gainwright.ai/proposal/<id>`.
+
+How it is used:
+
+1. After the call, Don gives Claude the transcript and asks for a proposal. Claude writes the words from what was said and saves them with the connector's `create_proposal` tool. It uses only what was said or agreed; it never invents a price, a date or a promise.
+2. Don opens the editor link Claude gives back (`admin.gainwright.ai/before/admin?id=<id>`), checks every figure, and uploads a video saying what was agreed in his own words.
+3. Don presses Send. Nothing is ever sent automatically, and no tool can send.
+
+Where things are:
+
+- A proposal is the same record as a "Before our call" page (`lib/prepitch/store.ts`) with `kind: "proposal"` and its words in `proposal`. That is why the video, the editor list and the send all work for it without code of their own. `checkProposal` in the store checks the words whoever sends them (Claude or the editor) and names the field that is wrong.
+- `lib/prepitch/proposal.ts`: the slides and the covering email; change wording here. `page.ts` picks the right slides, address and email for a record.
+- `app/proposal/[id]/`: the page. `/for/<id>` shows it too, which is what the editor's preview uses. The video is at `/for/<id>/video` for both.
+- **The last slide.** They have already said yes on the call, so it does not ask again. With `bookUrl` set (a Calendly link for this piece of work) the main button is "Pick your date"; without it, "Message Don on WhatsApp" and "Email Don".
+- **Ways to take it.** When `ways` holds two or three options (one full day, or two half days), they get a slide of their own after the offer, each with its booking link, and the last slide shows one button per option.
+- **The cover.** Every proposal opens on the shared still `public/before/img/proposal-cover.jpg`, with "Gainwright × <their business>" beside the heading. A proposal can instead have its own cover film (a short silent MP4 with both logos on the drawing), uploaded in the editor under "Cover film". It is kept as sent and looped behind the first slide; its first frame is saved as the poster. `app/api/before/records/[id]/cover/` takes it, `/for/<id>/cover` and `/for/<id>/poster` serve it. The film holds a client's logo, so it lives on the data volume, not here.
+- The words are on the server's data volume with the other pages, never in git: this repository is public.

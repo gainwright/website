@@ -1,5 +1,5 @@
-/* Styles for the "Before our call" page sent to people who have booked a call. Served on its own,
-   outside the site layout; see lib/prepitch/deck.ts. */
+/* Styles for the "Before our call" page sent to people who have booked a call, and for the proposal
+   sent after it. Served on their own, outside the site layout; see lib/prepitch/deck.ts and proposal.ts. */
 @font-face{font-family:"Archivo";font-style:normal;font-weight:100 900;font-display:swap;src:url(/before/fonts/archivo.woff2) format("woff2")}
 @font-face{font-family:"Plex Mono";font-style:normal;font-weight:400;font-display:swap;src:url(/before/fonts/plex-mono-400.woff2) format("woff2")}
 @font-face{font-family:"Plex Mono";font-style:normal;font-weight:500;font-display:swap;src:url(/before/fonts/plex-mono-500.woff2) format("woff2")}
@@ -186,6 +186,53 @@ p.body{font-size:18.5px;line-height:1.48;color:var(--muted)}
 .btn svg{width:18px;height:18px}
 .s-call .small{margin-top:30px;font-size:14px;color:#9fb4e6}
 
+/* proposal: a cover film is scenery, so a click on it still turns the page */
+.s-pcover .bg video{pointer-events:none}
+/* proposal: the cover names the two firms side by side (left off when the film carries both logos) */
+.s-pcover .pair{display:inline-flex;align-items:center;gap:16px;margin-bottom:26px;padding:12px 18px;border:1px solid rgba(255,255,255,.45);background:rgba(11,35,82,.45);backdrop-filter:blur(6px);font-size:19px;letter-spacing:-.01em;color:#fff}
+.s-pcover .pair b{font-weight:600}
+.s-pcover .pair i{font-style:normal;color:var(--bp-accent);font-size:17px}
+.s-pcover .copy .mono{display:block}
+
+/* proposal: five or six rows of what they told us */
+.s-told-slide .told.tight{padding:22px 34px}
+.s-told-slide .told.tight .row{padding:12px 0;font-size:18px}
+
+/* proposal: what we agreed */
+.s-offer .how{margin-top:18px;max-width:1180px;color:var(--muted)}
+.s-offer .steps{margin-top:26px}
+.s-offer .steps.n1{grid-template-columns:1fr}
+.s-offer .steps.n2{grid-template-columns:repeat(2,1fr)}
+.s-offer .st{min-height:400px}
+.s-offer .steps.n1 .st{min-height:0}
+.s-offer .st h3{margin:34px 0 14px}
+
+/* proposal: what it costs */
+.s-ways .st{min-height:0;display:flex;flex-direction:column;padding-bottom:30px}
+.s-ways .st p{font-size:20px;flex:1}
+.s-ways .st .btn{align-self:flex-start;margin-top:30px;background:var(--cobalt);border-color:var(--cobalt);color:#fff}
+.s-ways .st .btn:hover{background:var(--ink);border-color:var(--ink)}
+.s-price .two{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:70px;margin-top:44px;align-items:start}
+.s-price .amt{font-size:190px;font-weight:600;letter-spacing:-.05em;line-height:.9;color:#fff;display:flex;align-items:baseline;gap:28px;flex-wrap:wrap}
+.s-price .amt s{font-size:54px;font-weight:400;letter-spacing:-.03em;color:#9fb4e6;text-decoration-thickness:3px}
+.s-price .unit{margin-top:18px;font-family:var(--mono);font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:#9fb4e6}
+.s-price .note{margin-top:26px;font-size:20px;line-height:1.42;color:var(--bp-text);max-width:640px}
+.s-price .guar{margin-top:30px;max-width:640px;padding:18px 22px;border:1px solid var(--bp-accent);font-size:20px;line-height:1.4;color:#fff}
+.s-price .guar b{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:500;color:var(--bp-accent);margin-bottom:8px}
+.s-price .terms li{list-style:none;display:grid;grid-template-columns:44px 1fr;gap:14px;padding:16px 0;border-top:1px solid var(--bp-line);font-size:20px;line-height:1.38}
+.s-price .terms li i{font-style:normal;font-family:var(--mono);font-size:12px;color:var(--bp-accent);padding-top:6px}
+.s-price .terms .mono{margin-bottom:10px}
+.s-price .terms .when{margin-top:34px}
+.s-price .terms .lead{font-size:22px}
+
+/* proposal: what happens next */
+/* The closing picture sits in the lower half, under the words, so the shade runs top to bottom. */
+.s-next .bg img{opacity:.9}
+.s-next .shade{background:linear-gradient(180deg,rgba(11,35,82,.97) 0%,rgba(11,35,82,.9) 50%,rgba(11,35,82,.35) 78%,rgba(11,35,82,.15) 100%)}
+.s-next .plan.n4{grid-template-columns:repeat(4,minmax(0,300px))}
+.s-next .plan.n1,.s-next .plan.n2{grid-template-columns:repeat(2,minmax(0,420px))}
+.s-next .plan div{font-size:18px}
+
 #nav{position:fixed;right:22px;bottom:18px;display:flex;gap:8px;z-index:20}
 #nav button{width:44px;height:44px;border:1px solid var(--line);background:rgba(255,255,255,.85);color:var(--ink);display:grid;place-items:center;backdrop-filter:blur(6px)}
 #nav svg{width:16px;height:16px}
@@ -261,6 +308,16 @@ p.body{font-size:18.5px;line-height:1.48;color:var(--muted)}
   .s-call .shade{background:linear-gradient(180deg,rgba(11,35,82,.5) 0%,rgba(11,35,82,.97) 60%)}
   .s-call .plan{grid-template-columns:1fr;gap:18px;margin:26px 0 30px}
   .btn{width:100%;justify-content:center;padding:18px}
+
+  .s-pcover .pair{font-size:15px;gap:10px;padding:9px 12px;margin-bottom:16px}
+  .s-offer .how{font-size:17px}
+  .s-offer .steps.n2{grid-template-columns:1fr}
+  .s-price .two{grid-template-columns:1fr;gap:30px;margin-top:24px}
+  .s-price .amt{font-size:92px;gap:16px}
+  .s-price .amt s{font-size:32px}
+  .s-price .note,.s-price .guar,.s-price .terms li{font-size:17px}
+  .s-price .terms .lead{font-size:18px}
+  .s-next .plan.n4,.s-next .plan.n1,.s-next .plan.n2{grid-template-columns:1fr}
 }
 /* No video yet: the cover copy takes the full width. */
 .s-cover.novideo .copy{right:56px}

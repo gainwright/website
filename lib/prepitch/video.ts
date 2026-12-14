@@ -5,6 +5,17 @@ import { promises as fs } from "node:fs";
 import { fileOf, load, save } from "./store";
 
 export const MAX_UPLOAD = 700 * 1024 * 1024;
+/** A cover film is a few seconds, already prepared for the web, and is served as it arrives. */
+export const MAX_COVER = 60 * 1024 * 1024;
+
+/** Saves the first frame of a cover film beside it. If that cannot be done the page falls back to the shared picture. */
+export function poster(id: string): Promise<void> {
+  return new Promise((resolve) => {
+    const child = spawn("ffmpeg", ["-y", "-i", fileOf(id, "cover.mp4"), "-frames:v", "1", "-q:v", "3", fileOf(id, "cover.jpg")], { stdio: "ignore" });
+    child.on("error", () => resolve());
+    child.on("close", () => resolve());
+  });
+}
 
 async function finish(id: string, state: "ready" | "failed") {
   const rec = await load(id);

@@ -1,4 +1,4 @@
-// The editor for "Before our call" pages. Every request needs the sign-in cookie; without it the
+// The editor for "Before our call" pages and proposals. Every request needs the sign-in cookie; without it the
 // server answers 401 and this shows the sign-in box.
 (function(){
   var app=document.getElementById("app");
@@ -46,11 +46,11 @@
       var rows=j.records.map(function(r){
         return h("a",{class:"item", href:"/before/admin?id="+r.id},[
           h("span",{},[h("b",{text:r.name||"No name"}), h("i",{text:r.company||""})]),
-          h("span",{class:"muted", text:callText(r.callAt)}),
+          r.kind==="proposal" ? h("span",{class:"tag", text:"Proposal"}) : h("span",{class:"muted", text:callText(r.callAt)}),
           h("span",{class:"tag "+(r.video==="ready"?"good":""), text:r.video==="ready"?"Video in":r.video==="processing"?"Video preparing":r.video==="failed"?"Video failed":"No video"}),
           h("span",{class:"tag "+(r.sentAt?"good":"warn"), text:r.sentAt?"Sent "+dateText(r.sentAt):"Not sent"})]);
       });
-      show([h("h1",{text:"Before our call"}), h("div",{class:"card list"}, rows.length?rows:[h("p",{class:"muted", text:"Nothing yet. A page appears here each time someone answers the seven questions."})]), add]);
+      show([h("h1",{text:"Before our call, and proposals"}), h("div",{class:"card list"}, rows.length?rows:[h("p",{class:"muted", text:"Nothing yet. A page appears here each time someone answers the seven questions, and a proposal each time Claude writes one from a call."})]), add]);
     });
   }
 
@@ -59,13 +59,16 @@
     api("GET","/api/before/records/"+id).then(function(j){
       if(j.status===401) return login();
       if(!j.ok) return show([h("p",{class:"err", text:j.error||"Could not load."}), h("a",{href:"/before/admin", text:"Back to the list"})]);
-      var rec=j.record, url=j.url, msgEdited=false, fields={};
+      var rec=j.record, url=j.url, msgEdited=false, fields={}, isProposal=rec.kind==="proposal" && !!rec.proposal;
+      // A proposal's words are edited as one block. Asking Claude to change them is easier; this is for a quick fix.
+      var words=h("textarea",{rows:"22", spellcheck:"false", class:"code"}); if(isProposal) words.value=JSON.stringify(rec.proposal,null,2);
       function field(key, label, opt){ opt=opt||{};
         var input=h("input",{type:opt.type||"text", value:rec[key]||"", placeholder:opt.placeholder||""}); fields[key]=input;
         input.addEventListener("input", function(){ status.textContent="Not saved yet"; });
         return h("label",{class:"f"},[h("span",{text:label}), input, opt.hint?h("small",{text:opt.hint}):null]);
       }
       var status=h("span",{class:"muted", text:""});
+      words.addEventListener("input", function(){ status.textContent="Not saved yet"; });
       var withLee=h("input",{type:"checkbox"}); withLee.checked=!!rec.withLee; withLee.addEventListener("change", function(){ status.textContent="Not saved yet"; });
       var subject=h("input",{type:"text", value:j.message.subject}), body=h("textarea",{rows:"18"}); body.value=j.message.body;
       [subject, body].forEach(function(el){ el.addEventListener("input", function(){ msgEdited=true; }); });
@@ -76,12 +79,14 @@
       var sendNote=h("p",{class:rec.sentAt?"good":"muted", text:rec.sentAt?"Sent "+dateText(rec.sentAt)+" to "+rec.email+".":"Not sent yet."});
       var videoBox=h("div",{});
 
-      function values(){ var v={withLee:withLee.checked}; Object.keys(fields).forEach(function(k){ v[k]=fields[k].value; }); return v; }
-      function saveAll(){ status.textContent="Saving…";
-        return api("PUT","/api/before/records/"+id, values()).then(function(r){
+      function values(){ var v=isProposal?{}:{withLee:withLee.checked}; Object.keys(fields).forEach(function(k){ v[k]=fields[k].value; }); return v; }
+      function saveAll(){ var v=values();
+        if(isProposal){ try{ v.proposal=JSON.parse(words.value); }catch(e){ status.textContent="Not saved: the words are not valid JSON ("+e.message+")."; return Promise.resolve(false); } }
+        status.textContent="Saving…";
+        return api("PUT","/api/before/records/"+id, v).then(function(r){
           if(r.status===401){ login("Signed out. Sign in and try again."); return false; }
           if(!r.ok){ status.textContent=r.error||"Not saved."; return false; }
-          rec=r.record; status.textContent="Saved";
+          rec=r.record; status.textContent="Saved"; if(isProposal) words.value=JSON.stringify(rec.proposal,null,2);
           if(!msgEdited){ subject.value=r.message.subject; body.value=r.message.body; }
           frame.src="/for/"+id+"?t="+Date.now(); return true; });
       }
@@ -106,12 +111,12 @@
         }
       }
       function refreshMsg(){ if(msgEdited) return; api("GET","/api/before/records/"+id).then(function(r){ if(r.ok && !msgEdited){ subject.value=r.message.subject; body.value=r.message.body; } }); }
-      function upload(f, bar, note){
+      function upload(f, bar, note, what, done){
         var SIZE=4*1024*1024, at=0, fails=0; bar.hidden=false; note.className="muted"; note.textContent="Uploading…";
         function next(){
           var end=Math.min(at+SIZE, f.size), last=end>=f.size;
-          api("POST","/api/before/records/"+id+"/video?offset="+at+(last?"&done=1":""), f.slice(at,end), true).then(function(r){
-            if(r.ok){ fails=0; at=end; bar.value=Math.round(at/f.size*100); if(last){ rec.video="processing"; drawVideo(); } else next(); }
+          api("POST","/api/before/records/"+id+"/"+(what||"video")+"?offset="+at+(last?"&done=1":""), f.slice(at,end), true).then(function(r){
+            if(r.ok){ fails=0; at=end; bar.value=Math.round(at/f.size*100); if(last){ if(done) done(r); else { rec.video="processing"; drawVideo(); } } else next(); }
             else if(r.status===409 && typeof r.have==="number"){ at=r.have; next(); }
             else if((r.status===0 || r.status>=500) && ++fails<5){ note.textContent="Connection dropped, trying again…"; setTimeout(next, 2000); }
             else { note.className="err"; note.textContent=r.error||"The upload failed."; bar.hidden=true; }
@@ -120,6 +125,22 @@
         next();
       }
       drawVideo();
+
+      /* cover film (proposals) */
+      var coverBox=h("div",{});
+      function drawCover(){
+        coverBox.textContent="";
+        var file=h("input",{type:"file", accept:"video/mp4"}), bar=h("progress",{max:"100", value:"0", hidden:true}), note=h("p",{class:"muted"});
+        if(rec.cover==="ready"){ note.textContent="This proposal has its own cover film.";
+          coverBox.appendChild(h("video",{src:"/for/"+id+"/cover?v="+rec.coverV, muted:true, loop:true, autoplay:true, playsinline:true, class:"wide"}));
+          coverBox.appendChild(h("button",{class:"btn ghost", type:"button", text:"Take the film off", onclick:function(){ if(!confirm("Go back to the shared cover picture?")) return; api("DELETE","/api/before/records/"+id+"/cover").then(function(){ rec.cover=""; drawCover(); frame.src="/for/"+id+"?t="+Date.now(); }); }}));
+        } else note.textContent="None. The first slide shows the shared cover picture, with both firms' names beside it.";
+        coverBox.appendChild(note);
+        coverBox.appendChild(h("label",{class:"f"},[h("span",{text:rec.cover==="ready"?"Replace it":"Add a cover film"}), file, h("small",{text:"A short, silent MP4, 16:9, made for this person (Claude can make one with both logos on the drawing). It plays on a loop behind the first slide."})]));
+        coverBox.appendChild(bar);
+        file.addEventListener("change", function(){ var f=file.files[0]; if(!f) return; upload(f, bar, note, "cover", function(r){ rec.cover=r.cover; rec.coverV=r.coverV; drawCover(); frame.src="/for/"+id+"?t="+Date.now(); }); });
+      }
+      if(isProposal) drawCover();
 
       var copyBtn=h("button",{class:"btn ghost", type:"button", text:"Copy the link", onclick:function(){ navigator.clipboard.writeText(url).then(function(){ copyBtn.textContent="Copied"; setTimeout(function(){ copyBtn.textContent="Copy the link"; },1600); }); }});
       var sendBtn=h("button",{class:"btn", type:"button", text:rec.sentAt?"Send again":"Send to "+(rec.first||"them"), onclick:function(){
@@ -136,7 +157,15 @@
         h("p",{},[h("a",{href:"/before/admin", text:"← All pages"})]),
         h("h1",{text:(rec.name||"New page")+(rec.company?", "+rec.company:"")}),
         h("div",{class:"cols"},[
-          h("div",{},[
+          isProposal ? h("div",{},[
+            h("section",{class:"card"},[h("h2",{text:"1. Your video"}), h("p",{class:"muted", text:"Say what you agreed, in your own words. It plays from the first slide."}), videoBox]),
+            h("section",{class:"card"},[h("h2",{text:"2. Who it is for"}),
+              h("div",{class:"row2"},[field("name","Full name"), field("first","First name, as used on the page")]),
+              h("div",{class:"row2"},[field("email","Email"), field("company","Business")])]),
+            h("section",{class:"card"},[h("h2",{text:"Cover film (optional)"}), coverBox]),
+            h("section",{class:"card"},[h("h2",{text:"3. The words"}), h("p",{class:"muted", text:"Written by Claude from the call. To change them, ask Claude (\"update Sam's proposal: …\"), or edit the text between the quotes here. Check every figure and promise against what was said."}), words]),
+            h("div",{class:"bar"},[h("button",{class:"btn", type:"button", text:"Save and refresh the preview", onclick:saveAll}), status])
+          ]) : h("div",{},[
             h("section",{class:"card"},[h("h2",{text:"1. The call"}),
               field("callAt","Day and time of the call",{type:"datetime-local", hint:"From the Calendly booking. Every mention of the day on the page comes from this. Leave it empty and the page ends on a link to pick a time."}),
               h("label",{class:"check"},[withLee, h("span",{text:"Lee is joining the call"})]),
@@ -153,7 +182,7 @@
           ]),
           h("div",{},[
             h("section",{class:"card"},[h("h2",{text:"Preview"}), frameBox, h("p",{},[h("a",{href:"/for/"+id, target:"_blank", rel:"noopener", text:"Open it full size"})])]),
-            h("section",{class:"card"},[h("h2",{text:"5. Send it"}), h("label",{class:"f"},[h("span",{text:"Subject"}), subject]), h("label",{class:"f"},[h("span",{text:"Message"}), body]),
+            h("section",{class:"card"},[h("h2",{text:isProposal?"4. Send it":"5. Send it"}), h("label",{class:"f"},[h("span",{text:"Subject"}), subject]), h("label",{class:"f"},[h("span",{text:"Message"}), body]),
               h("div",{class:"bar"},[sendBtn, copyBtn]), sendNote]),
             rec.answers && rec.answers.length ? h("section",{class:"card"},[h("h2",{text:"Their answers, as sent"}), h("pre",{text:rec.answers.join("\n")})]) : null,
             h("p",{},[h("button",{class:"link danger", type:"button", text:"Delete this page", onclick:function(){ if(!confirm("Delete this page? Its link will stop working.")) return; api("DELETE","/api/before/records/"+id).then(function(){ location.href="/before/admin"; }); }})])

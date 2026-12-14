@@ -10,7 +10,7 @@ export const ADMIN_HOST = bare(process.env.ADMIN_HOST || "admin.gainwright.ai");
 const SECRET = () => process.env.MCP_TOKEN_SECRET || "";
 export const mcpEnabled = () => adminEnabled() && SECRET().length >= 32;
 
-/** The only thing a token lets Claude do: use the four lead tools. */
+/** The only thing a token lets Claude do: use the lead and proposal tools. */
 export const SCOPE = "leads";
 
 export const ACCESS_TTL = 60 * 60; // an hour

@@ -1,7 +1,12 @@
-// The four lead tools Claude can call over MCP. Each goes through lib/leads/store.ts, the same code the
-// board's own API uses, so a lead added or changed here is saved exactly as one from the board would be.
-// There is deliberately no delete: removing a lead stays on the board.
+// The tools Claude can call over MCP: four for the lead board and four for proposals. The lead tools go
+// through lib/leads/store.ts, the same code the board's own API uses, so a lead added or changed here is
+// saved exactly as one from the board would be. The proposal tools save through lib/prepitch/store.ts,
+// as the editor does. There is deliberately no delete, and nothing here emails anyone: removing a lead
+// or a proposal, adding the video and sending are done by Don, on the board and in the editor.
 import { CHANNELS, checkEdits, create, get, LeadError, LIMITS, list, STATUSES, update, validId, type Lead } from "@/lib/leads/store";
+import { applyEdits, blank, checkProposal, list as listPages, load as loadPage, newId, save as savePage, validId as validPageId, type Rec } from "@/lib/prepitch/store";
+import { isProposal, urlFor } from "@/lib/prepitch/page";
+import { ADMIN_HOST } from "./config";
 
 type Args = Record<string, unknown>;
 export type ToolResult = { content: { type: "text"; text: string }[]; structuredContent?: Record<string, unknown>; isError?: boolean };
@@ -24,6 +29,74 @@ const FIELDS = {
 } as const;
 
 const LEAD_OUT = "Each lead has: id, name, company, relationship, status, channel, notes, dateSent, followUp, createdAt, updatedAt.";
+
+const str = (max: number, description: string) => ({ type: "string", maxLength: max, description });
+const PROPOSAL_SCHEMA = {
+  type: "object",
+  description:
+    "The words of the proposal. Plain text only: no markdown, no HTML. Write to the person as \"you\", and for Gainwright as \"we\" (Don is \"Don\"). " +
+    "British English, short plain sentences, no em dashes. Put in only what was actually said or agreed on the call; never invent a price, a date or a promise.",
+  properties: {
+    callOn: str(10, "The day of the call this follows, as YYYY-MM-DD. Empty if unknown."),
+    heard: {
+      type: "array", minItems: 1, maxItems: 6,
+      description: "\"What you told us\": the facts about them and their business that the proposal answers, each a short label and one line in words close to their own.",
+      items: { type: "object", properties: { k: str(24, "Label, two or three words, for example \"The business\" or \"Where the time goes\"."), v: str(170, "One line.") }, required: ["k", "v"], additionalProperties: false },
+    },
+    aims: { type: "array", minItems: 1, maxItems: 3, description: "What the work is for, in their terms: one to three sentences, each an outcome they asked for.", items: str(200, "One sentence.") },
+    offer: {
+      type: "object",
+      description: "What was agreed. The slide's heading reads \"<name>. <line>\".",
+      properties: {
+        name: str(40, "What it is, without a full stop, for example \"One day\" or \"The Gain Audit\"."),
+        line: str(60, "The second half of the heading, with its full stop, for example \"Claude, set up around you.\""),
+        how: str(260, "One or two sentences on how it is delivered."),
+        when: str(80, "When it happens, as agreed, for example \"January 2027. Don sends dates and you pick one.\""),
+        parts: {
+          type: "array", minItems: 1, maxItems: 3, description: "The work in up to three parts, in order.",
+          items: { type: "object", properties: { title: str(40, "Three or four words."), body: str(260, "What happens in this part."), out: str(160, "What they leave it with. Follows the words \"You leave with:\".") }, required: ["title", "body"], additionalProperties: false },
+        },
+      },
+      required: ["name", "parts"], additionalProperties: false,
+    },
+    price: {
+      type: "object",
+      properties: {
+        amount: str(16, "The agreed price as said on the call, for example \"£1,000\"."),
+        was: str(16, "The usual price, if a lower one was agreed. Shown struck through. Empty otherwise."),
+        unit: str(60, "What the price buys, for example \"for the day\"."),
+        inReturn: { type: "array", maxItems: 4, description: "What they agreed to give in return for a reduced price (a testimonial, introductions). Empty if nothing.", items: str(160, "One sentence.") },
+        note: str(240, "Anything else agreed about the price. Do not state VAT or payment terms unless they were agreed."),
+        guarantee: str(200, "The guarantee, if Don offers one, for example \"If you are not satisfied with the day, you get your money back.\" Empty unless Don said to include it."),
+      },
+      required: ["amount"], additionalProperties: false,
+    },
+    later: {
+      type: "array", maxItems: 4,
+      description: "Things discussed that could follow but were not agreed. The slide says plainly that none of it is agreed. Empty to leave the slide out.",
+      items: { type: "object", properties: { title: str(60, "What it is."), body: str(220, "One or two sentences, with a figure only if one was said on the call."), tag: str(50, "A few words on when it applies, for example \"If the contract lands\".") }, required: ["title", "body"], additionalProperties: false },
+    },
+    next: {
+      type: "array", minItems: 1, maxItems: 4, description: "What happens next, in order.",
+      items: { type: "object", properties: { who: str(24, "Who does it: \"Don\", \"You\" or \"Together\"."), text: str(180, "What they do.") }, required: ["who", "text"], additionalProperties: false },
+    },
+    bookUrl: str(300, "The https:// link where they pick their date, usually a Calendly event Don has set up for this work. With it, the last slide's main button is \"Pick your date\". Empty if Don has not given one: never guess a link."),
+    ways: {
+      type: "array", maxItems: 3,
+      description: "Only when they can take the same work in more than one way, at the same price, for example one full day or two half days. Two or three, or leave it out. Each is a card on its own slide.",
+      items: { type: "object", properties: { name: str(40, "The way, for example \"One full day\"."), body: str(260, "What it is like and who it suits, in two or three sentences."), cta: str(30, "The words on its booking button, for example \"Book the full day\"."), bookUrl: str(300, "The https:// booking link for this way, from Don. Empty if there is none.") }, required: ["name", "body"], additionalProperties: false },
+    },
+  },
+  required: ["heard", "aims", "offer", "price", "next"],
+  additionalProperties: false,
+} as const;
+const WHO = {
+  name: str(120, "Their full name."),
+  first: str(60, "Their first name, as used on the page. Taken from name if left out."),
+  email: str(254, "Their email address. Don's Send button emails the proposal here. Empty if not known."),
+  company: str(120, "Their business, as they call it now."),
+} as const;
+const PROPOSAL_OUT = "Returns the proposal's id, the address to send (url), and the editor address where Don checks it, adds his video and presses Send.";
 
 export const TOOLS = [
   {
@@ -92,6 +165,39 @@ export const TOOLS = [
       additionalProperties: false,
     },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+  },
+  {
+    name: "list_proposals",
+    title: "List proposals",
+    description: "List the proposals written for prospects, newest first: who each is for, whether Don's video is on it and whether it has been sent. Use it to find a proposal's id, and before create_proposal to check one does not already exist for that person.",
+    inputSchema: { type: "object", properties: { search: { type: "string", maxLength: 120, description: "Text to look for in the name or business, ignoring case." } }, additionalProperties: false },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  {
+    name: "get_proposal",
+    title: "Get a proposal",
+    description: `Get one proposal by its id, with all its words. Find the id with list_proposals. ${PROPOSAL_OUT}`,
+    inputSchema: { type: "object", properties: { id: { type: "string", description: "The proposal's id, from list_proposals." } }, required: ["id"], additionalProperties: false },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  {
+    name: "create_proposal",
+    title: "Create a proposal",
+    description:
+      "Create the proposal page for someone Don has had a call with: a short deck at gainwright.ai/proposal/<id> that plays back what they said, what was agreed, the price and what happens next. " +
+      "Use it when Don gives a call transcript or notes and asks for a proposal. It only saves the page: nothing is emailed. Don then opens the editor, adds his video and sends it himself. " +
+      `Check with list_proposals first so the same person does not get two. ${PROPOSAL_OUT}`,
+    inputSchema: { type: "object", properties: { ...WHO, proposal: PROPOSAL_SCHEMA }, required: ["name", "proposal"], additionalProperties: false },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+  },
+  {
+    name: "update_proposal",
+    title: "Update a proposal",
+    description:
+      "Change a proposal that already exists: who it is for, or its words. Send only what changes. `proposal` replaces all the words at once, so get_proposal first, change what Don asked for and send the whole thing back. " +
+      `If it has already been sent, the person sees the change the next time they open their link; say so to Don. ${PROPOSAL_OUT}`,
+    inputSchema: { type: "object", properties: { id: { type: "string", description: "The proposal's id, from list_proposals." }, ...WHO, proposal: PROPOSAL_SCHEMA }, required: ["id"], additionalProperties: false },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },
 ];
 
@@ -170,7 +276,83 @@ async function updateLead(args: Args): Promise<ToolResult> {
   return ok(`Updated ${lead.name}: ${changed}.`, { lead });
 }
 
+const WHO_KEYS = Object.keys(WHO);
+const editorUrl = (id: string) => `https://${ADMIN_HOST}/before/admin?id=${id}`;
+const proposalOut = (rec: Rec) => ({
+  id: rec.id, url: urlFor(rec), editor: editorUrl(rec.id), name: rec.name, first: rec.first, email: rec.email, company: rec.company,
+  video: rec.video === "ready", sentAt: rec.sentAt, createdAt: rec.createdAt, updatedAt: rec.updatedAt,
+});
+const STEPS = "Next, Don opens the editor address, checks the words, adds his video and presses Send. Nothing has been emailed.";
+
+/** The who-it-is-for arguments, checked: all text, none too long. */
+function who(args: Args): Args {
+  const body: Args = {};
+  for (const k of WHO_KEYS) {
+    if (args[k] === undefined) continue;
+    const max = WHO[k as keyof typeof WHO].maxLength;
+    if (typeof args[k] !== "string") throw new ToolInputError(`${k}: must be text.`);
+    if ((args[k] as string).trim().length > max) throw new ToolInputError(`${k}: at most ${max} characters.`);
+    body[k] = args[k];
+  }
+  if (typeof body.email === "string" && body.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email.trim())) throw new ToolInputError("email: not an email address. Leave it out if it is not known.");
+  return body;
+}
+function words(args: Args) {
+  const checked = checkProposal(args.proposal);
+  if ("problems" in checked) throw new ToolInputError(checked.problems.join(" "));
+  return checked.proposal;
+}
+async function proposalById(args: Args): Promise<Rec> {
+  if (typeof args.id !== "string" || !args.id.trim()) throw new ToolInputError("id: required. Find it with list_proposals.");
+  const id = args.id.trim();
+  const rec = validPageId(id) ? await loadPage(id) : null;
+  if (!rec || !isProposal(rec)) throw new ToolInputError(`id: no proposal has the id "${id.slice(0, 80)}". Find it with list_proposals.`);
+  return rec;
+}
+
+async function listProposals(args: Args): Promise<ToolResult> {
+  only(args, ["search"]);
+  if (args.search !== undefined && typeof args.search !== "string") throw new ToolInputError("search: must be text.");
+  const needle = typeof args.search === "string" ? args.search.trim().toLowerCase() : "";
+  const found = (await listPages()).filter(isProposal).filter((r) => !needle || r.name.toLowerCase().includes(needle) || r.company.toLowerCase().includes(needle));
+  return ok(found.length ? `${found.length} proposal${found.length === 1 ? "" : "s"}.` : "No proposals.", { total: found.length, proposals: found.map(proposalOut) });
+}
+
+async function getProposal(args: Args): Promise<ToolResult> {
+  only(args, ["id"]);
+  const rec = await proposalById(args);
+  return ok(`The proposal for ${rec.name}${rec.sentAt ? ", sent" : ", not sent yet"}.`, { ...proposalOut(rec), proposal: rec.proposal });
+}
+
+async function createProposal(args: Args): Promise<ToolResult> {
+  only(args, [...WHO_KEYS, "proposal"]);
+  if (typeof args.name !== "string" || !args.name.trim()) throw new ToolInputError("name: required. Give the person's full name.");
+  const body = who(args);
+  const proposal = words(args);
+  const rec = applyEdits(blank(newId(typeof body.company === "string" ? body.company : "")), body);
+  if (!rec.first) rec.first = rec.name.split(" ")[0];
+  rec.kind = "proposal";
+  rec.proposal = proposal;
+  await savePage(rec);
+  return ok(`Saved the proposal for ${rec.name}. ${STEPS}`, { ...proposalOut(rec), proposal: rec.proposal });
+}
+
+async function updateProposal(args: Args): Promise<ToolResult> {
+  only(args, ["id", ...WHO_KEYS, "proposal"]);
+  const rec = await proposalById(args);
+  const body = who(args);
+  if (body.name !== undefined && !(body.name as string).trim()) throw new ToolInputError("name: cannot be empty.");
+  if (!Object.keys(body).length && args.proposal === undefined) throw new ToolInputError("Nothing to change: send at least one field, or proposal.");
+  if (args.proposal !== undefined) rec.proposal = words(args);
+  await savePage(applyEdits(rec, body));
+  return ok(`Updated the proposal for ${rec.name}.${rec.sentAt ? " It has already been sent, so they see the change the next time they open their link." : ` ${STEPS}`}`, { ...proposalOut(rec), proposal: rec.proposal });
+}
+
 const HANDLERS: Record<string, (args: Args) => Promise<ToolResult>> = {
+  list_proposals: listProposals,
+  get_proposal: getProposal,
+  create_proposal: createProposal,
+  update_proposal: updateProposal,
   list_leads: listLeads,
   get_lead: getLead,
   add_lead: addLead,
@@ -181,7 +363,7 @@ export const hasTool = (name: unknown): name is string => typeof name === "strin
 
 /**
  * Runs a tool. A mistake in the arguments comes back as a tool error the model can read and correct;
- * a failure on our side (the lead file cannot be read or saved) comes back as a plain tool error too,
+ * a failure on our side (a file cannot be read or saved) comes back as a plain tool error too,
  * without detail, and is logged.
  */
 export async function callTool(name: string, args: unknown): Promise<ToolResult> {
@@ -192,6 +374,6 @@ export async function callTool(name: string, args: unknown): Promise<ToolResult>
   } catch (e) {
     if (e instanceof ToolInputError) return fail(e.message);
     console.error(`MCP tool ${name} failed`, e);
-    return fail("The lead file could not be read or saved. Try again in a moment; if it keeps failing, tell Don.");
+    return fail("That could not be read or saved. Try again in a moment; if it keeps failing, tell Don.");
   }
 }
