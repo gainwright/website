@@ -1,6 +1,25 @@
 // The HTML for one showcase. One <section> per screen; public/showcase/show.js shows them one at a
 // time and runs the demos. What the AI is told (`material`, `fallback`) is never put on the page.
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import type { Boardroom, Cards, Chat, Findings, HealthCheck, Outro, Scheme3d, Screen, Showcase, Table3d, Theme } from "./store";
+
+// Browsers may keep the page's stylesheet and scripts for hours. Their addresses carry a version made
+// from their contents, so a new deploy is seen at once. If the files cannot be read, the time the
+// server started is used, which still changes with every deploy.
+const FILES = ["show.css", "show.js", "table.js", "scheme.js"];
+let version = "";
+function assetVersion(): string {
+  if (version) return version;
+  const hash = createHash("sha256");
+  try {
+    for (const f of FILES) hash.update(readFileSync(path.join(process.cwd(), "public", "showcase", f)));
+  } catch {
+    hash.update(String(Date.now()));
+  }
+  return (version = hash.digest("hex").slice(0, 10));
+}
 
 const esc = (v: unknown) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 // Colours are checked as hex when a content file is saved, so they are safe inside a style attribute.
@@ -85,6 +104,7 @@ function inner(s: Screen): string {
 
 export function renderShowcase(sc: Showcase): string {
   const screens = sc.screens.map((s, i) => `<section class="screen k-${s.kind}${i === 0 ? " on" : ""}" data-kind="${s.kind}" style="${vars(s.theme || sc.brand)}" aria-label="${esc(s.title)}"><div class="inner">${s.eyebrow ? `<div class="eyebrow">${esc(s.eyebrow)}</div>` : ""}<h1>${esc(s.title)}</h1><div class="lede">${paras(s.body)}</div>${framed(s)}</div></section>`).join("");
+  const v = assetVersion();
   const has = (kind: Screen["kind"]) => sc.screens.some((s) => s.kind === kind);
   return `<!doctype html>
 <html lang="en-GB">
@@ -97,14 +117,14 @@ export function renderShowcase(sc: Showcase): string {
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="/showcase/show.css">
+<link rel="stylesheet" href="/showcase/show.css?v=${v}">
 </head>
 <body data-id="${esc(sc.id)}" style="${vars(sc.screens[0]?.theme || sc.brand)}">
 <header class="bar"><span class="who">${esc(sc.title)}</span><span class="count" aria-live="polite"></span><span class="from">${esc(sc.from)}</span></header>
 <main>${screens}</main>
 <footer class="nav"><button type="button" class="btn ghost" id="back">Back</button><div class="dots" aria-hidden="true">${sc.screens.map(() => "<i></i>").join("")}</div><button type="button" class="btn" id="next">Next</button></footer>
-${has("table3d") || has("scheme3d") ? `<script src="/showcase/vendor/three.min.js" defer></script>` : ""}${has("table3d") ? `<script src="/showcase/table.js" defer></script>` : ""}${has("scheme3d") ? `<script src="/showcase/scheme.js" defer></script>` : ""}
-<script src="/showcase/show.js" defer></script>
+${has("table3d") || has("scheme3d") ? `<script src="/showcase/vendor/three.min.js" defer></script>` : ""}${has("table3d") ? `<script src="/showcase/table.js?v=${v}" defer></script>` : ""}${has("scheme3d") ? `<script src="/showcase/scheme.js?v=${v}" defer></script>` : ""}
+<script src="/showcase/show.js?v=${v}" defer></script>
 </body>
 </html>`;
 }

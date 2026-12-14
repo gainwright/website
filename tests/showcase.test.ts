@@ -81,6 +81,11 @@ test("the page is private, has one section per screen and escapes the client's t
   assert.ok(html.includes('data-homes="12"') && html.includes('data-sold="0.5"') && html.includes("/showcase/scheme.js"));
   assert.ok(html.includes('href="https://wa.me/447700900999"'));
   assert.ok(html.includes('<span class="lab">Automation</span><h2>Rent chasers</h2><p>Drafted each &lt;Monday&gt;.</p>'));
+  // The page's own files carry a version, so a change to one is picked up at once and not after the
+  // four hours a browser may keep the old copy.
+  const versions = [...html.matchAll(/\/showcase\/(?:show\.css|show\.js|table\.js|scheme\.js)\?v=([a-f0-9]{10})"/g)].map((m) => m[1]);
+  assert.equal(versions.length, 4);
+  assert.equal(new Set(versions).size, 1);
   const none = await showPage(new Request("https://gainwright.ai/show/nope-nope-nope"), ctx("nope-nope-nope"));
   assert.equal(none.status, 404);
 });
