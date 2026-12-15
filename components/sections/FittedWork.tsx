@@ -27,22 +27,17 @@ const SCREENS = [
 
 function Included({ items, more }: { items: string[]; more?: React.ReactNode }) {
   return (
-    <details className="fold">
-      <summary>
-        <span className="k">What is included</span>
-        <span className="hint" />
-      </summary>
-      <div className="inner">
-        <div className="incl">
-          <ul>
-            {items.map((i) => (
-              <li key={i}>{i}</li>
-            ))}
-          </ul>
-        </div>
-        {more}
+    <>
+      <div className="incl">
+        <div className="mono">What is included</div>
+        <ul>
+          {items.map((i) => (
+            <li key={i}>{i}</li>
+          ))}
+        </ul>
       </div>
-    </details>
+      {more}
+    </>
   );
 }
 
@@ -58,6 +53,10 @@ export default function FittedWork() {
             <h2 className="display">
               Built to order. Fitted to what you <span className="ac">already run</span>.
             </h2>
+            <p className="lede" style={{ marginTop: "24px" }}>
+              Three things follow a Gain Audit: a custom CRM or piece of software, Claude set up properly, and a team that can run both. The
+              first two are fitted into your accounts, the inbox and the sheets the business already lives in.
+            </p>
             <div className="offers">
               <article className="offer split">
                 <div className="split-copy">
@@ -65,7 +64,14 @@ export default function FittedWork() {
                     <b>01</b>Build
                   </div>
                   <h3 className="display">Custom CRMs and software</h3>
-                  <p>Built around how your business actually runs: your jobs, your quotes, your stages, your reports.</p>
+                  <p>
+                    A lot of the time it starts with the CRM. The one you bought was made for everyone, so the real work ends up in
+                    spreadsheets and someone&apos;s inbox. We build one around how your business actually runs: your jobs, your quotes, your
+                    stages, your reports. Or it is one job that costs you real money, built for your business alone. It reads what it needs
+                    to read, writes where it needs to write, and asks a person when it is not sure. Anyone can put a tool together in an
+                    afternoon now. Keeping it secure, keeping it running and getting a whole team to rely on it is the engineering, and that
+                    is the part we do.
+                  </p>
                   <Included
                     items={[
                       "A CRM built around how you work",
@@ -80,15 +86,17 @@ export default function FittedWork() {
                     ]}
                     more={
                       <p>
-                        Anyone can put a tool together in an afternoon now. Keeping it secure, keeping it running and getting a whole team
-                        to rely on it is the engineering, and that is the part we do. Started building your own CRM already? Good, you are
-                        ahead. We will take it from there and get it secure, sorted for GDPR and ready for the whole team to use.
+                        Started building your own CRM already? Good, you are ahead. We will take it from there and get it secure, sorted for
+                        GDPR and ready for the whole team to use.
                       </p>
                     }
                   />
                 </div>
                 <a className="split-viz" href={FIELDHOUSE} target="_blank" rel="noopener" aria-label="Open the Fieldhouse demo">
-                  <Shot src="/images/screens/fieldhouse-today.jpg" alt={SCREENS[0].alt} address="demo.gainwright.ai/fieldhouse" />
+                  <div className="shot-stack">
+                    <Shot src="/images/screens/fieldhouse-today.jpg" alt={SCREENS[0].alt} address="demo.gainwright.ai/fieldhouse" />
+                    <Shot src="/images/screens/fieldhouse-finance.jpg" alt={SCREENS[2].alt} address="demo.gainwright.ai/fieldhouse/finance" />
+                  </div>
                 </a>
               </article>
               <article className="offer split">
@@ -98,7 +106,10 @@ export default function FittedWork() {
                   </div>
                   <h3 className="display">Claude, set up properly</h3>
                   <p>
-                    Set up once for everyone. It knows your business, connects to your systems, and gives the whole team the same skills.
+                    Most firms that have Claude have every person using it their own way, and nothing one person works out reaches the rest.
+                    Set up properly, it knows your business, connects to your email, files and CRM, and gives the whole team the same
+                    skills. We set it up once for everyone, without company or customer data going where it should not. Company accounts in
+                    place of personal ones, access set by role, your written way of working loaded in, and clear rules on what goes in.
                   </p>
                   <Included
                     items={[
@@ -123,7 +134,11 @@ export default function FittedWork() {
                     <b>03</b>Hand over
                   </div>
                   <h3 className="display">Your team, trained</h3>
-                  <p>Group sessions on the theory, then days in person on your team&apos;s own work, until they run it without us.</p>
+                  <p>
+                    Whatever we fit, we train the people who will use it. It starts with a few group seminars on the theory: what AI is, how
+                    tokens and context work, and what it can and cannot be trusted with. Then we spend days in person with your team, on
+                    their own work, until they run it without us.
+                  </p>
                   <Included
                     items={[
                       "Group seminars on the theory",
@@ -183,10 +198,14 @@ export default function FittedWork() {
                 <Shot src="/images/screens/fieldhouse-schedule.jpg" alt={SCREENS[1].alt} address="demo.gainwright.ai/fieldhouse" />
                 <div className="try-copy">
                   <div className="mono">
-                    <b>Office system</b>Fieldhouse
+                    <b>Try it</b>Fieldhouse · a live demo
                   </div>
-                  <h4>Run a kitchen-fitting firm for a day.</h4>
-                  <p>Inboxes, jobs, vans and money in one place. Your own copy, cleared after 12 hours.</p>
+                  <h4>Play with one we built.</h4>
+                  <p>
+                    Fieldhouse is the office system of a made-up kitchen-fitting firm: the inboxes, the jobs, the schedule, the vans on a
+                    map and the money, all in one place. Click anything, change anything. You get a copy of your own, so nobody else sees
+                    what you do, and it clears itself after 12 hours.
+                  </p>
                   <span className="btn">
                     Open Fieldhouse <span className="arr">→</span>
                   </span>
@@ -202,10 +221,14 @@ export default function FittedWork() {
                 />
                 <div className="try-copy">
                   <div className="mono">
-                    <b>CRM</b>Leads board
+                    <b>Try it</b>Leads board · a live demo
                   </div>
                   <h4>Watch a CRM fill itself in.</h4>
-                  <p>Sales call notes land and the board moves on its own. It runs in your browser.</p>
+                  <p>
+                    The lead board of a made-up fit-out firm. Every time a sales call ends, the meeting notes land and the board moves on
+                    its own: new leads, stages, values and next steps. Drag the cards about and add your own. It runs in your browser, so
+                    nobody else sees it.
+                  </p>
                   <span className="btn">
                     Open the leads board <span className="arr">→</span>
                   </span>

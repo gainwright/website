@@ -1,4 +1,3 @@
-import Icon from "@/components/visual/Icon";
 import HoursReport from "@/components/visual/HoursReport";
 
 export default function Audit() {
@@ -15,10 +14,23 @@ export default function Audit() {
             </h2>
             <div className="lw">
               <div className="lw-copy">
-                <p className="lede">
-                  <b>We don't guess at the gain. We measure it.</b> Three to five days inside the business, then a written report with a
-                  fixed price.
-                </p>
+                <div style={{ display: "grid", gap: "18px" }}>
+                  <p className="lede">
+                    <b>We don't guess at the gain. We measure it.</b>
+                  </p>
+                  <p className="lede">
+                    The Gain Audit is where we find out how the work really gets done. We sit with each team, watch the jobs that eat the
+                    week, and measure them. You get a written report that says where the hours go, what each job costs you, and what we
+                    would build to take it away.
+                  </p>
+                  <p className="lede">
+                    It counts both sides of the gain: the hours your people get back, and the money the business can make with them.
+                  </p>
+                  <p className="lede">
+                    The report is yours whatever you decide. Ask us to build it and part of the Gain Audit fee comes off the price. Or take
+                    the report and do it yourselves.
+                  </p>
+                </div>
                 <div className="audit-viz">
                   <figure className="audit-photo">
                     <img
@@ -31,41 +43,35 @@ export default function Audit() {
                   </figure>
                   <HoursReport />
                 </div>
-                <ol className="isteps three">
-                  <li className="istep">
-                    <div className="istep-ic">
-                      <Icon name="site" size={30} />
-                    </div>
-                    <h3>On site</h3>
-                    <p>We watch each team do the work</p>
-                  </li>
-                  <li className="istep">
-                    <div className="istep-ic">
-                      <Icon name="test" size={30} />
-                    </div>
-                    <h3>Between visits</h3>
-                    <p>We test the ideas on your systems</p>
-                  </li>
-                  <li className="istep">
-                    <div className="istep-ic">
-                      <Icon name="report" size={30} />
-                    </div>
-                    <h3>The report</h3>
-                    <p>Every job, in payback order, priced</p>
-                  </li>
-                </ol>
+                <div className="spec">
+                  <div className="row">
+                    <div className="mono">On site</div>
+                    <p>
+                      A day or more with each team that matters: finance, operations, sales, whoever carries the admin. We watch the work
+                      being done instead of asking how it is meant to be done.
+                    </p>
+                  </div>
+                  <div className="row">
+                    <div className="mono">Between visits</div>
+                    <p>
+                      The fee covers more than the days you see us. We go through your systems and the tools you already pay for, work out
+                      what can be done with each, and test the ideas before they reach the report.
+                    </p>
+                  </div>
+                  <div className="row">
+                    <div className="mono">The report</div>
+                    <p>
+                      Every job we would change, in payback order, with the hours and the cost in your own numbers. For each one: what we
+                      would build, how long it takes, and a fixed price.
+                    </p>
+                  </div>
+                </div>
                 <details className="fold" style={{ marginTop: "0" }}>
                   <summary>
                     <span className="k">Everything the Gain Audit covers</span>
                     <span className="hint" />
                   </summary>
                   <div className="inner">
-                    <p className="lede">
-                      The Gain Audit is where we find out how the work really gets done. We sit with each team, watch the jobs that eat the
-                      week, and measure them. It counts both sides of the gain: the hours your people get back, and the money the business
-                      can make with them. The report is yours whatever you decide. Ask us to build it and part of the Gain Audit fee comes
-                      off the price. Or take the report and do it yourselves.
-                    </p>
                     <ul className="does">
                       <li>
                         <div className="mono">01</div>
@@ -120,19 +126,22 @@ export default function Audit() {
                 <div className="spec">
                   <div className="row">
                     <div className="mono">Size</div>
-                    <p>Three to five days, scoped on the 20 minute call.</p>
+                    <p>
+                      Three to five days in the business, depending on how many teams there are to cover. We scope it with you on the 20
+                      minute call.
+                    </p>
                   </div>
                   <div className="row">
                     <div className="mono">Price</div>
-                    <p>One fixed fee, sent within 48 hours of the call.</p>
+                    <p>One fixed fee, sent to you within 48 hours of the call and agreed before anything starts.</p>
                   </div>
                   <div className="row">
                     <div className="mono">Credited</div>
-                    <p>Part of it comes off the build.</p>
+                    <p>Part of the fee comes off the build if you ask us to do the work.</p>
                   </div>
                   <div className="row">
                     <div className="mono">Yours</div>
-                    <p>The report is yours to keep, with us or without us.</p>
+                    <p>The report is yours to keep and to act on, with us or without us.</p>
                   </div>
                 </div>
                 <div className="ctas">
@@ -140,6 +149,9 @@ export default function Audit() {
                     Book your 20 minute call
                   </a>
                 </div>
+                <p className="fine">
+                  Every Gain Audit starts with a free 20 minute call. That is where we agree which teams to cover and which size fits.
+                </p>
               </aside>
             </div>
           </div>

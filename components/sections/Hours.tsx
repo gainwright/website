@@ -10,6 +10,10 @@ export default function Hours() {
             <h2 className="display">
               Two and a half months a year, back on the work that <span className="ac">pays</span>.
             </h2>
+            <p className="lede" style={{ marginTop: "24px" }}>
+              UK owners spend about eleven hours a week on admin and finance. Fitted agents take the routine part. The people who did it get
+              their week back for customers, and the numbers arrive before anyone asks.
+            </p>
             <div className="tiles">
               <div className="tile">
                 <div className="num ac">
@@ -20,7 +24,7 @@ export default function Hours() {
                     <i key={i} className={i < 2 ? "on" : i === 2 ? "half" : ""} />
                   ))}
                 </div>
-                <p>of every working year on admin and finance, per person.</p>
+                <p>of every working year goes on admin and finance, per person doing it. Eleven hours a week over 48 weeks.</p>
                 <p className="mono src2">Amex SME Barometer, 1,000 UK owners, July 2026</p>
               </div>
               <div className="tile">
@@ -35,7 +39,10 @@ export default function Hours() {
                     <span>On-costs</span>
                   </i>
                 </div>
-                <p>the full cost of one in-house bookkeeper.</p>
+                <p>
+                  is the full cost of an in-house bookkeeper: £24k to £35k salary plus 20 to 30% on-costs. When the admin adds up to a whole
+                  role, that is what it costs every year.
+                </p>
                 <p className="mono src2">Xero UK hiring guide · National Careers Service</p>
               </div>
               <div className="tile">
@@ -50,7 +57,10 @@ export default function Hours() {
                     </svg>
                   ))}
                 </div>
-                <p>say their own capacity is the biggest barrier to growth.</p>
+                <p>
+                  say their own lack of capacity is the biggest barrier to growth. More than half say paperwork gets in the way of running
+                  the business.
+                </p>
                 <p className="mono src2">Amex SME Barometer, July 2026 (36% and 54%)</p>
               </div>
             </div>
@@ -106,7 +116,11 @@ export default function Hours() {
                     £26,400
                   </b>
                 </div>
-                <p className="note">Half is an assumption, not a promise. The 20 minute call puts a figure on it in your own numbers.</p>
+                <p className="note">
+                  Half is an assumption, not a promise. It counts only the hours. It does not count month end arriving a week earlier,
+                  invoices chased on time, or what a person does with the weeks they get back. The 20 minute call puts a rough figure on it
+                  in your own numbers, and the Gain Audit measures it properly.
+                </p>
                 <a className="btn" href="/book" style={{ justifyContent: "center" }}>
                   Book your 20 minute call <span className="arr">→</span>
                 </a>
