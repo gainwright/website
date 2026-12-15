@@ -19,12 +19,25 @@ export default function Hours() {
                 <div className="num ac">
                   2½<small>months a year</small>
                 </div>
+                <div className="viz-months" aria-hidden="true">
+                  {Array.from({ length: 12 }, (_, i) => (
+                    <i key={i} className={i < 2 ? "on" : i === 2 ? "half" : ""} />
+                  ))}
+                </div>
                 <p>of every working year goes on admin and finance, per person doing it. Eleven hours a week over 48 weeks.</p>
                 <p className="mono src2">Amex SME Barometer, 1,000 UK owners, July 2026</p>
               </div>
               <div className="tile">
                 <div className="num">
                   £29k<small>to £45k a year</small>
+                </div>
+                <div className="viz-split" aria-hidden="true">
+                  <i style={{ width: "77%" }}>
+                    <span>Salary</span>
+                  </i>
+                  <i style={{ width: "23%" }}>
+                    <span>On-costs</span>
+                  </i>
                 </div>
                 <p>
                   is the full cost of an in-house bookkeeper: £24k to £35k salary plus 20 to 30% on-costs. When the admin adds up to a whole
@@ -35,6 +48,14 @@ export default function Hours() {
               <div className="tile">
                 <div className="num">
                   1 in 3<small>owners</small>
+                </div>
+                <div className="viz-people" aria-hidden="true">
+                  {[0, 1, 2].map((i) => (
+                    <svg key={i} viewBox="0 0 20 26" className={i === 0 ? "on" : ""}>
+                      <circle cx="10" cy="6" r="5" />
+                      <path d="M1 26v-5a9 9 0 0 1 18 0v5z" />
+                    </svg>
+                  ))}
                 </div>
                 <p>
                   say their own lack of capacity is the biggest barrier to growth. More than half say paperwork gets in the way of running
@@ -97,8 +118,8 @@ export default function Hours() {
                 </div>
                 <p className="note">
                   Half is an assumption, not a promise. It counts only the hours. It does not count month end arriving a week earlier,
-                  invoices chased on time, or what a person does with the weeks they get back. The 20 minute call puts a rough figure on
-                  it in your own numbers, and the Gain Audit measures it properly.
+                  invoices chased on time, or what a person does with the weeks they get back. The 20 minute call puts a rough figure on it
+                  in your own numbers, and the Gain Audit measures it properly.
                 </p>
                 <a className="btn" href="/book" style={{ justifyContent: "center" }}>
                   Book your 20 minute call <span className="arr">→</span>
@@ -152,9 +173,9 @@ export default function Hours() {
                   Sources: American Express SME Business Barometer with Small Business Saturday UK, 1,000 UK business owners, July 2026 (11
                   hours a week on admin and finance; 54% say paperwork gets in the way; 36% cite their own capacity as the biggest barrier
                   to growth). Xero UK, "Hiring a bookkeeper" guide (freelance £20 to £50 an hour; in-house £24,000 to £35,000 citing the
-                  National Careers Service, plus 20 to 30% on-costs; outsourced £120 to £700+ a month). British Chambers of Commerce with Atos, 668 UK businesses, Jan to Feb 2026 (54% using
-                  AI). Enterprise Nation with Strand Partners, 1,320 UK SMEs, May 2026 (6% embedded). The value of an hour is your own
-                  figure.
+                  National Careers Service, plus 20 to 30% on-costs; outsourced £120 to £700+ a month). British Chambers of Commerce with
+                  Atos, 668 UK businesses, Jan to Feb 2026 (54% using AI). Enterprise Nation with Strand Partners, 1,320 UK SMEs, May 2026
+                  (6% embedded). The value of an hour is your own figure.
                 </p>
               </div>
             </details>

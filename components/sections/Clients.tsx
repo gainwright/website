@@ -12,6 +12,10 @@ export default function Clients() {
             </h2>
             <div className="voices">
               <figure className="voice">
+                <div className="vstat">
+                  <span className="vnum">80 hrs</span>
+                  <span className="mono">a week back, once complete</span>
+                </div>
                 <blockquote>
                   <p>
                     I run an installation business and we have to run lean, so we need things automated. We were spending hours and hours
@@ -19,9 +23,9 @@ export default function Clients() {
                   </p>
                   <p>
                     Since working with Don and Gainwright, everything has been optimised. The scheduling tool feeds the billing, which gives
-                    us all the outputs we need and systemises everything really nicely. I've been able to put someone with little planning or
-                    IT experience into a role I would otherwise pay £50,000 to £60,000 a year for. We can put real culture-first doers into
-                    positions they could not have held before.
+                    us all the outputs we need and systemises everything really nicely. I've been able to put someone with little planning
+                    or IT experience into a role I would otherwise pay £50,000 to £60,000 a year for. We can put real culture-first doers
+                    into positions they could not have held before.
                   </p>
                   <p>
                     Once it's complete, it will save us about two full-time roles, around 80 hours a week. Long term, the savings are in the
@@ -55,6 +59,10 @@ export default function Clients() {
                 </figcaption>
               </figure>
               <figure className="voice">
+                <div className="vstat">
+                  <span className="vnum">£50k</span>
+                  <span className="mono">in proposals, in 2 weeks</span>
+                </div>
                 <blockquote>
                   <p>
                     I pay for Claude, but no time to understand or utilise its capabilities whilst involved in fulfilment. I knew it was
@@ -90,8 +98,8 @@ export default function Clients() {
               <figure className="voice">
                 <blockquote>
                   <p>
-                    I'd been developing my own CRM and business management system, learning as I went. As the project progressed, I reached a
-                    point where I needed professional support to ensure the application was configured correctly, securely and ready to be
+                    I'd been developing my own CRM and business management system, learning as I went. As the project progressed, I reached
+                    a point where I needed professional support to ensure the application was configured correctly, securely and ready to be
                     launched online.
                   </p>
                   <p>
@@ -118,6 +126,10 @@ export default function Clients() {
                 </figcaption>
               </figure>
               <figure className="voice">
+                <div className="vstat">
+                  <span className="vnum">Live</span>
+                  <span className="mono">on the App Store and Google Play</span>
+                </div>
                 <blockquote>
                   <p>
                     I'd had the idea for Habitual for years. What stopped me was not knowing what it would take to turn a concept into

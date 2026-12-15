@@ -1,3 +1,5 @@
+import HoursReport from "@/components/visual/HoursReport";
+
 export default function Audit() {
   return (
     <section className="section" id="audit">
@@ -17,9 +19,9 @@ export default function Audit() {
                     <b>We don't guess at the gain. We measure it.</b>
                   </p>
                   <p className="lede">
-                    The Gain Audit is where we find out how the work really gets done. We sit with each team, watch the jobs that eat the week,
-                    and measure them. You get a written report that says where the hours go, what each job costs you, and what we would
-                    build to take it away.
+                    The Gain Audit is where we find out how the work really gets done. We sit with each team, watch the jobs that eat the
+                    week, and measure them. You get a written report that says where the hours go, what each job costs you, and what we
+                    would build to take it away.
                   </p>
                   <p className="lede">
                     It counts both sides of the gain: the hours your people get back, and the money the business can make with them.
@@ -28,6 +30,18 @@ export default function Audit() {
                     The report is yours whatever you decide. Ask us to build it and part of the Gain Audit fee comes off the price. Or take
                     the report and do it yourselves.
                   </p>
+                </div>
+                <div className="audit-viz">
+                  <figure className="audit-photo">
+                    <img
+                      src="/images/plate-02-checking-a-joint.jpg"
+                      alt="A craftsman checking a timber joint with a square on a workbench"
+                      width="1600"
+                      height="1195"
+                      loading="lazy"
+                    />
+                  </figure>
+                  <HoursReport />
                 </div>
                 <div className="spec">
                   <div className="row">
@@ -113,7 +127,8 @@ export default function Audit() {
                   <div className="row">
                     <div className="mono">Size</div>
                     <p>
-                      Three to five days in the business, depending on how many teams there are to cover. We scope it with you on the 20 minute call.
+                      Three to five days in the business, depending on how many teams there are to cover. We scope it with you on the 20
+                      minute call.
                     </p>
                   </div>
                   <div className="row">
