@@ -34,6 +34,7 @@ import {
   type Board,
 } from "@/lib/demo-leads/engine";
 import s from "./leads-demo.module.css";
+import { DEMO_SITE, SITE } from "@/lib/demos";
 
 // Won and lost share the last lane, so the whole board fits on a laptop screen.
 const LANES: Stage[][] = [
@@ -232,8 +233,9 @@ export default function LeadsDemo() {
           would arrive from Granola. Your board stays in this browser.
         </span>
         <span className={s.stripLinks}>
-          <a href="/">Back to gainwright.ai</a>
-          <a href="/book">Book a call</a>
+          <a href={DEMO_SITE}>All demos</a>
+          <a href={SITE}>Back to gainwright.ai</a>
+          <a href={`${SITE}/book`}>Book a call</a>
         </span>
       </div>
 

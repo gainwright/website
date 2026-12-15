@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import LeadsDemo from "@/components/demo-leads/LeadsDemo";
+import { demoUrl } from "@/lib/demos";
 
 const title = "Leads board demo · Gainwright";
 const description =
@@ -8,7 +9,8 @@ const description =
 export const metadata: Metadata = {
   title,
   description,
-  openGraph: { title, description },
+  alternates: { canonical: demoUrl("/leads") },
+  openGraph: { title, description, url: demoUrl("/leads") },
   twitter: { title, description },
 };
 
