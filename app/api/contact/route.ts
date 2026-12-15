@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import nodemailer from "nodemailer";
 import { draftFromBooking } from "@/lib/prepitch/derive";
+import { lookUpInvitee, type Invitee } from "@/lib/calendly";
 
 export const runtime = "nodejs";
 
@@ -31,38 +32,44 @@ function isEmail(v: string): boolean {
 
 type Mail = { subject: string; lines: string[]; replyTo: string };
 
-/** Turns a form payload into an email, or returns null if it is not a valid submission. */
-function compose(body: Fields): Mail | null {
-  const email = line(body.email, 254);
-  if (!isEmail(email)) return null;
+/** The day and time of a call, for the email: "Tue 16 Dec, 14:30". */
+function when(callAt: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}:\d{2})$/.exec(callAt);
+  if (!m) return "";
+  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+  return `${d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" })}, ${m[4]} UK time`;
+}
 
-  if (body.type === "call-request") {
-    const name = line(body.name), company = line(body.company), about = text(body.about, 1500);
-    if (!name || !company || !about) return null;
-    const time = list(body.time), timeOther = line(body.timeOther), systems = list(body.systems), systemsOther = line(body.systemsOther);
-    return {
-      subject: `Call booking: ${name}, ${company}`,
-      replyTo: email,
-      lines: [
-        `Name: ${name}`,
-        `Email: ${email}`,
-        `Business: ${company}`,
-        "",
-        "1. What the business does, and how many people:",
-        about,
-        "",
-        `2. Takes up time: ${time || "-"}${timeOther ? ` (something else: ${timeOther})` : ""}`,
-        `3. Would most like never to do again: ${line(body.never) || "-"}${line(body.neverOther) ? ` (${line(body.neverOther)})` : ""}`,
-        `4. Hours a week on that job, everyone involved: ${line(body.week) || "-"}`,
-        `5. Tried already: ${list(body.tried) || "-"}${line(body.triedOther) ? ` (something else: ${line(body.triedOther)})` : ""}`,
-        `6. Systems: ${systems || "-"}${systemsOther ? ` (other: ${systemsOther})` : ""}`,
-        `7. Budget this quarter: ${line(body.budget) || "-"}`,
-        "",
-        "They were sent on to the calendar to pick a time. If no booking follows, they answered but did not book.",
-      ],
-    };
-  }
-  return null;
+/**
+ * Turns the questions answered after a Calendly booking into an email, or returns null if it is not a
+ * valid submission. Name and email come from Calendly when the server can look them up, otherwise from
+ * the form.
+ */
+function compose(body: Fields, booked: Invitee | null): Mail | null {
+  if (body.type !== "after-booking") return null;
+  const email = line(booked?.email || body.email, 254);
+  if (!isEmail(email)) return null;
+  const name = line(booked?.name || body.name), company = line(body.company), about = text(body.about, 1500);
+  const never = line(body.never), neverOther = line(body.neverOther);
+  if (!name || (!about && !never)) return null;
+  const call = booked ? when(booked.callAt) : "";
+  return {
+    subject: `Call booked: ${name}${company ? `, ${company}` : ""}`,
+    replyTo: email,
+    lines: [
+      `Name: ${name}`,
+      `Email: ${email}`,
+      `Business: ${company || "-"}`,
+      `Call: ${call || "see the Calendly email"}`,
+      "",
+      "1. What the business does, and how many people:",
+      about || "-",
+      "",
+      `2. Would most like never to do again: ${never || "-"}${neverOther ? ` (${neverOther})` : ""}`,
+      "",
+      "They booked on Calendly first, then answered these two questions.",
+    ],
+  };
 }
 
 // Limits so the form cannot be used to flood the inbox. Held in memory, so they reset on restart.
@@ -115,17 +122,20 @@ export async function POST(req: Request) {
   } catch {
     return NextResponse.json({ ok: false, error: "Invalid request" }, { status: 400 });
   }
-  const mail = body && typeof body === "object" ? compose(body) : null;
+  if (!body || typeof body !== "object") return NextResponse.json({ ok: false, error: "Invalid request" }, { status: 400 });
+  const booked = body.type === "after-booking" ? await lookUpInvitee(body.invitee) : null;
+  const mail = compose(body, booked);
   if (!mail) return NextResponse.json({ ok: false, error: "Invalid submission" }, { status: 400 });
   // Counted only once a submission is valid, so junk requests cannot use up the allowance.
   if (limited(clientAddress(req))) return NextResponse.json({ ok: false, error: "Too many requests" }, { status: 429 });
 
   // A booking also starts that person's "Before our call" page, ready for us to finish and send.
   // If that fails the answers still reach us; the page can be started by hand.
-  if (body.type === "call-request") {
+  {
     try {
-      const id = await draftFromBooking(body, mail.lines.slice(0, -2));
-      mail.lines.push("", `Their "Before our call" page is drafted. Add the call time and your video, then send it: https://${process.env.ADMIN_HOST || "admin.gainwright.ai"}/before/admin?id=${id}`);
+      const who = booked ? { ...body, name: booked.name || body.name, email: booked.email || body.email } : body;
+      const id = await draftFromBooking(who, mail.lines.slice(0, -2), booked ? { callAt: booked.callAt, rescheduleUrl: booked.rescheduleUrl } : {});
+      mail.lines.push("", `Their "Before our call" page is drafted. ${booked?.callAt ? "The call time is filled in. Add" : "Add the call time and"} your video, then send it: https://${process.env.ADMIN_HOST || "admin.gainwright.ai"}/before/admin?id=${id}`);
     } catch (err) {
       console.error("[contact] could not draft the Before our call page:", err);
     }
