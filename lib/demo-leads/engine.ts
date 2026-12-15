@@ -34,11 +34,17 @@ export function seedBoard(now: number): Board {
   };
 }
 
-/** Pounds, short: £9k, £16.5k, £160k, £1.2m. */
+const GBP = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP", maximumFractionDigits: 0 });
+
+/** Whole pounds, UK style: £9,000, £16,500, £1,250,000. */
 export function money(n: number): string {
-  if (n >= 1_000_000) return `£${+(n / 1_000_000).toFixed(1)}m`;
-  if (n >= 1000) return `£${+(n / 1000).toFixed(1)}k`;
-  return `£${n}`;
+  return GBP.format(Math.round(n));
+}
+
+/** A typed amount with thousands separators and no £, for the value inputs: "160000" → "160,000". */
+export function groupDigits(raw: string): string {
+  const n = Number(raw.replace(/[£,\s]/g, ""));
+  return raw.trim() && Number.isFinite(n) && n >= 0 ? Math.round(n).toLocaleString("en-GB") : raw;
 }
 
 export function ago(at: number, now: number): string {

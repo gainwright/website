@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { NOTES, SEED, STAGES } from "@/lib/demo-leads/data";
-import { addLead, applyNote, editLead, money, moveLead, parseBoard, pendingNote, seedBoard, totals } from "@/lib/demo-leads/engine";
+import { addLead, applyNote, editLead, groupDigits, money, moveLead, parseBoard, pendingNote, seedBoard, totals } from "@/lib/demo-leads/engine";
 
 const T = Date.UTC(2026, 11, 15, 10);
 
@@ -35,7 +35,7 @@ test("playing every call in order changes the board as the notes say", () => {
 
 test("a note says what it changed", () => {
   const b = applyNote(seedBoard(T), NOTES[0], T);
-  assert.deepEqual(b.feed[0].effects, ["Moved to Site survey", "Value £140k → £160k", "Next step: Site survey Tue 10:00"]);
+  assert.deepEqual(b.feed[0].effects, ["Moved to Site survey", "Value £140,000 → £160,000", "Next step: Site survey Tue 10:00"]);
   const created = applyNote(b, NOTES.find((n) => n.id === "n3")!, T);
   assert.equal(created.feed[0].effects[0], "New lead: Wren Theatre Company");
 });
@@ -62,9 +62,13 @@ test("totals count open, won and per-stage values", () => {
 });
 
 test("money and a stored board read back", () => {
-  assert.equal(money(9000), "£9k");
-  assert.equal(money(16500), "£16.5k");
-  assert.equal(money(1_250_000), "£1.3m");
+  assert.equal(money(9000), "£9,000");
+  assert.equal(money(16500), "£16,500");
+  assert.equal(money(1_250_000), "£1,250,000");
+  assert.equal(money(0), "£0");
+  assert.equal(groupDigits("160000"), "160,000");
+  assert.equal(groupDigits("£24,500"), "24,500");
+  assert.equal(groupDigits(""), "");
   const b = seedBoard(T);
   assert.deepEqual(parseBoard(JSON.stringify(b)), b);
   assert.equal(parseBoard("{nope"), null);
