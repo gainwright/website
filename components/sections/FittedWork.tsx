@@ -1,3 +1,6 @@
+/** The public Fieldhouse demo: a copy for each visitor, apart from the passcode demo used on client calls. */
+const FIELDHOUSE = "https://demo.gainwright.ai";
+
 export default function FittedWork() {
   return (
     <section className="section" id="fitted">
@@ -93,6 +96,22 @@ export default function FittedWork() {
                 </div>
               </article>
             </div>
+            <aside className="offer" aria-label="Try Fieldhouse" style={{ marginTop: "16px" }}>
+              <div className="mono">
+                <b>Try it</b>Fieldhouse · a live demo
+              </div>
+              <h3 className="display">Play with one we built.</h3>
+              <p>
+                Fieldhouse is the office system of a made-up kitchen-fitting firm: the inboxes, the jobs, the schedule, the vans on a map
+                and the money, all in one place. Click anything, change anything. You get a copy of your own, so nobody else sees what
+                you do, and it clears itself after 12 hours.
+              </p>
+              <div>
+                <a className="btn" href={FIELDHOUSE} target="_blank" rel="noopener">
+                  Open Fieldhouse <span className="arr">→</span>
+                </a>
+              </div>
+            </aside>
             <div className="works-foot">
               <p className="mono src" style={{ margin: "0" }}>
                 Every job is one fixed price, quoted in the Gain Audit report, with ninety days of support.
