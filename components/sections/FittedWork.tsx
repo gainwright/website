@@ -1,5 +1,7 @@
+import { demoUrl } from "@/lib/demos";
+
 /** The public Fieldhouse demo: a copy for each visitor, apart from the passcode demo used on client calls. */
-const FIELDHOUSE = "https://demo.gainwright.ai";
+const FIELDHOUSE = demoUrl("/fieldhouse");
 
 export default function FittedWork() {
   return (
@@ -123,7 +125,7 @@ export default function FittedWork() {
                 else sees it.
               </p>
               <div>
-                <a className="btn" href="/demos/leads">
+                <a className="btn" href={demoUrl("/leads")} target="_blank" rel="noopener">
                   Open the leads board <span className="arr">→</span>
                 </a>
               </div>
