@@ -14,7 +14,7 @@ export default function Footer() {
               </svg>
             </a>
             <p className="desc">
-              AI fitted into established businesses: the Gain Audit, an audit of where the hours go, then custom software and Claude set up safely, built into the systems you already run.
+              AI fitted into established businesses: the Gain Audit, an audit of where the hours go, then custom CRMs and software and Claude set up properly, built into the systems you already run.
             </p>
           </div>
           <div>
