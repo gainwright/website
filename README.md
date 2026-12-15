@@ -5,7 +5,7 @@ Marketing site for gainwright.ai: a Next.js (App Router, TypeScript) app, plus t
 - `app/page.tsx` puts the page together from the section components in `components/sections/` (one file per numbered section), with `components/Header.tsx` and `components/Footer.tsx`. Edit copy there.
 - `app/globals.css` holds all the styles.
 - `lib/site.js` is the page's interactive behaviour (theme, menu, calculator, forms, ledger demo, 3D model), carried over from the original single-file site. `components/SiteInteractions.tsx` starts it.
-- `app/api/contact/route.ts` receives the call booking questions and emails each submission to `hello@gainwright.ai`.
+- `app/api/contact/route.ts` receives the two questions asked after someone books on `/book` and emails each submission to `hello@gainwright.ai`.
 - `public/` holds the images, the workshop film, `brand/` (mark, blueprint mark, lockup, favicon, dotted wordmark).
 - `proxy.ts` puts the lead board and the "Before our call" editor at admin.gainwright.ai (see below). `lib/leads/`, `app/leads/` and `app/api/leads/` are the lead board.
 - `READ-ME-FIRST.txt` is the review note from before launch.
@@ -67,7 +67,7 @@ Lee's nine-slide pre-call deck, built as a template. Each prospect gets their ow
 
 How it is used:
 
-1. Someone submits the seven questions on `/book`. `app/api/contact/route.ts` drafts a page from the answers and adds a link to its editor in the notification email.
+1. Someone books a time on `/book` (straight to Calendly), then answers the two questions that appear underneath. `app/api/contact/route.ts` drafts a page from the answers and adds a link to its editor in the notification email.
 2. Don opens the editor at `admin.gainwright.ai/before/admin` (`/before/admin` in development), types in the call day and time (from the Calendly email), ticks whether Lee joins, and uploads a video recorded for that prospect.
 3. Don presses Send, about a day after the booking. The link is emailed from `don@gainwright.ai` over the same SMTP settings as the forms. Nothing is ever sent automatically.
 
@@ -77,6 +77,8 @@ Where things are:
 - `app/for/[id]/`: the page and its video, served as plain HTML outside the site layout. `app/before/[id]/` only redirects old links to `/for/`.
 - `app/before/admin/`, `app/proposals/admin/` and `app/api/before/`: the two sections of the editor (one page, `lib/prepitch/editor.ts`, and one script) and what they call.
 - `public/before/`: the deck's styles, script, fonts and images, and the editor's script and styles.
+
+**Calendly.** Set `CALENDLY_TOKEN` in Coolify (a personal access token from Calendly, Integrations, API and webhooks; the free plan has it). With it, the server reads the name, email, call time and reschedule link of each booking, so the questions after booking ask only about the business, and the "Before our call" page starts with the call time filled in. Without it, those questions also ask for name and email.
 
 Things that are easy to break:
 
@@ -89,7 +91,6 @@ Things that are easy to break:
 
 Not built yet:
 
-- Filling in the call time from Calendly (needs a Calendly API token and a webhook).
 - A client area. `/for/<id>` was chosen so later documents for the same client, such as Gain Audit findings, can sit beside this page.
 - Slide 7 is waiting for a testimonial from Josh to replace its fourth row.
 

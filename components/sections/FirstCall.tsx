@@ -13,7 +13,7 @@ export default function FirstCall() {
             <div className="firstcall">
               <div>
                 <p className="lede">
-                  A free 20 minute call. You answer seven short questions when you book, so the 20 minutes go on your business and not on introductions.
+                  A free 20 minute call. You answer two quick questions once you have booked, so the 20 minutes go on your business and not on introductions.
                 </p>
                 <ol className="stack cols" style={{ marginTop: "28px" }}>
                   <li>

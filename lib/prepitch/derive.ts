@@ -1,4 +1,4 @@
-// Turns the seven booking answers into the first draft of a "Before our call" page.
+// Turns the booking answers into the first draft of a "Before our call" page.
 import { blank, newId, save, type Rec } from "./store";
 
 const line = (v: unknown, max = 200) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
@@ -58,8 +58,10 @@ export function fromAnswers(rec: Rec, body: Record<string, unknown>, answers: st
  * Called when someone sends the booking form. Always starts a new page: the form is open to anyone,
  * so a submission must never be able to change a page that already exists. Returns the page id.
  */
-export async function draftFromBooking(body: Record<string, unknown>, answers: string[]): Promise<string> {
-  const rec = fromAnswers(blank(newId(line(body.company, 120))), body, answers);
+export async function draftFromBooking(body: Record<string, unknown>, answers: string[], call: { callAt?: string; rescheduleUrl?: string } = {}): Promise<string> {
+  const rec = fromAnswers(blank(newId(line(body.company, 120) || line(body.name, 120))), body, answers);
+  if (call.callAt && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(call.callAt)) rec.callAt = call.callAt;
+  if (call.rescheduleUrl) rec.rescheduleUrl = call.rescheduleUrl;
   await save(rec);
   return rec.id;
 }

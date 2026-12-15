@@ -13,11 +13,11 @@ export default function BookACall() {
             <div className="contact-top">
               <div className="contact-side">
                 <p className="lede">
-                  The way in is a free 20 minute call. Answer seven short questions, then pick a time. It takes about two minutes.
+                  The way in is a free 20 minute call. Pick a time that suits you, then answer two quick questions about the business.
                 </p>
                 <ol className="steps">
                   <li>
-                    <b>You answer seven questions.</b> We arrive knowing the business, so the 20 minutes go on the work that matters.
+                    <b>You book and answer two questions.</b> We arrive knowing the business, so the 20 minutes go on the work that matters.
                   </li>
                   <li>
                     <b>We talk for 20 minutes.</b> You leave with a rough figure for what that work costs you a year.
@@ -32,7 +32,7 @@ export default function BookACall() {
                   <b>Free</b>20 minutes · video call
                 </div>
                 <a className="btn ac" href="/book">
-                  Start the seven questions <span className="arr">→</span>
+                  Pick a time <span className="arr">→</span>
                 </a>
                 <div className="spec">
                   <div className="row">

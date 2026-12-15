@@ -30,7 +30,7 @@ export default function Privacy() {
 
       <h2>What we collect when you contact us</h2>
       <p>
-        The site has one form: the call booking questions. It sends us an email containing what you typed,
+        The site has one form: the two questions we ask once you have booked a call. It sends us an email containing what you typed,
         which is typically your name, email address, business, and anything you tell us about it. We use it to reply, to send what you
         asked for and to arrange a call. We do not add you to a mailing list unless you ask us to.
       </p>
@@ -39,7 +39,7 @@ export default function Privacy() {
         memory for ten minutes and is never written to disk.
       </p>
       <p>
-        Emails are stored by our mail provider. Call bookings are handled by Calendly, which has its own privacy policy. When you finish the booking questions we pass your name and email address to Calendly, so you do not have to type them twice. Your answers stay with us.
+        Emails are stored by our mail provider. Call bookings are handled by Calendly, which has its own privacy policy. When you book, Calendly tells us your name, email address and the time you picked, so the questions afterwards do not ask for them again. Your answers to those questions stay with us.
       </p>
 
       <h2>How long we keep things</h2>
