@@ -112,6 +112,22 @@ export default function FittedWork() {
                 </a>
               </div>
             </aside>
+            <aside className="offer" aria-label="Try the leads board" style={{ marginTop: "16px" }}>
+              <div className="mono">
+                <b>Try it</b>Leads board · a live demo
+              </div>
+              <h3 className="display">Watch a CRM fill itself in.</h3>
+              <p>
+                The lead board of a made-up fit-out firm. Every time a sales call ends, the meeting notes land and the board moves on its
+                own: new leads, stages, values and next steps. Drag the cards about and add your own. It runs in your browser, so nobody
+                else sees it.
+              </p>
+              <div>
+                <a className="btn" href="/demos/leads">
+                  Open the leads board <span className="arr">→</span>
+                </a>
+              </div>
+            </aside>
             <div className="works-foot">
               <p className="mono src" style={{ margin: "0" }}>
                 Every job is one fixed price, quoted in the Gain Audit report, with ninety days of support.
