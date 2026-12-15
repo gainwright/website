@@ -11,23 +11,27 @@ export default function FittedWork() {
               Built to order. Fitted to what you <span className="ac">already run</span>.
             </h2>
             <p className="lede" style={{ marginTop: "24px" }}>
-              Three things follow a Gain Audit. The first two are fitted into your accounts, the inbox, the CRM and the sheets the business already lives
-              in.
+              Three things follow a Gain Audit: a custom CRM or piece of software, Claude set up properly, and a team that can run both. The
+              first two are fitted into your accounts, the inbox and the sheets the business already lives in.
             </p>
             <div className="offers">
               <article className="offer">
                 <div className="mono">
                   <b>01</b>Build
                 </div>
-                <h3 className="display">Custom software</h3>
+                <h3 className="display">Custom CRMs and software</h3>
                 <p>
-                  Built for one business, around one job that costs you real money. It reads what it needs to read, writes where it needs
+                  A lot of the time it starts with the CRM. The one you bought was made for everyone, so the real work ends up in
+                  spreadsheets and someone&apos;s inbox. We build one around how your business actually runs: your jobs, your quotes, your
+                  stages, your reports. Or it is one job that costs you real money, built for your business alone. It reads what it needs to read, writes where it needs
                   to write, and asks a person when it is not sure. Anyone can put a tool together in an afternoon now. Keeping it secure,
                   keeping it running and getting a whole team to rely on it is the engineering, and that is the part we do.
                 </p>
                 <div className="incl">
                   <div className="mono">What is included</div>
                   <ul>
+                    <li>A CRM built around how you work</li>
+                    <li>Your existing customers and jobs moved across</li>
                     <li>Built on your real data</li>
                     <li>A person approves anything it is unsure of</li>
                     <li>Access controls, logs and backups</li>
@@ -37,15 +41,20 @@ export default function FittedWork() {
                     <li>Ninety days of support</li>
                   </ul>
                 </div>
+                <p>
+                  Started building your own CRM already? Good, you are ahead. We will take it from there and get it secure, sorted for GDPR
+                  and ready for the whole team to use.
+                </p>
               </article>
               <article className="offer">
                 <div className="mono">
                   <b>02</b>Set up
                 </div>
-                <h3 className="display">Claude, set up safely</h3>
+                <h3 className="display">Claude, set up properly</h3>
                 <p>
                   Most firms that have Claude have every person using it their own way, and nothing one person works out reaches the
-                  rest. We set it up once for the whole team, without company or customer data going where it should not. Company accounts in
+                  rest. Set up properly, it knows your business, connects to your email, files and CRM, and gives the whole team the same
+                  skills. We set it up once for everyone, without company or customer data going where it should not. Company accounts in
                   place of personal ones, access set by role, your written way of working loaded in, and clear rules on what goes in.
                 </p>
                 <div className="incl">
