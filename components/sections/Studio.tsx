@@ -13,45 +13,39 @@ export default function Studio() {
             <div className="studio">
               <div style={{ display: "grid", gap: "0" }}>
                 <p className="lede">
-                  A consultant tells you what the ship needs. An agency builds a boat and leaves. A wright fits the thing into the structure
-                  you already have, and stays until it holds.
+                  A wright fits the thing into the structure you already have, and stays until it holds. You work with the engineers who do
+                  the build.
                 </p>
-                <div className="mono" style={{ marginTop: "36px" }}>
-                  <b>The humans behind the AI</b>Real people · real photos
-                </div>
-                <p className="lede" style={{ marginTop: "10px" }}>
-                  You don't hire an agency and get passed down the line. You work with the engineers who do the build.
-                </p>
-                <div className="people team" style={{ marginTop: "20px" }}>
-                  <div className="person">
-                    <img src="/images/don-demetrius.jpg" alt="Don Demetrius" width="800" height="960" />
+                <div className="crew">
+                  <a className="crew-card" href="https://www.linkedin.com/in/dondemetrius" target="_blank" rel="noopener">
+                    <img src="/images/don-demetrius.jpg" alt="Don Demetrius" width="800" height="960" loading="lazy" />
                     <div>
-                      <div className="mono">
-                        <a href="https://www.linkedin.com/in/dondemetrius" target="_blank" rel="noopener">
-                          Don Demetrius
-                        </a>
-                      </div>
-                      <p>
-                        <b>Founder and lead engineer.</b> Fifteen years of shipping software, leading engineering across games, fintech,
-                        e-commerce, blockchain and self-development products. Don runs every Gain Audit and builds what comes out of it.
-                      </p>
+                      <b>Don Demetrius</b>
+                      <span className="mono">Founder · lead engineer</span>
+                      <p>Fifteen years shipping software. Runs every Gain Audit and builds what comes out of it.</p>
                     </div>
-                  </div>
-                  <div className="person">
-                    <img src="/images/ivan-sesar.jpg" alt="Ivan Sesar" width="800" height="960" />
+                  </a>
+                  <a className="crew-card" href="https://www.linkedin.com/in/sesar-ivan/" target="_blank" rel="noopener">
+                    <img src="/images/ivan-sesar.jpg" alt="Ivan Sesar" width="800" height="960" loading="lazy" />
                     <div>
-                      <div className="mono">
-                        <a href="https://www.linkedin.com/in/sesar-ivan/" target="_blank" rel="noopener">
-                          Ivan Sesar
-                        </a>
-                      </div>
-                      <p>
-                        <b>Full-stack engineer.</b> More than five years building web applications across fintech, cybersecurity and
-                        business software, from the screen people use to the cloud systems behind it. Ivan and Don have built software
-                        together before.
-                      </p>
+                      <b>Ivan Sesar</b>
+                      <span className="mono">Full-stack engineer</span>
+                      <p>Five years building web apps across fintech, cybersecurity and business software.</p>
                     </div>
-                  </div>
+                  </a>
+                  <figure className="crew-card plate-card">
+                    <img
+                      src="/images/plate-03-drawing-office.jpg"
+                      alt="An empty drawing office with plans pinned to the wall and rooftops through tall windows"
+                      width="1800"
+                      height="1208"
+                      loading="lazy"
+                    />
+                    <figcaption>
+                      <b>The drawing office</b>
+                      <span className="mono">Where the scoping is drawn up</span>
+                    </figcaption>
+                  </figure>
                 </div>
                 <details className="fold">
                   <summary>
@@ -74,18 +68,6 @@ export default function Studio() {
                         <p>A small number of businesses at a time. Enough to do each one properly.</p>
                       </div>
                     </div>
-                    <figure className="plate" style={{ margin: "0" }}>
-                      <img
-                        src="/images/plate-03-drawing-office.jpg"
-                        alt="An empty drawing office with plans pinned to the wall and rooftops through tall windows"
-                        width="1800"
-                        height="1208"
-                      />
-                      <figcaption className="plate-cap mono">
-                        <span>Plate 03 · The drawing office</span>
-                        <span>Where the scoping is drawn up</span>
-                      </figcaption>
-                    </figure>
                   </div>
                 </details>
               </div>
