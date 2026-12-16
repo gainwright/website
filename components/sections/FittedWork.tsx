@@ -50,7 +50,6 @@ export default function FittedWork() {
                     Most firms that have Claude have everyone using it their own way. We set it up once for the whole team, so it knows your
                     business, connects to your email, files and CRM, and keeps customer data where it should be.
                   </p>
-                  <ClaudeParts />
                   <Included
                     items={[
                       "A review of who uses what today",
@@ -67,6 +66,7 @@ export default function FittedWork() {
                 <div className="split-viz">
                   <ClaudeHub />
                 </div>
+                <ClaudeParts />
               </article>
               <article className="offer split">
                 <div className="split-copy">

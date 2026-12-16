@@ -37,6 +37,43 @@ const PATHS: Record<string, React.ReactNode> = {
       <path d="M9 13l3 3 5-6" />
     </>
   ),
+  projects: <path d="M4 8h6l2 2.5h10V21H4z" />,
+  skills: <path d="M13 4l2.2 6.3L21.5 12.5l-6.3 2.2L13 21l-2.2-6.3L4.5 12.5l6.3-2.2z" />,
+  plugins: (
+    <>
+      <path d="M9.5 4v5M16.5 4v5" />
+      <path d="M7 9h12v4a6 6 0 0 1-12 0z" />
+      <path d="M13 19v3" />
+    </>
+  ),
+  connectors: (
+    <>
+      <circle cx="7" cy="13" r="3" />
+      <circle cx="19" cy="13" r="3" />
+      <path d="M10 13h6" />
+    </>
+  ),
+  routines: (
+    <>
+      <circle cx="13" cy="13" r="8" />
+      <path d="M13 8.5V13l3 2" />
+    </>
+  ),
+  artifacts: (
+    <>
+      <rect x="4" y="6" width="18" height="15" />
+      <path d="M4 10.5h18M8 15h6" />
+    </>
+  ),
+  code: <path d="M5 8l5.5 5L5 18M13 19h8" />,
+  branch: (
+    <>
+      <circle cx="8" cy="6" r="2" />
+      <circle cx="8" cy="20" r="2" />
+      <circle cx="18" cy="9" r="2" />
+      <path d="M8 8v10M18 11c0 4.5-10 2-10 6.5" />
+    </>
+  ),
   report: (
     <>
       <path d="M7 4h9l4 4v14H7z" />
