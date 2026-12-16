@@ -5,11 +5,11 @@ export const metadata: Metadata = { title: "Privacy · Gainwright" };
 
 export default function Privacy() {
   return (
-    <LegalPage label="Privacy" title="What we do with your data." updated="1 December 2026">
+    <LegalPage label="Privacy" title="What we do with your data." updated="16 December 2026">
       <h2>The short version</h2>
       <p>
         Gainwright runs this site at gainwright.ai. We do not set tracking cookies or sell anything to advertisers. We count
-        visits with Cloudflare Web Analytics, which uses no cookies. If you send us a form, email us or book a call, we keep what you sent so we can reply and remember the conversation.
+        visits and what gets used with Cloudflare Web Analytics and PostHog, neither of which sets cookies here. If you send us a form, email us or book a call, we keep what you sent so we can reply and remember the conversation.
       </p>
 
       <h2>Who we are</h2>
@@ -23,9 +23,14 @@ export default function Privacy() {
         no cookies, does not follow you across other sites and does not build a profile of you. We do not set marketing cookies. The site remembers your choice of light or dark version in your own browser, and nowhere else.
       </p>
       <p>
+        We also use PostHog, hosted in the EU, to see how the site is used: which sections are read, which buttons are pressed and where people
+        leave. It may record a visit as a replay of the page, so we can see where the site is confusing. It is set up to keep nothing in your
+        browser, so it does not recognise you on a later visit. Anything typed into a box is hidden from it, and the booking page is not
+        recorded. If your browser sends a Do Not Track signal, PostHog is switched off for you.
+      </p>
+      <p>
         The site is served through Cloudflare from a server hosted with Hetzner. Both process limited request data, such as your IP address,
-        browser version and the page you asked for, for security and to deliver the page. The typeface is loaded from Google Fonts, so your
-        browser also makes a request to Google when the page loads.
+        browser version and the page you asked for, for security and to deliver the page. The typeface is served from our own address.
       </p>
 
       <h2>What we collect when you contact us</h2>

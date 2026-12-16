@@ -20,7 +20,11 @@ export default function CallCalendar({ src, onScheduled }: { src: string; onSche
       if (ev.origin !== "https://calendly.com" || ev.source !== frame.current?.contentWindow) return;
       // Sent once the calendar is on screen.
       if (ev.data?.event === "calendly.event_type_viewed") setLoading(false);
-      if (ev.data?.event === "calendly.event_scheduled") scheduled.current?.(String(ev.data.payload?.invitee?.uri || ""));
+      if (ev.data?.event === "calendly.event_scheduled") {
+        // Counted with no details: that a call was booked, not by whom.
+        window.gwTrack?.("call booked");
+        scheduled.current?.(String(ev.data.payload?.invitee?.uri || ""));
+      }
       // Calendly reports its own height, so the calendar never needs a scrollbar of its own.
       if (ev.data?.event !== "calendly.page_height") return;
       const h = parseInt(ev.data.payload?.height, 10);
