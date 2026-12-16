@@ -11,6 +11,8 @@ export const metadata: Metadata = {
   // "./" is the address of the page being shared. "/" made LinkedIn turn a link to /book into the homepage.
   openGraph: { type: "website", url: "./", siteName: "Gainwright", locale: "en_GB", title, description: summary },
   twitter: { card: "summary_large_image", title, description: summary },
+  // The page's own address on gainwright.ai, so www and any other host point search engines here.
+  alternates: { canonical: "./" },
   description:
     "Gainwright builds AI into the systems a business already runs, so routine work does itself and people spend their time with customers. A free 20 minute call. The Gain Audit, a fixed-price audit of where the hours go. Then Claude set up properly across the business, and custom CRMs and software.",
 };

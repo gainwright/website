@@ -74,7 +74,7 @@ export default function Hours() {
                     <span>Hours a week on admin and finance</span>
                     <span id="vHours">11 hrs</span>
                   </div>
-                  <input id="cHours" type="range" min="1" max="30" step="1" defaultValue="11" />
+                  <input id="cHours" type="range" aria-label="Hours a week on admin and finance" min="1" max="30" step="1" defaultValue="11" />
                   <div className="under">UK average is 11 (Amex, 2026). Count everyone who touches it, not just you.</div>
                 </div>
                 <div className="ctl">
