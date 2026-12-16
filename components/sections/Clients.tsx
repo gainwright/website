@@ -12,10 +12,28 @@ export default function Clients() {
             </h2>
             <div className="voices">
               <figure className="voice">
-                <div className="vstat">
-                  <span className="vnum">80 hrs</span>
-                  <span className="mono">a week back, once complete</span>
-                </div>
+                <figcaption className="voice-side">
+                  <div className="vstat">
+                    <span className="vnum">80 hrs</span>
+                    <span className="mono">a week back</span>
+                  </div>
+                  <div className="vby">
+                    <img src="/images/simon-roberts.jpg" alt="Simon Roberts" width="480" height="480" />
+                    <div>
+                      <b>
+                        <a href="https://www.linkedin.com/in/simon-roberts-794031322/" target="_blank" rel="noopener">
+                          Simon Roberts
+                        </a>
+                      </b>
+                      <span className="mono">
+                        <a href="https://vogueworktops.co.uk" target="_blank" rel="noopener">
+                          Vogue Worktops Ltd
+                        </a>{" "}
+                        · scheduling, billing and CRM built to order
+                      </span>
+                    </div>
+                  </div>
+                </figcaption>
                 <blockquote>
                   <p>
                     I run an installation business and we have to run lean, so we need things automated. We were spending hours and hours
@@ -41,28 +59,26 @@ export default function Clients() {
                     an AI-first future now, we're going to get left behind.
                   </p>
                 </blockquote>
-                <figcaption>
-                  <img src="/images/simon-roberts.jpg" alt="Simon Roberts" width="480" height="480" />
-                  <div>
-                    <b>
-                      <a href="https://www.linkedin.com/in/simon-roberts-794031322/" target="_blank" rel="noopener">
-                        Simon Roberts
-                      </a>
-                    </b>
-                    <span className="mono">
-                      <a href="https://vogueworktops.co.uk" target="_blank" rel="noopener">
-                        Vogue Worktops Ltd
-                      </a>{" "}
-                      · scheduling, billing and CRM built to order
-                    </span>
-                  </div>
-                </figcaption>
               </figure>
               <figure className="voice">
-                <div className="vstat">
-                  <span className="vnum">£50k</span>
-                  <span className="mono">in proposals, in 2 weeks</span>
-                </div>
+                <figcaption className="voice-side">
+                  <div className="vstat">
+                    <span className="vnum">£50k</span>
+                    <span className="mono">in proposals, in 2 weeks</span>
+                  </div>
+                  <div className="vby">
+                    <img src="/images/charlie-tillett.jpg" alt="Charlie Tillett" width="480" height="480" />
+                    <div>
+                      <b>Charlie Tillett</b>
+                      <span className="mono">
+                        <a href="https://tillettfilm.com" target="_blank" rel="noopener">
+                          Tillett Film
+                        </a>{" "}
+                        · brand films for founders and premium brands
+                      </span>
+                    </div>
+                  </div>
+                </figcaption>
                 <blockquote>
                   <p>
                     I pay for Claude, but no time to understand or utilise its capabilities whilst involved in fulfilment. I knew it was
@@ -82,20 +98,26 @@ export default function Clients() {
                     time, and he'll make you more money.
                   </p>
                 </blockquote>
-                <figcaption>
-                  <img src="/images/charlie-tillett.jpg" alt="Charlie Tillett" width="480" height="480" />
-                  <div>
-                    <b>Charlie Tillett</b>
-                    <span className="mono">
-                      <a href="https://tillettfilm.com" target="_blank" rel="noopener">
-                        Tillett Film
-                      </a>{" "}
-                      · brand films for founders and premium brands
-                    </span>
-                  </div>
-                </figcaption>
               </figure>
               <figure className="voice">
+                <figcaption className="voice-side">
+                  <div className="vstat">
+                    <span className="vnum">Secure</span>
+                    <span className="mono">his own CRM, ready to go live</span>
+                  </div>
+                  <div className="vby">
+                    <img src="/images/luke-heaver.jpg" alt="Luke Heaver" width="480" height="480" />
+                    <div>
+                      <b>Luke Heaver</b>
+                      <span className="mono">
+                        <a href="https://exactag.co.uk/" target="_blank" rel="noopener">
+                          Exact Architectural Glazing
+                        </a>{" "}
+                        · audit and deployment of his own business system
+                      </span>
+                    </div>
+                  </div>
+                </figcaption>
                 <blockquote>
                   <p>
                     I'd been developing my own CRM and business management system, learning as I went. As the project progressed, I reached
@@ -112,24 +134,34 @@ export default function Clients() {
                     difference.
                   </p>
                 </blockquote>
-                <figcaption>
-                  <img src="/images/luke-heaver.jpg" alt="Luke Heaver" width="480" height="480" />
-                  <div>
-                    <b>Luke Heaver</b>
-                    <span className="mono">
-                      <a href="https://exactag.co.uk/" target="_blank" rel="noopener">
-                        Exact Architectural Glazing
-                      </a>{" "}
-                      · audit and deployment of his own business system
-                    </span>
-                  </div>
-                </figcaption>
               </figure>
               <figure className="voice">
-                <div className="vstat">
-                  <span className="vnum">Live</span>
-                  <span className="mono">on the App Store and Google Play</span>
-                </div>
+                <figcaption className="voice-side">
+                  <div className="vstat">
+                    <span className="vnum">Live</span>
+                    <span className="mono">on the App Store and Google Play</span>
+                  </div>
+                  <div className="vby">
+                    <img src="/images/giles-denning.jpg" alt="Giles Denning" width="480" height="480" />
+                    <div>
+                      <b>
+                        <a href="https://www.linkedin.com/in/gilesdenning/" target="_blank" rel="noopener">
+                          Giles Denning
+                        </a>
+                      </b>
+                      <span className="mono">
+                        CEO and co-founder, Beyond Global · Habitual, a habit app taken from a years-old idea to live ·{" "}
+                        <a href="https://apps.apple.com/gb/app/id6754678919" target="_blank" rel="noopener">
+                          App Store
+                        </a>{" "}
+                        ·{" "}
+                        <a href="https://play.google.com/store/apps/details?id=com.dondemetrius.habitualmen" target="_blank" rel="noopener">
+                          Google Play
+                        </a>
+                      </span>
+                    </div>
+                  </div>
+                </figcaption>
                 <blockquote>
                   <p>
                     I'd had the idea for Habitual for years. What stopped me was not knowing what it would take to turn a concept into
@@ -149,26 +181,6 @@ export default function Clients() {
                     Don, and you'll have it live in the world before you know it.
                   </p>
                 </blockquote>
-                <figcaption>
-                  <img src="/images/giles-denning.jpg" alt="Giles Denning" width="480" height="480" />
-                  <div>
-                    <b>
-                      <a href="https://www.linkedin.com/in/gilesdenning/" target="_blank" rel="noopener">
-                        Giles Denning
-                      </a>
-                    </b>
-                    <span className="mono">
-                      CEO and co-founder, Beyond Global · Habitual, a habit app taken from a years-old idea to live ·{" "}
-                      <a href="https://apps.apple.com/gb/app/id6754678919" target="_blank" rel="noopener">
-                        App Store
-                      </a>{" "}
-                      ·{" "}
-                      <a href="https://play.google.com/store/apps/details?id=com.dondemetrius.habitualmen" target="_blank" rel="noopener">
-                        Google Play
-                      </a>
-                    </span>
-                  </div>
-                </figcaption>
               </figure>
             </div>
           </div>
