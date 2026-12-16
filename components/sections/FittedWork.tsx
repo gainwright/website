@@ -2,6 +2,7 @@ import { demoUrl } from "@/lib/demos";
 import CrmPreview from "@/components/visual/CrmPreview";
 import TrainingSteps from "@/components/visual/TrainingSteps";
 import ClaudeHub from "@/components/visual/ClaudeHub";
+import ClaudeParts from "@/components/visual/ClaudeParts";
 
 /** The public Fieldhouse demo: a copy for each visitor, apart from the passcode demo used on client calls. */
 const FIELDHOUSE = demoUrl("/fieldhouse");
@@ -49,6 +50,7 @@ export default function FittedWork() {
                     Most firms that have Claude have everyone using it their own way. We set it up once for the whole team, so it knows your
                     business, connects to your email, files and CRM, and keeps customer data where it should be.
                   </p>
+                  <ClaudeParts />
                   <Included
                     items={[
                       "A review of who uses what today",

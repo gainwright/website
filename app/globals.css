@@ -731,3 +731,12 @@ a:hover>.shot,a:hover .shot{transform:translateY(-4px) rotate(-.2deg);box-shadow
 .hub-node.team text{text-anchor:start}
 .offer .hub-ask p{color:var(--fg);font-size:clamp(17px,1.4vw,20px);line-height:1.25}
 @media (max-width:600px){.bonnet-seg{position:static;display:flex;width:100%;border:0;border-radius:0;background:#111}.bonnet-seg button{flex:1;padding:12px 8px}}
+.parts{display:grid;gap:12px;margin-top:4px}
+.parts-row{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:10px;align-items:start}
+.parts-row>.mono{padding-top:9px}
+.parts-chips{display:flex;flex-wrap:wrap;gap:6px}
+.parts-chips button{font-size:14.5px;line-height:1;padding:9px 12px;border:1px solid var(--border);border-radius:var(--r-ctl);background:var(--bg);color:var(--fg-soft);cursor:pointer;transition:background .2s,color .2s,border-color .2s}
+.parts-chips button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.offer .parts-note{font-size:15.5px;line-height:1.45;color:var(--fg-soft);min-height:4.4em;padding-left:14px;border-left:3px solid var(--accent)}
+.parts-note b{color:var(--fg);font-weight:540}
+@media (max-width:520px){.parts-row{grid-template-columns:1fr;gap:6px}.parts-row>.mono{padding-top:0}}
