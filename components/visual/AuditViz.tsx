@@ -39,7 +39,7 @@ export default function AuditViz() {
     <div className="audit-viz">
       <figure className="audit-photo">
         <img
-          src="/images/plate-07-timing-the-work.jpg"
+          src="/images/plate-07-timing-the-work.webp"
           alt="A clipboard with a timing sheet, a stopwatch and a blue pencil on an office desk, with a keyboard and a stack of invoices behind"
           width="1280"
           height="720"

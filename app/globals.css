@@ -5,9 +5,9 @@
   --accent:#1f4fd1; --accent-fg:#ffffff; --accent-soft:rgba(31,79,209,.10);
   --grid:rgba(31,79,209,.075); --ink-line:#1d2124;
   --model-ground:#c9cfd3; --model-block:#f7f8f9; --model-side:#dfe3e6; --model-shadow:.18;
-  --font-display:'Archivo','Archivo Variable','Helvetica Neue',Arial,sans-serif;
-  --font-body:'Archivo','Archivo Variable','Helvetica Neue',Arial,sans-serif;
-  --font-mono:'IBM Plex Mono','SFMono-Regular',Menlo,Consolas,monospace;
+  --font-display:var(--font-archivo),'Archivo','Archivo Variable','Helvetica Neue',Arial,sans-serif;
+  --font-body:var(--font-archivo),'Archivo','Archivo Variable','Helvetica Neue',Arial,sans-serif;
+  --font-mono:var(--font-plex-mono),'IBM Plex Mono','SFMono-Regular',Menlo,Consolas,monospace;
   --gutter:max(16px, env(safe-area-inset-left, 0px));
   --gutter-r:max(16px, env(safe-area-inset-right, 0px));
   --max:1360px;

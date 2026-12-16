@@ -17,7 +17,7 @@ export default function TrainingSteps() {
     <figure className="split-viz photo train">
       <div className="train-photo" ref={ref}>
         <img
-          src="/images/plate-04-tuesday-nine-oclock.jpg"
+          src="/images/plate-04-tuesday-nine-oclock.webp"
           alt="A quiet desk by a tall window, with a laptop, notebooks and a coffee, ready for the day"
           width="1800"
           height="1005"

@@ -35,7 +35,7 @@ export default function FirstCall() {
             <div className="call" ref={ref}>
               <figure className="call-photo">
                 <img
-                  src="/images/plate-06-twenty-minutes.jpg"
+                  src="/images/plate-06-twenty-minutes.webp"
                   alt="A quiet desk by a window with a laptop, a phone, an open notebook, a coffee and a blue desk timer"
                   width="1280"
                   height="720"

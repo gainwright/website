@@ -42,7 +42,7 @@ export default function OpenBonnet() {
     <figure className="bonnet">
       <div className="bonnet-frame" ref={ref} data-view={view.key}>
         <img
-          src="/images/plate-05-under-the-bonnet.jpg"
+          src="/images/plate-05-under-the-bonnet.webp"
           alt="A classic car in a workshop with its bonnet propped open and a lamp over the engine. The engine's blue cover is the only colour in the picture."
           width="1280"
           height="720"
