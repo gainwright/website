@@ -43,6 +43,11 @@ export default function Analytics() {
     const start = async () => {
       const { default: posthog } = await import("posthog-js");
       if (cancelled) return;
+      // Pages where people type about themselves or their business: the booking page (whose address can
+      // carry a name and email) and the leads demo. There PostHog counts the visit and nothing else.
+      const quiet = /^\/(book|call|leads|demos\/leads)(\/|$)/.test(location.pathname);
+      // Addresses are sent without their query string, so nothing typed into a link reaches PostHog.
+      const bare = (v: unknown) => (typeof v === "string" ? v.split(/[?#]/)[0] : v);
       posthog.init(KEY, {
         api_host: HOST,
         persistence: "memory",
@@ -50,10 +55,17 @@ export default function Analytics() {
         respect_dnt: true,
         capture_pageview: true,
         capture_pageleave: true,
-        autocapture: true,
-        // The booking page holds the calendar and the questions people answer: it is not recorded.
-        disable_session_recording: location.pathname.startsWith("/book"),
-        session_recording: { maskAllInputs: true, blockSelector: "iframe" },
+        autocapture: !quiet,
+        disable_session_recording: quiet,
+        session_recording: { maskAllInputs: true, blockSelector: "iframe, .ph-no-capture" },
+        before_send: (event) => {
+          if (!event) return event;
+          for (const bag of [event.properties, event.$set, event.$set_once]) {
+            if (!bag) continue;
+            for (const key of Object.keys(bag)) if (/url|referrer|href|pathname/i.test(key)) bag[key] = bare(bag[key]);
+          }
+          return event;
+        },
       });
       const capture: Capture = (event, props) => posthog.capture(event, props);
       window.gwTrack = capture;
@@ -61,6 +73,7 @@ export default function Analytics() {
       const sectionOf = (el: Element) => el.closest("section")?.id || (el.closest(".hero") ? "hero" : el.closest("footer") ? "footer" : el.closest("header") ? "header" : "");
 
       const onClick = (ev: MouseEvent) => {
+        if (quiet) return;
         const el = (ev.target as Element | null)?.closest?.("a, button, summary, input, [role=button], [tabindex]");
         if (!el) return;
         const label = (el.getAttribute("aria-label") || el.textContent || "").trim().replace(/\s+/g, " ").slice(0, 60);
@@ -74,6 +87,7 @@ export default function Analytics() {
       const moved = new Set<string>();
       const onInput = (ev: Event) => {
         const el = ev.target as HTMLInputElement;
+        if (quiet) return;
         if (el?.type !== "range" || moved.has(el.id)) return;
         moved.add(el.id);
         capture("widget used", { widget: "hours calculator", section: sectionOf(el), label: el.getAttribute("aria-label") || el.id });
