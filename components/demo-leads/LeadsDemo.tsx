@@ -23,6 +23,7 @@ import {
   ago,
   applyNote,
   editLead,
+  groupDigits,
   money,
   moveLead,
   noteById,
@@ -568,12 +569,12 @@ function Drawer({
   onMove: (s: Stage) => void;
   onSave: (p: { value?: number; next?: string }) => void;
 }) {
-  const [value, setValue] = useState(String(lead.value));
+  const [value, setValue] = useState(groupDigits(String(lead.value)));
   const [next, setNext] = useState(lead.next);
   const [openNote, setOpenNote] = useState<string | null>(null);
   // A call can change the lead while it is open; show what it now says.
   useEffect(() => {
-    setValue(String(lead.value));
+    setValue(groupDigits(String(lead.value)));
     setNext(lead.next);
   }, [lead.value, lead.next]);
 
@@ -636,6 +637,7 @@ function Drawer({
               inputMode="numeric"
               value={value}
               onChange={(e) => setValue(e.target.value)}
+              onBlur={() => setValue(groupDigits(value))}
             />
           </label>
           <label>
@@ -756,7 +758,8 @@ function AddLead({
             inputMode="numeric"
             value={value}
             onChange={(e) => setValue(e.target.value)}
-            placeholder="20000"
+            onBlur={() => setValue(groupDigits(value))}
+            placeholder="20,000"
           />
         </label>
         <label>

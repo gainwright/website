@@ -90,7 +90,7 @@ export const NOTES: MeetingNote[] = [
     summary: [
       "Moving to two floors at Quayside House in April. 120 people now, hiring to 150 by the end of next year.",
       "Want focus rooms, two big meeting rooms and a proper kitchen. Hot desking is fine for half the team.",
-      "Budget is about £160k. Their board signs it off on 28 January.",
+      "Budget is about £160,000. Their board signs it off on 28 January.",
     ],
     actions: ["Maya to book the site survey for Tuesday at 10", "Priya to send three case studies of tech offices"],
     change: { lead: "otter", stage: "survey", value: 160000, next: "Site survey Tue 10:00" },
@@ -103,7 +103,7 @@ export const NOTES: MeetingNote[] = [
     summary: [
       "Head office is above the roastery. 15 desks, and the noise from the roaster comes straight through the floor.",
       "Want acoustic panels, a training bar for the baristas and better light.",
-      "About £20k. The work has to happen in their February shutdown week.",
+      "About £20,000. The work has to happen in their February shutdown week.",
     ],
     actions: ["Tom to send dates for February", "Tom to ask the acoustics supplier for a quote"],
     change: { lead: "brindle", stage: "discovery", value: 21000, next: "Send February dates" },
@@ -116,7 +116,7 @@ export const NOTES: MeetingNote[] = [
     summary: [
       "New lead. Alice heard about us from Zara at Pennant Recruitment.",
       "Their offices sit behind the rehearsal rooms: 14 desks, a box office and a green room that doubles as a meeting room.",
-      "Thinking £15k to £18k, done before the spring season opens in March.",
+      "Thinking £15,000 to £18,000, done before the spring season opens in March.",
     ],
     actions: ["Priya to send the discovery questions", "Priya to book a visit after a matinee"],
     change: {
@@ -135,7 +135,7 @@ export const NOTES: MeetingNote[] = [
     summary: [
       "Happy with the layout and the finishes. David wants the meeting rooms soundproofed for client calls.",
       "They want to go ahead with phase 1 only, the ground floor, and do the first floor next year.",
-      "Phase 1 comes to about £41k with the soundproofing.",
+      "Phase 1 comes to about £41,000 with the soundproofing.",
     ],
     actions: ["Maya to send a revised quote for phase 1 by Wednesday", "Maya to add phase 2 as a separate lead for next autumn"],
     change: { lead: "marlowe", value: 41000, next: "Revised quote for phase 1 by Wed" },
@@ -148,7 +148,7 @@ export const NOTES: MeetingNote[] = [
     summary: [
       "Survey done. The raised floor is sound, so the power can run under it.",
       "They keep their model-making bench and want an extractor fitted over it.",
-      "Comes to about £58k with the extractor and the extra sockets.",
+      "Comes to about £58,000 with the extractor and the extra sockets.",
     ],
     actions: ["Priya to send the proposal on Thursday"],
     change: { lead: "fenwick", stage: "proposal", value: 58000, next: "Proposal goes Thursday" },
@@ -159,7 +159,7 @@ export const NOTES: MeetingNote[] = [
     attendees: ["Mark Ellis", "Tom Hadley"],
     minutes: 12,
     summary: [
-      "Their board approved it last night at the full £85k.",
+      "Their board approved it last night at the full £85,000.",
       "Contract is with their solicitor and should be signed this week. Work starts 3 March.",
     ],
     actions: ["Tom to book the kick-off for 6 January", "Tom to send the deposit invoice once signed"],
@@ -185,7 +185,7 @@ export const NOTES: MeetingNote[] = [
     summary: [
       "New lead. Grace saw our post about the Pennant office on LinkedIn.",
       "30 desks over one floor, two meeting rooms, and they want the reception to look less like a bank.",
-      "No budget set yet. Tom suggested £40k to £50k for that size and she did not flinch.",
+      "No budget set yet. Tom suggested £40,000 to £50,000 for that size and she did not flinch.",
     ],
     actions: ["Tom to book a site survey", "Tom to send the Pennant photos"],
     change: {
@@ -204,7 +204,7 @@ export const NOTES: MeetingNote[] = [
     summary: [
       "Smaller than it sounded: the reception and one consult room, not two.",
       "Wants wipe-clean surfaces and a separate waiting corner for cats.",
-      "About £9k. Can do the survey next Monday morning before surgery.",
+      "About £9,000. Can do the survey next Monday morning before surgery.",
     ],
     actions: ["Priya to survey Monday at 8"],
     change: { lead: "juniper", stage: "survey", value: 9000, next: "Survey Mon 08:00" },
@@ -216,7 +216,7 @@ export const NOTES: MeetingNote[] = [
     minutes: 19,
     summary: [
       "Liked the survey drawings. They want the two meeting rooms knocked into one with a folding wall.",
-      "Comes to about £24.5k. Anna wants the proposal before the partners meet on Friday.",
+      "Comes to about £24,500. Anna wants the proposal before the partners meet on Friday.",
     ],
     actions: ["Tom to send the proposal by Thursday"],
     change: { lead: "greaves", stage: "proposal", value: 24500, next: "Partners decide Friday" },
@@ -229,7 +229,7 @@ export const NOTES: MeetingNote[] = [
     summary: [
       "Survey went well. The second floor needs new air handling, the first floor is fine.",
       "Ruth wants a breakout space big enough for the whole company on Fridays.",
-      "Comes to £158k. The proposal goes to their board on 28 January.",
+      "Comes to £158,000. The proposal goes to their board on 28 January.",
     ],
     actions: ["Maya to send the proposal by the 20th", "Priya to draw the Friday breakout layout"],
     change: { lead: "otter", stage: "proposal", value: 158000, next: "Their board decides 28 Jan" },
@@ -239,7 +239,7 @@ export const NOTES: MeetingNote[] = [
     title: "Call: Brindle Coffee Co",
     attendees: ["Sam Okoro", "Tom Hadley"],
     minutes: 8,
-    summary: ["Sam is happy with the February dates and the acoustic quote. Going ahead at £21k, deposit paid today."],
+    summary: ["Sam is happy with the February dates and the acoustic quote. Going ahead at £21,000, deposit paid today."],
     actions: ["Tom to order the panels", "Tom to book the fitters for shutdown week"],
     change: { lead: "brindle", stage: "won", next: "Fit-out in February shutdown week" },
   },
