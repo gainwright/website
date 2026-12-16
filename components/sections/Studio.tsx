@@ -10,20 +10,17 @@ export default function Studio() {
           </div>
           <div>
             <h2 className="display">
-              Not consultants. <span className="ac">Wrights</span>.
+              Your technical partner. Not a <span className="ac">consultant</span>.
             </h2>
             <div className="studio">
               <div style={{ display: "grid", gap: "0" }}>
                 <p className="lede">
-                  A consultant tells you what the ship needs. An agency builds a boat and leaves. A wright fits the thing into the structure
-                  you already have, and stays until it holds.
+                  A consultant hands you a report and disappears. We&apos;re the technical partner in your business. We build it, fit it
+                  into what you already run, and we&apos;re still there after it goes live.
                 </p>
                 <div className="mono" style={{ marginTop: "36px" }}>
-                  <b>The humans behind the AI</b>Real people · real photos
+                  <b>The humans behind the AI</b>You work with the engineers who do the build
                 </div>
-                <p className="lede" style={{ marginTop: "10px" }}>
-                  You don't hire an agency and get passed down the line. You work with the engineers who do the build.
-                </p>
                 <div className="crew">
                   <div className="crew-card">
                     <img src="/images/don-demetrius.jpg" alt="Don Demetrius" width="800" height="960" loading="lazy" />
@@ -55,19 +52,6 @@ export default function Studio() {
                       </p>
                     </div>
                   </div>
-                  <figure className="crew-card plate-card">
-                    <img
-                      src="/images/plate-03-drawing-office.jpg"
-                      alt="An empty drawing office with plans pinned to the wall and rooftops through tall windows"
-                      width="1800"
-                      height="1208"
-                      loading="lazy"
-                    />
-                    <figcaption>
-                      <b>Plate 03 · The drawing office</b>
-                      <span className="mono">Where the scoping is drawn up</span>
-                    </figcaption>
-                  </figure>
                 </div>
                 <div className="partner" id="partner">
                   <div className="partner-copy">
@@ -78,28 +62,12 @@ export default function Studio() {
                       We open the <span className="ac">bonnet</span>.
                     </h3>
                     <p className="lede">
-                      We'll be your technical partner, not someone you hire for one build and never hear from again. And we're engineers,
-                      not developers. Honestly, that difference matters more than it sounds.
+                      A developer makes the outside look nice. That&apos;s the paintwork, and the car still drives the same.
                     </p>
                     <p className="lede">
-                      A developer will make the outside look nice. A new website, a slicker app, a better looking form. That's the
-                      paintwork, and it's fine, but the car still drives the same.
-                    </p>
-                    <p className="lede">
-                      We open the bonnet and look at the heart of your business. How a job actually gets from the first phone call to the
-                      invoice, where the spreadsheets are, who's clicking through the same screens every day. That's where the hours go, so
-                      that's what we fix.
-                    </p>
-                    <blockquote className="partner-quote">
-                      <p>
-                        <span className="qm">“</span>In medicine you would say that this is an operation of the open heart.
-                        <span className="qm">”</span>
-                      </p>
-                      <cite className="mono">Ralf Rangnick, interim manager of Manchester United, April 2022</cite>
-                    </blockquote>
-                    <p className="lede">
-                      He was talking about a football club that needed a lot more than a few cosmetic changes. A lot of the businesses I sit
-                      down with are the same. A new coat of paint won't sort it. Trust me, you've got to get under the bonnet.
+                      We&apos;re engineers, so we open the bonnet: how a job gets from the first phone call to the invoice, and where the
+                      hours go on the way. Some businesses need more than a respray. That&apos;s open-heart surgery, and it&apos;s the
+                      work we do.
                     </p>
                   </div>
                   <OpenBonnet />
