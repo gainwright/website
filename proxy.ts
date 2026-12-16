@@ -38,6 +38,8 @@ export function proxy(req: NextRequest) {
   // them to their pages after this). A demo page asked for at its own path goes to its demo address;
   // anything else goes to the public site. /fieldhouse never reaches this app: the host's proxy sends
   // it to the Fieldhouse app.
+  // www is the same site: one address for people and for search engines.
+  if (host === `www.${bare(new URL(SITE).host)}`) return NextResponse.redirect(`${SITE}${pathname}${search}`, 308);
   if (host === DEMO_HOST) {
     if (pathname in DEMO_PAGES || ASSET.test(pathname)) return NextResponse.next();
     const demo = demoAddressOf(pathname);

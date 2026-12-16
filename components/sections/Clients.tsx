@@ -18,7 +18,7 @@ export default function Clients() {
                     <span className="mono">a week back</span>
                   </div>
                   <div className="vby">
-                    <img src="/images/simon-roberts.jpg" alt="Simon Roberts" width="480" height="480" />
+                    <img src="/images/simon-roberts.webp" alt="Simon Roberts" width="192" height="192" loading="lazy" decoding="async" />
                     <div>
                       <b>
                         <a href="https://www.linkedin.com/in/simon-roberts-794031322/" target="_blank" rel="noopener">
@@ -67,7 +67,7 @@ export default function Clients() {
                     <span className="mono">in proposals, in 2 weeks</span>
                   </div>
                   <div className="vby">
-                    <img src="/images/charlie-tillett.jpg" alt="Charlie Tillett" width="480" height="480" />
+                    <img src="/images/charlie-tillett.webp" alt="Charlie Tillett" width="192" height="192" loading="lazy" decoding="async" />
                     <div>
                       <b>Charlie Tillett</b>
                       <span className="mono">
@@ -106,7 +106,7 @@ export default function Clients() {
                     <span className="mono">his own CRM, ready to go live</span>
                   </div>
                   <div className="vby">
-                    <img src="/images/luke-heaver.jpg" alt="Luke Heaver" width="480" height="480" />
+                    <img src="/images/luke-heaver.webp" alt="Luke Heaver" width="192" height="192" loading="lazy" decoding="async" />
                     <div>
                       <b>Luke Heaver</b>
                       <span className="mono">
@@ -142,7 +142,7 @@ export default function Clients() {
                     <span className="mono">on the App Store and Google Play</span>
                   </div>
                   <div className="vby">
-                    <img src="/images/giles-denning.jpg" alt="Giles Denning" width="480" height="480" />
+                    <img src="/images/giles-denning.webp" alt="Giles Denning" width="192" height="192" loading="lazy" decoding="async" />
                     <div>
                       <b>
                         <a href="https://www.linkedin.com/in/gilesdenning/" target="_blank" rel="noopener">

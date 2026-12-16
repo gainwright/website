@@ -23,7 +23,7 @@ export default function Studio() {
                 </div>
                 <div className="crew">
                   <div className="crew-card">
-                    <img src="/images/don-demetrius.jpg" alt="Don Demetrius" width="800" height="960" loading="lazy" />
+                    <img src="/images/don-demetrius.webp" alt="Don Demetrius" width="800" height="960" loading="lazy" />
                     <div>
                       <b>
                         <a href="https://www.linkedin.com/in/dondemetrius" target="_blank" rel="noopener">
@@ -38,7 +38,7 @@ export default function Studio() {
                     </div>
                   </div>
                   <div className="crew-card">
-                    <img src="/images/ivan-sesar.jpg" alt="Ivan Sesar" width="800" height="960" loading="lazy" />
+                    <img src="/images/ivan-sesar.webp" alt="Ivan Sesar" width="800" height="960" loading="lazy" />
                     <div>
                       <b>
                         <a href="https://www.linkedin.com/in/sesar-ivan/" target="_blank" rel="noopener">
