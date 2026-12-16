@@ -1,3 +1,5 @@
+import OpenBonnet from "@/components/visual/OpenBonnet";
+
 export default function Studio() {
   return (
     <section className="section" id="studio" style={{ paddingBottom: "0" }}>
@@ -66,6 +68,41 @@ export default function Studio() {
                       <span className="mono">Where the scoping is drawn up</span>
                     </figcaption>
                   </figure>
+                </div>
+                <div className="partner" id="partner">
+                  <div className="partner-copy">
+                    <div className="mono">
+                      <b>Your technical partner</b>Engineers, not developers
+                    </div>
+                    <h3 className="display">
+                      We open the <span className="ac">bonnet</span>.
+                    </h3>
+                    <p className="lede">
+                      We'll be your technical partner, not someone you hire for one build and never hear from again. And we're engineers,
+                      not developers. Honestly, that difference matters more than it sounds.
+                    </p>
+                    <p className="lede">
+                      A developer will make the outside look nice. A new website, a slicker app, a better looking form. That's the
+                      paintwork, and it's fine, but the car still drives the same.
+                    </p>
+                    <p className="lede">
+                      We open the bonnet and look at the heart of your business. How a job actually gets from the first phone call to the
+                      invoice, where the spreadsheets are, who's clicking through the same screens every day. That's where the hours go, so
+                      that's what we fix.
+                    </p>
+                    <blockquote className="partner-quote">
+                      <p>
+                        <span className="qm">“</span>In medicine you would say that this is an operation of the open heart.
+                        <span className="qm">”</span>
+                      </p>
+                      <cite className="mono">Ralf Rangnick, interim manager of Manchester United, April 2022</cite>
+                    </blockquote>
+                    <p className="lede">
+                      He was talking about a football club that needed a lot more than a few cosmetic changes. A lot of the businesses I sit
+                      down with are the same. A new coat of paint won't sort it. Trust me, you've got to get under the bonnet.
+                    </p>
+                  </div>
+                  <OpenBonnet />
                 </div>
                 <details className="fold">
                   <summary>
