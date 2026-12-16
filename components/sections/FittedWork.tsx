@@ -82,7 +82,7 @@ export default function FittedWork() {
                     <a className="btn" href={FIELDHOUSE} target="_blank" rel="noopener">
                       Try the Fieldhouse demo <span className="arr">→</span>
                     </a>
-                    <span className="mono">One we built, for a made-up kitchen fitter. It walks you through.</span>
+                    <span className="mono">One we built. Pick a business like yours and it walks you through.</span>
                   </div>
                   <Included
                     items={[

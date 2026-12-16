@@ -26,9 +26,9 @@ export const DEMOS: Demo[] = [
     path: "/fieldhouse",
     name: "Fieldhouse",
     tag: "Office system",
-    title: "Run a kitchen-fitting firm for a day.",
+    title: "Run a firm like yours for a day.",
     blurb:
-      "The office system of a made-up kitchen-fitting firm: the inboxes, the jobs, the schedule and the money, all in one place. Click anything, change anything. You get a copy of your own, so nobody else sees what you do, and it clears itself after 12 hours.",
+      "The office system of a made-up firm: a facades contractor, a construction recruiter, a property consultant or a kitchen fitter. You pick. The inboxes, the work, the schedule and the money are all in one place. Click anything, change anything. You get a copy of your own, so nobody else sees what you do, and it clears itself after 12 hours.",
     open: "Open Fieldhouse",
   },
   {
