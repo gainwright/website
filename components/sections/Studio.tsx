@@ -10,13 +10,13 @@ export default function Studio() {
           </div>
           <div>
             <h2 className="display">
-              Your technical partner. Not a <span className="ac">consultant</span>.
+              Not consultants. <span className="ac">Wrights</span>.
             </h2>
             <div className="studio">
               <div style={{ display: "grid", gap: "0" }}>
                 <p className="lede">
-                  A consultant hands you a report and disappears. We&apos;re the technical partner in your business. We build it, fit it
-                  into what you already run, and we&apos;re still there after it goes live.
+                  A consultant tells you what the ship needs. An agency builds a boat and leaves. A wright fits the thing into the structure
+                  you already have, and stays until it holds.
                 </p>
                 <div className="mono" style={{ marginTop: "36px" }}>
                   <b>The humans behind the AI</b>You work with the engineers who do the build
@@ -56,7 +56,7 @@ export default function Studio() {
                 <div className="partner" id="partner">
                   <div className="partner-copy">
                     <div className="mono">
-                      <b>Your technical partner</b>Engineers, not developers
+                      <b>Engineers, not developers</b>What that means for you
                     </div>
                     <h3 className="display">
                       We open the <span className="ac">bonnet</span>.
@@ -107,7 +107,7 @@ export default function Studio() {
         <div className="wrap">
           <div>
             <div className="mono" style={{ marginBottom: "22px" }}>
-              <b>The standard</b>What we hold ourselves to
+              <b>Your technical partner</b>After it goes live
             </div>
             <p className="quote">
               <span className="qm">“</span>A wright does not advise on the ship. A wright builds it so it floats.
@@ -115,8 +115,8 @@ export default function Studio() {
             </p>
           </div>
           <p className="mini">
-            Nothing ships from here that we would not run in our own business. If it is not saving you hours you can count, we have not
-            finished.
+            We don&apos;t hand it over and disappear. We stay on as the technical partner in your business, and if it is not saving you
+            hours you can count, we have not finished.
           </p>
         </div>
       </div>
