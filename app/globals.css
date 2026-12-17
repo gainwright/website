@@ -632,7 +632,7 @@ a:hover>.shot,a:hover .shot{transform:translateY(-4px) rotate(-.2deg);box-shadow
 .call-steps li{position:relative}
 .call-steps li:not(:last-child)::before{content:"";position:absolute;width:2px;bottom:-12px;background:var(--border)}
 .call-steps .istep-ic{display:grid;width:48px;height:48px;margin:0;position:relative;z-index:1}
-.call-steps h3{font-family:var(--font-display);font-weight:540;font-size:clamp(19px,1.5vw,22px);letter-spacing:-.03em;line-height:1.15;margin:4px 0 4px}
+.call-steps h3,.call-steps h4{font-family:var(--font-display);font-weight:540;font-size:clamp(19px,1.5vw,22px);letter-spacing:-.03em;line-height:1.15;margin:4px 0 4px}
 .call-steps p{color:var(--fg-soft);font-size:15.5px;max-width:30em}
 .call-step>span:last-child{display:block}
 .call-steps li{display:block;padding-bottom:10px}
@@ -724,6 +724,7 @@ a:hover>.shot,a:hover .shot{transform:translateY(-4px) rotate(-.2deg);box-shadow
 .offer-jump a svg{color:var(--accent)}
 .offer-jump a:hover,.offer-jump a:focus-visible{border-color:var(--accent);color:var(--accent);translate:0 -2px}
 .offer{scroll-margin-top:92px}
+@media (max-width:860px){.offer-jump a{flex:1 1 40%}}
 @media (max-width:600px){.offer-jump a{flex:1 1 100%}}
 
 /* service pages (/claude, /crm, /training): a picture beside the name, then short numbered sections */
@@ -812,3 +813,8 @@ a:hover>.shot,a:hover .shot{transform:translateY(-4px) rotate(-.2deg);box-shadow
 @media (max-width:480px){.crm-tabs{display:grid;grid-template-columns:repeat(4,auto);justify-self:stretch}.crm-tabs button{padding:9px 4px;letter-spacing:.04em}}
 /* the opt-out on the privacy page */
 .count-me{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;margin:18px 0 26px}
+/* The Wright Day: the steps sit on a white card, so the picked one takes the page colour */
+.wday{display:grid;gap:12px}
+.wday .call-steps li[data-on="true"] .call-step{background:var(--bg)}
+.wday .call-steps li:last-child{padding-bottom:0}
+.wday .call-steps p{font-size:15.5px;max-width:34em}

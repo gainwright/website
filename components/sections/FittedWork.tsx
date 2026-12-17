@@ -3,6 +3,7 @@ import CrmPreview from "@/components/visual/CrmPreview";
 import TrainingSteps from "@/components/visual/TrainingSteps";
 import ClaudeHub from "@/components/visual/ClaudeHub";
 import ClaudeParts from "@/components/visual/ClaudeParts";
+import WrightDay from "@/components/visual/WrightDay";
 import Icon from "@/components/visual/Icon";
 
 function Included({ items }: { items: string[] }) {
@@ -50,6 +51,10 @@ export default function FittedWork() {
                 <Icon name="skills" size={20} />
                 Claude, set up properly
               </a>
+              <a href="#wright-day">
+                <Icon name="routines" size={20} />
+                Claude, set up in a day
+              </a>
               <a href="#training">
                 <Icon name="test" size={20} />
                 Your team, trained
@@ -91,6 +96,23 @@ export default function FittedWork() {
                   <ClaudeHub />
                 </div>
                 <ClaudeParts />
+              </article>
+              <article className="offer split" id="wright-day">
+                <div className="split-copy">
+                  <div className="mono">
+                    <b>One day</b>The Wright Day
+                  </div>
+                  <h3 className="display">Claude, set up in a day</h3>
+                  <p>
+                    For an owner or a small team. We sit with you and set it up on your own work. You do it while we&apos;re there, so it
+                    sticks.
+                  </p>
+                  <p>One full day or two half days, in person.</p>
+                  <a className="btn ghost read-more" href="/book">
+                    Ask about a day
+                  </a>
+                </div>
+                <WrightDay />
               </article>
               <article className="offer split" id="training">
                 <div className="split-copy">
@@ -152,7 +174,7 @@ export default function FittedWork() {
                 </div>
               </article>
             </div>
-            <p className="mono src works-note">Every job is one fixed price, quoted in the Gain Audit report, with ninety days of support.</p>
+            <p className="mono src works-note">Every build is one fixed price, quoted in the Gain Audit report, with ninety days of support.</p>
           </div>
         </div>
       </div>
