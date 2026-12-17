@@ -29,7 +29,7 @@ export default function Hero() {
             <div className="mono">
               Fig. 01: a £3m business, as fitted
               <br />
-              Accounts · inbox · CRM · sheets · calendar · files · one agent
+              Accounts · inbox · CRM · sheets · calendar · files · Claude in the middle
             </div>
             <svg width="26" height="26" viewBox="0 0 64 64" aria-hidden="true">
               <rect x="8" y="8" width="48" height="12" fill="var(--muted)" />
