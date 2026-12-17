@@ -107,6 +107,7 @@ p{margin:0}
 .hero-copy .eyebrow{display:flex;align-items:center;gap:14px}
 .hero-copy .eyebrow::before{content:"";width:28px;height:1px;background:var(--muted)}
 .hero-copy h1{margin:22px 0 0}
+.hero-copy .hero-sub{font-size:clamp(24px,2.3vw,34px);letter-spacing:-.03em;line-height:1.12;margin-top:clamp(20px,2vw,30px);max-width:17em}
 .hero-ctas{display:flex;flex-wrap:wrap;align-items:center;gap:22px 28px;margin-top:28px}
 .hero-fig{position:relative;min-width:0;display:flex;flex-direction:column;gap:14px}
 .fig-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
@@ -441,7 +442,7 @@ p{margin:0}
 .model canvas{animation:mo-fade 1s ease both}
 @keyframes mo-fade{from{opacity:0}to{opacity:1}}
 @keyframes mo-rise{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
-.hero-copy .eyebrow,.hero-copy h1,.hero-copy .lede,.hero-ctas,.hero-fig .fig-head,.hero-fig .fig-ctl{animation:mo-rise .9s cubic-bezier(.2,.7,.2,1) both}
+.hero-copy .eyebrow,.hero-copy h1,.hero-copy .hero-sub,.hero-copy .lede,.hero-ctas,.hero-fig .fig-head,.hero-fig .fig-ctl{animation:mo-rise .9s cubic-bezier(.2,.7,.2,1) both}
 .hero-copy h1{animation-delay:.12s}
 .hero-fig .fig-head{animation-delay:.2s}
 .hero-copy .lede{animation-delay:.32s}
