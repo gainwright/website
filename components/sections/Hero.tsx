@@ -11,9 +11,8 @@ export default function Hero() {
           </div>
           <div>
             <p className="lede">
-              You know AI could change how your business works. You're just not sure where to start, or whether to trust it. We set
-              Claude up properly for the whole team, build custom CRMs and software around the systems you already run, and stay on as your
-              technical partner.
+              We set Claude up properly for the whole team, teach you how to use it like a professional, and build custom CRMs and software
+              around the systems you already run.
             </p>
             <div className="hero-ctas">
               <a className="btn" href="/book">

@@ -70,9 +70,6 @@ export default function Footer({ home = false }: { home?: boolean }) {
             </ul>
           </div>
         </div>
-        <div className="ftr-word" id="ftrWord" aria-hidden="true">
-          gain<i>wright</i>.
-        </div>
         <div className="ftr-bot mono">
           <span>© 2026 Gainwright · AI, fitted</span>
           <span>United Kingdom</span>
