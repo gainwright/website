@@ -735,16 +735,19 @@ a:hover>.shot,a:hover .shot{transform:translateY(-4px) rotate(-.2deg);box-shadow
 @media (max-width:600px){.bonnet-seg{position:static;display:flex;width:100%;border:0;border-radius:0;background:#111}.bonnet-seg button{flex:1;padding:12px 8px}}
 .parts{grid-column:1/-1;display:grid;gap:14px;border-top:1px solid var(--border);padding-top:22px;margin-top:6px}
 .parts-grid{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,2fr);gap:16px}
-.parts-group{display:grid;gap:8px;align-content:start}
+/* Both groups share one row, so every tile is the height of the tallest, whichever label wraps. */
+.parts-group{display:grid;gap:8px;grid-template-rows:auto 1fr}
 .parts-tiles{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:8px}
 .parts-tiles button{display:grid;justify-items:center;gap:8px;padding:16px 6px 13px;border:1px solid var(--border);border-radius:var(--r-card);background:var(--bg);color:var(--fg-soft);font-size:14.5px;font-weight:500;line-height:1.15;text-align:center;cursor:pointer;transition:background .25s,color .25s,border-color .25s,translate .25s,box-shadow .25s}
 .parts-tiles button svg{color:var(--accent);transition:color .25s}
+/* The label keeps room for two lines, so the icons line up across tiles with short and long names. */
+.parts-tiles button span{display:grid;align-items:center;min-height:2.3em}
 .parts-tiles button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);translate:0 -3px;box-shadow:0 14px 26px -16px color-mix(in srgb,var(--accent) 70%,transparent)}
 .parts-tiles button[aria-pressed="true"] svg{color:var(--accent-fg)}
 .offer .parts-note{font-size:clamp(16px,1.25vw,18px);line-height:1.45;color:var(--fg-soft);max-width:none;min-height:1.5em}
 .parts-note b{color:var(--fg);font-weight:540}
-@media (max-width:1100px){.parts-grid{grid-template-columns:1fr}.parts-group:first-child .parts-tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media (max-width:620px){.parts-group:first-child .parts-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}.parts-group:first-child .parts-tiles button:last-child{grid-column:1/-1}}
+@media (max-width:1100px){.parts-grid{grid-template-columns:1fr}.parts-group:first-child .parts-tiles{display:flex;flex-wrap:wrap}.parts-group:first-child .parts-tiles button{flex:1 1 calc(25% - 8px)}}
+@media (max-width:620px){.parts-group:first-child .parts-tiles button{flex-basis:calc(33.333% - 8px)}}
 @media (max-width:520px){.offer .parts-note{min-height:4.4em}.parts-tiles button{padding:13px 4px 11px;font-size:13.5px}}
 .offer-jump{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 4px}
 .offer-jump a{display:inline-flex;align-items:center;gap:9px;padding:10px 15px;border:1px solid var(--border);border-radius:var(--r-ctl);background:var(--card);color:var(--fg);font-size:15px;font-weight:500;text-decoration:none;transition:border-color .2s,color .2s,translate .2s}

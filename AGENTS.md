@@ -7,3 +7,32 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## House rules for anything a visitor sees
+
+These come from Don, the owner. Each one is here because he had to say it. Follow them without being asked, and add to this list when he gives a new one.
+
+**Words**
+- Short. One or two sentences where a paragraph would go. If it needs more, put it in a fold or cut it.
+- Plain British English, as Don would say it out loud on a call. No em dashes. No "it's not X, it's Y". No lists of three for rhythm. No hype.
+- No full stop at the end of a headline, heading, card title or page title. A two-sentence headline keeps its middle stop and loses the last one ("Not consultants. Wrights").
+- No arrow glyph (↗) and no diagonal arrow icon on links, anywhere.
+- Do not quote real people other than clients' own testimonials. Clients stay anonymous in posts.
+- Keep "Not consultants. Wrights" and "engineers, not developers". "Technical partner" comes at the end of the story, not the start.
+- Claude, set up properly, comes before custom CRMs wherever both are named.
+
+**Visuals**
+- A visual before a paragraph. Every option, card or service gets a picture or icon of its own, and what can be interactive is.
+- Photographs are "plates": near-monochrome with one cobalt blue object. Nothing cartoony.
+- One link to the Fieldhouse demo from the home page, and one main button per section.
+- One testimonial per row, each with a big figure.
+
+**Layout, checked before shipping**
+- Look at every change in a browser at 1440, 1024, 768 and 390 wide, in light and in dark. Screenshots are looked at, not just taken.
+- Things that sit in a row are the same height and line up (tiles, cards, buttons), whichever label wraps.
+- Nothing scrolls sideways, nothing is covered by a control, and the last row of a wrapped grid does not leave an odd gap.
+- Lighthouse on a phone stays above 90: lazy-load what is below the fold, WebP at the size shown, no third-party fonts or scripts in the first paint.
+
+**Privacy**
+- No cookies and nothing kept in the visitor's browser beyond their own light or dark choice. Analytics is PostHog in memory mode; nothing a visitor types goes to it, and addresses are sent without query strings.
+- `.data/` never goes in git. The repo is public.
