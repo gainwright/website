@@ -6,7 +6,7 @@ export default function Hero() {
           <div>
             <div className="mono eyebrow">AI, fitted into the business you already run</div>
             <h1 className="display">
-              AI that earns its <span className="ac">keep</span>.
+              AI that earns its <span className="ac">keep</span>
             </h1>
           </div>
           <div>

@@ -30,7 +30,7 @@ export default function FirstCall() {
           </div>
           <div>
             <h2 className="display">
-              Start with a 20 minute <span className="ac">call</span>.
+              Start with a 20 minute <span className="ac">call</span>
             </h2>
             <div className="call" ref={ref}>
               <figure className="call-photo">

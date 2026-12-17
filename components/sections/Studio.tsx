@@ -10,7 +10,7 @@ export default function Studio() {
           </div>
           <div>
             <h2 className="display">
-              Not consultants. <span className="ac">Wrights</span>.
+              Not consultants. <span className="ac">Wrights</span>
             </h2>
             <div className="studio">
               <div style={{ display: "grid", gap: "0" }}>
@@ -59,7 +59,7 @@ export default function Studio() {
                       <b>Engineers, not developers</b>What that means for you
                     </div>
                     <h3 className="display">
-                      We open the <span className="ac">bonnet</span>.
+                      We open the <span className="ac">bonnet</span>
                     </h3>
                     <p className="lede">
                       A developer makes the outside look nice. That&apos;s the paintwork, and the car still drives the same.

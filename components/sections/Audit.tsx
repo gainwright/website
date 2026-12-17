@@ -10,7 +10,7 @@ export default function Audit() {
           </div>
           <div>
             <h2 className="display">
-              We measure the work before we quote for <span className="ac">anything</span>.
+              We measure the work before we quote for <span className="ac">anything</span>
             </h2>
             <div className="audit-body">
               <p className="lede">

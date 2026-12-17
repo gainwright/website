@@ -27,7 +27,7 @@ export function renderProposal(rec: Rec): string {
   <div class="copy">${rec.company && rec.cover !== "ready" ? `
     <div class="pair"><b>Gainwright</b><i>×</i><b>${company}</b></div>` : ""}
     <div class="mono">For ${first}${rec.company ? ` at ${company}` : ""}</div>
-    <h1>${rec.first ? `${first}, here` : "Here"} is what we agreed.</h1>
+    <h1>${rec.first ? `${first}, here` : "Here"} is what we agreed</h1>
     <p class="sub">${hasVideo ? "A minute from Don, then a short read" : "A short read"}: what you told us${call ? ` on ${call.day}` : " on the call"}, what we agreed, what it costs and what happens next.</p>
   </div>${hasVideo ? `
   <div class="msg" id="donmsg" role="button" tabindex="0" aria-label="Play Don's video message">

@@ -26,7 +26,7 @@ export const DEMOS: Demo[] = [
     path: "/fieldhouse",
     name: "Fieldhouse",
     tag: "Office system",
-    title: "Run a firm like yours for a day.",
+    title: "Run a firm like yours for a day",
     blurb:
       "The office system of a made-up firm: a facades contractor, a construction recruiter, a property consultant or a kitchen fitter. You pick. The inboxes, the work, the schedule and the money are all in one place. Click anything, change anything. You get a copy of your own, so nobody else sees what you do, and it clears itself after 12 hours.",
     open: "Open Fieldhouse",
@@ -35,7 +35,7 @@ export const DEMOS: Demo[] = [
     path: "/leads",
     name: "Leads board",
     tag: "CRM",
-    title: "Watch a CRM fill itself in.",
+    title: "Watch a CRM fill itself in",
     blurb:
       "The lead board of a made-up fit-out firm. Every time a sales call ends, the meeting notes land and the board moves on its own: new leads, stages, values and next steps. Drag the cards about and add your own. It runs in your browser, so nobody else sees it.",
     open: "Open the leads board",

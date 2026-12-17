@@ -8,7 +8,7 @@ export default function BookACall() {
           </div>
           <div>
             <h2 className="display">
-              Tell us where the <span className="ac">hours</span> go.
+              Tell us where the <span className="ac">hours</span> go
             </h2>
             <div className="contact-top">
               <div className="contact-side">

@@ -65,6 +65,12 @@ const PATHS: Record<string, React.ReactNode> = {
       <path d="M4 10.5h18M8 15h6" />
     </>
   ),
+  phone: (
+    <>
+      <rect x="8" y="3.5" width="10" height="19" rx="1.5" />
+      <path d="M11.5 19h3" />
+    </>
+  ),
   code: <path d="M5 8l5.5 5L5 18M13 19h8" />,
   branch: (
     <>

@@ -61,7 +61,7 @@ test("the proposal page shows what was agreed, and escapes it", async () => {
   assert.equal(res.status, 200);
   assert.equal(res.headers.get("x-robots-tag"), "noindex, nofollow");
   const html = await res.text();
-  for (const bit of ["Sam, here is what we agreed.", "on Monday", "One day.", "Claude, set up around you.", "£800", "<s>£1,200</s>", "you get your money back", "Three days", "In their", "What happens", "Reed &amp; Co", "&lt;script&gt;alert(1)&lt;/script&gt; &amp; co"])
+  for (const bit of ["Sam, here is what we agreed<", "on Monday", "One day.", "Claude, set up around you.", "£800", "<s>£1,200</s>", "you get your money back", "Three days", "In their", "What happens", "Reed &amp; Co", "&lt;script&gt;alert(1)&lt;/script&gt; &amp; co"])
     assert.ok(html.includes(bit), `missing: ${bit}`);
   assert.ok(!html.includes("<script>alert(1)"));
   assert.ok(!html.includes('id="donmsg"'), "no video card until a video is on it");
@@ -87,7 +87,7 @@ test("a Before page is not served as a proposal, and is unchanged", async () => 
   await save(rec);
   assert.equal((await proposalPage(new Request("http://localhost/"), page(rec.id))).status, 404);
   assert.equal(urlFor(rec), "https://gainwright.ai/for/acme-abcdefgh");
-  assert.match(renderPage(rec), /Jo, a short note before we speak\./);
+  assert.match(renderPage(rec), /Jo, a short note before we speak</);
   assert.match((await run("get_proposal", { id: rec.id })).text, /^id: no proposal has the id/);
   assert.match((await run("update_proposal", { id: rec.id, company: "X" })).text, /^id: no proposal has the id/);
 });

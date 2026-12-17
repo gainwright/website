@@ -14,6 +14,7 @@ const GROUPS = [
       { name: "Connectors", icon: "connectors", text: "Claude linked to your email, files, calendar and CRM, so it works from the real thing." },
       { name: "Routines", icon: "routines", text: "Jobs Claude runs on a schedule, like a Monday summary of what's overdue." },
       { name: "Artifacts", icon: "artifacts", text: "Pages and small tools Claude builds that the team can open and share." },
+      { name: "Cloud and mobile", icon: "phone", text: "Claude run from a browser or your phone. We teach you how, so you don't need your laptop to get work done." },
     ],
   },
   {
