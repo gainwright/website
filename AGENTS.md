@@ -17,6 +17,7 @@ These come from Don, the owner. Each one is here because he had to say it. Follo
 - Plain British English, as Don would say it out loud on a call. No em dashes. No "it's not X, it's Y". No lists of three for rhythm. No hype.
 - Say what we do, straight off. No opening that tells the reader what they are thinking ("You know AI could change how your business works. You're just not sure where to start"). Don: "it feels too AI". The line under the hero headline, "Every company needs AI, they just don't know how to use it yet", is Don's own and stays.
 - No "eight weeks" or any other single timescale for the work. Claude, training and a CRM take very different times, so say it depends on the job.
+- The Gain Audit runs from one day (audit and Claude set-up together) up to five. Never "three to five days".
 - No full stop at the end of a headline, heading, card title or page title. A two-sentence headline keeps its middle stop and loses the last one ("Not consultants. Wrights").
 - No arrow glyph (↗) and no diagonal arrow icon on links, anywhere.
 - Do not quote real people other than clients' own testimonials. Clients stay anonymous in posts.

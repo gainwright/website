@@ -21,7 +21,7 @@ export default function Audit() {
               <ul className="audit-facts">
                 <li>
                   <div className="mono">Size</div>
-                  <p>Three to five days in the business.</p>
+                  <p>One day, with Claude set up too. Up to five for a bigger business.</p>
                 </li>
                 <li>
                   <div className="mono">Price</div>
@@ -46,7 +46,7 @@ export default function Audit() {
                     <div className="row">
                       <div className="mono">On site</div>
                       <p>
-                        A day or more with each team that matters: finance, operations, sales, whoever carries the admin. We watch the work
+                        Time with each team that matters: finance, operations, sales, whoever carries the admin. We watch the work
                         being done instead of asking how it is meant to be done.
                       </p>
                     </div>
