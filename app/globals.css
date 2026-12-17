@@ -635,7 +635,9 @@ a:hover>.shot,a:hover .shot{transform:translateY(-4px) rotate(-.2deg);box-shadow
 .bonnet figcaption{color:var(--fg-soft);font-size:15.5px;min-height:3em;max-width:34em}
 .bonnet-frame{position:relative;overflow:hidden;border-radius:var(--r-card);border:1px solid var(--border);box-shadow:0 30px 60px -34px rgba(11,35,82,.5);background:#111}
 .bonnet-frame img{display:block;width:100%;height:auto;transition:transform 1.2s cubic-bezier(.3,.7,.2,1),filter 1.2s}
-.bonnet-frame[data-view="paint"] img{filter:saturate(.35)}
+.bonnet-frame .bonnet-shut{position:absolute;top:0;left:0;transition:transform 1.2s cubic-bezier(.3,.7,.2,1),opacity .9s ease}
+.bonnet-frame[data-view="bay"] .bonnet-shut{opacity:0}
+@media (prefers-reduced-motion:reduce){.bonnet-frame img,.bonnet-frame .bonnet-shut,.bonnet-spot{transition:none}}
 .bonnet-spot{position:absolute;translate:-50% -50%;display:grid;justify-items:center;opacity:0;pointer-events:none;transition:left 1.2s cubic-bezier(.3,.7,.2,1),top 1.2s cubic-bezier(.3,.7,.2,1),opacity .5s}
 .bonnet-spot[data-on="true"]{opacity:1;transition-delay:0s,0s,.6s}
 .bonnet-spot i{width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px rgba(255,255,255,.28);animation:spot 2s ease-out infinite}
