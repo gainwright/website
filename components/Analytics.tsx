@@ -5,8 +5,8 @@ import { useEffect } from "react";
 // PostHog, EU hosting. This is the project's public key: it can only send events, not read them.
 const KEY = "phc_pTr3YHSEuQT2KmPfWft7TzRcaMafcz6cBBHeuo4WezwY";
 const HOST = "https://eu.i.posthog.com";
-/** Only the public site and the demos' home are counted. Not localhost, and not the admin address. */
-const COUNTED = /^(gainwright\.ai|demo\.gainwright\.ai)$/;
+/** Only the public site is counted. Not localhost, and not the admin address. Fieldhouse counts its own. */
+const COUNTED = /^gainwright\.ai$/;
 
 /** The interactive pieces, by the element that holds each one. */
 const WIDGETS: [string, string][] = [
@@ -44,8 +44,8 @@ export default function Analytics() {
       const { default: posthog } = await import("posthog-js");
       if (cancelled) return;
       // Pages where people type about themselves or their business: the booking page (whose address can
-      // carry a name and email) and the leads demo. There PostHog counts the visit and nothing else.
-      const quiet = /^\/(book|call|leads|demos\/leads)(\/|$)/.test(location.pathname);
+      // carry a name and email). There PostHog counts the visit and nothing else.
+      const quiet = /^\/(book|call)(\/|$)/.test(location.pathname);
       // Addresses are sent without their query string, so nothing typed into a link reaches PostHog.
       const bare = (v: unknown) => (typeof v === "string" ? v.split(/[?#]/)[0] : v);
       posthog.init(KEY, {

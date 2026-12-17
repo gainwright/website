@@ -45,40 +45,41 @@ test("a showcase's content file is on the admin address only; its page and its A
   }
 });
 
-test("the demos' address serves the demos home and the leads board, and sends anything else on", () => {
+test("the demo's address sends old demo links to Fieldhouse, and anything else to the public site", () => {
   const env = process.env as Record<string, string | undefined>;
   const was = env.NODE_ENV;
   env.NODE_ENV = "production";
+  const to = (path: string) => {
+    const r = at("demo.gainwright.ai", path);
+    assert.equal(r.status, 308, path);
+    return r.headers.get("location");
+  };
   try {
-    assert.ok(passes(at("demo.gainwright.ai", "/")));
-    assert.ok(passes(at("demo.gainwright.ai", "/leads")));
-    assert.ok(passes(at("demo.gainwright.ai", "/_next/static/chunks/a.js")));
-    assert.ok(passes(at("demo.gainwright.ai", "/icon.svg")));
-    const demosPath = at("demo.gainwright.ai", "/demos/leads?x=1");
-    assert.equal(demosPath.status, 308);
-    assert.equal(demosPath.headers.get("location"), "https://demo.gainwright.ai/leads?x=1");
-    const book = at("demo.gainwright.ai", "/book");
-    assert.equal(book.status, 308);
-    assert.equal(book.headers.get("location"), "https://gainwright.ai/book");
-    // The board's real address stays on the admin address alone.
-    assert.equal(at("demo.gainwright.ai", "/api/leads").headers.get("location"), "https://gainwright.ai/api/leads");
+    for (const p of ["/", "/leads", "/leads/", "/demos", "/demos/leads"]) assert.equal(to(p), "https://demo.gainwright.ai/fieldhouse", p);
+    assert.equal(to("/leads?x=1"), "https://demo.gainwright.ai/fieldhouse?x=1");
+    assert.equal(to("/book"), "https://gainwright.ai/book");
+    // The real board stays on the admin address alone.
+    assert.equal(to("/api/leads"), "https://gainwright.ai/api/leads");
   } finally {
     env.NODE_ENV = was;
   }
 });
 
-test("the demos' old addresses on the public site follow them to the demos' address", () => {
+test("the demos' old addresses on the public site go to Fieldhouse, and the real lead board is left alone", () => {
   const env = process.env as Record<string, string | undefined>;
   const was = env.NODE_ENV;
   env.NODE_ENV = "production";
   try {
-    const leads = at("gainwright.ai", "/demos/leads");
-    assert.equal(leads.status, 308);
-    assert.equal(leads.headers.get("location"), "https://demo.gainwright.ai/leads");
-    assert.equal(at("gainwright.ai", "/demos").headers.get("location"), "https://demo.gainwright.ai/");
-    // In development they stay where they are, to work on.
-    env.NODE_ENV = "development";
-    assert.ok(passes(at("localhost:3000", "/demos/leads")));
+    for (const p of ["/demos", "/demos/leads"]) {
+      const r = at("gainwright.ai", p);
+      assert.equal(r.status, 308, p);
+      assert.equal(r.headers.get("location"), "https://demo.gainwright.ai/fieldhouse", p);
+    }
+    const board = at("gainwright.ai", "/leads");
+    assert.equal(board.status, 307);
+    assert.equal(board.headers.get("location"), "https://admin.gainwright.ai/");
+    assert.equal(at("admin.gainwright.ai", "/leads").status, 200);
+    assert.ok(passes(at("admin.gainwright.ai", "/leads/board.js")));
   } finally {
     env.NODE_ENV = was;
   }
