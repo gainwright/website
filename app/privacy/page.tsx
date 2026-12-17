@@ -5,11 +5,11 @@ export const metadata: Metadata = { title: "Privacy · Gainwright" };
 
 export default function Privacy() {
   return (
-    <LegalPage label="Privacy" title="What we do with your data" updated="16 December 2026">
+    <LegalPage label="Privacy" title="What we do with your data" updated="17 December 2026">
       <h2>The short version</h2>
       <p>
         Gainwright runs this site at gainwright.ai. We do not set tracking cookies or sell anything to advertisers. We count
-        visits and what gets used with Cloudflare Web Analytics and PostHog, neither of which sets cookies here. If you send us a form, email us or book a call, we keep what you sent so we can reply and remember the conversation.
+        visits and what gets used with Cloudflare Web Analytics and PostHog, neither of which sets cookies here. The booking page is the exception: its calendar is run by Calendly, which does use cookies. If you send us a form, email us or book a call, we keep what you sent so we can reply and remember the conversation.
       </p>
 
       <h2>Who we are</h2>
@@ -31,6 +31,21 @@ export default function Privacy() {
       <p>
         The site is served through Cloudflare from a server hosted with Hetzner. Both process limited request data, such as your IP address,
         browser version and the page you asked for, for security and to deliver the page. The typeface is served from our own address.
+      </p>
+
+      <h2>Cookies on the booking page</h2>
+      <p>
+        The calendar on our booking page comes from Calendly. When that page opens, Calendly and the services it uses, including Stripe
+        and Google reCAPTCHA, store cookies and similar data in your browser. Some keep the calendar secure and stop fake bookings. Others
+        are for Calendly&apos;s own analytics and marketing. Some go when you close your browser and some stay for just over a year. We do not control them and cannot read them. Calendly&apos;s{" "}
+        <a className="ulink" href="https://calendly.com/legal/privacy-notice" target="_blank" rel="noopener">
+          privacy notice
+        </a>{" "}
+        has the detail.
+      </p>
+      <p>
+        If you would rather not have them, email hello@gainwright.ai with a couple of times that suit you and we will book you in
+        ourselves. You can also clear or block cookies in your browser&apos;s settings. No other page on this site loads Calendly.
       </p>
 
       <h2>What we collect when you contact us</h2>
