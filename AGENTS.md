@@ -20,7 +20,7 @@ These come from Don, the owner. Each one is here because he had to say it. Follo
 - No arrow glyph (↗) and no diagonal arrow icon on links, anywhere.
 - Do not quote real people other than clients' own testimonials. Clients stay anonymous in posts.
 - Keep "Not consultants. Wrights" and "engineers, not developers". "Technical partner" comes at the end of the story, not the start.
-- Claude, set up properly, comes before custom CRMs wherever both are named.
+- The services go in this order wherever they are listed: Claude, set up properly; your team, trained; custom CRM and software (singular "CRM" in the title).
 
 **Visuals**
 - A visual before a paragraph. Every option, card or service gets a picture or icon of its own, and what can be interactive is.

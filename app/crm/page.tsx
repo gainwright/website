@@ -5,7 +5,7 @@ import { FIELDHOUSE } from "@/lib/demos";
 
 export const metadata = serviceMetadata(
   "/crm",
-  "Custom CRMs and software for your business · Gainwright",
+  "Custom CRM and software for your business · Gainwright",
   "A CRM built around how your business runs, from the first call to the paid invoice. Your old data comes with you. Try one we built.",
 );
 
@@ -25,7 +25,7 @@ const BEHIND = [
 export default function CrmPage() {
   return (
     <ServicePage
-      label="CRMs and software"
+      label="CRM and software"
       title={
         <>
           A CRM that works the way <span className="ac">you do</span>

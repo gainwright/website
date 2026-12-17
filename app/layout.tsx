@@ -9,7 +9,7 @@ const plexMono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500"], dis
 
 const title = "Gainwright: AI built into the business you already run";
 const summary =
-  "We set Claude up properly, build custom CRMs and AI into the systems you already run, and train your team. Start with a free 20 minute call.";
+  "We set Claude up properly, train your team, and build custom CRMs and AI into the systems you already run. Start with a free 20 minute call.";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://gainwright.ai"),
