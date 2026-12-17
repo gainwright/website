@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { cleanBag, optedOut } from "@/lib/stats";
 
 // PostHog, EU hosting. This is the project's public key: it can only send events, not read them.
 const KEY = "phc_pTr3YHSEuQT2KmPfWft7TzRcaMafcz6cBBHeuo4WezwY";
@@ -37,10 +38,12 @@ declare global {
 /**
  * Counts visits and what people use, without cookies: nothing is kept in the visitor's browser, so a
  * returning visitor counts as new. It loads after the page has, so it never slows the first paint.
+ * Heatmaps are on and visit recordings are off: the ICO lets grouped figures be counted without consent,
+ * as long as we say so and give a way to refuse (the button on /privacy). Recordings would need consent.
  */
 export default function Analytics() {
   useEffect(() => {
-    if (!COUNTED.test(location.hostname)) return;
+    if (!COUNTED.test(location.hostname) || optedOut(document.cookie)) return;
     let stop = () => {};
     let cancelled = false;
 
@@ -50,8 +53,6 @@ export default function Analytics() {
       // Pages where people type about themselves or their business: the booking page (whose address can
       // carry a name and email). There PostHog counts the visit and nothing else.
       const quiet = /^\/(book|call)(\/|$)/.test(location.pathname);
-      // Addresses are sent without their query string, so nothing typed into a link reaches PostHog.
-      const bare = (v: unknown) => (typeof v === "string" ? v.split(/[?#]/)[0] : v);
       posthog.init(KEY, {
         api_host: HOST,
         persistence: "memory",
@@ -60,14 +61,13 @@ export default function Analytics() {
         capture_pageview: true,
         capture_pageleave: true,
         autocapture: !quiet,
-        disable_session_recording: quiet,
-        session_recording: { maskAllInputs: true, blockSelector: "iframe, .ph-no-capture" },
+        capture_heatmaps: !quiet,
+        disable_session_recording: true,
         before_send: (event) => {
-          if (!event) return event;
-          for (const bag of [event.properties, event.$set, event.$set_once]) {
-            if (!bag) continue;
-            for (const key of Object.keys(bag)) if (/url|referrer|href|pathname/i.test(key)) bag[key] = bare(bag[key]);
-          }
+          // Checked on every event, so saying no takes effect at once and not on the next page.
+          if (!event || optedOut(document.cookie)) return null;
+          // Addresses are sent without their query string, so nothing typed into a link reaches PostHog.
+          for (const bag of [event.properties, event.$set, event.$set_once]) cleanBag(bag);
           return event;
         },
       });

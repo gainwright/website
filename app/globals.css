@@ -840,3 +840,5 @@ a:hover>.shot,a:hover .shot{transform:translateY(-4px) rotate(-.2deg);box-shadow
 /* the screens never push wider than their card on a phone */
 .crm,.crm-stage{grid-template-columns:minmax(0,1fr)}
 @media (max-width:480px){.crm-tabs{display:grid;grid-template-columns:repeat(4,auto);justify-self:stretch}.crm-tabs button{padding:9px 4px;letter-spacing:.04em}}
+/* the opt-out on the privacy page */
+.count-me{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;margin:18px 0 26px}
