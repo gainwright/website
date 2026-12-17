@@ -15,6 +15,7 @@ These come from Don, the owner. Each one is here because he had to say it. Follo
 **Words**
 - Short. One or two sentences where a paragraph would go. If it needs more, put it in a fold or cut it.
 - Plain British English, as Don would say it out loud on a call. No em dashes. No "it's not X, it's Y". No lists of three for rhythm. No hype.
+- Say what we do, straight off. No opening that tells the reader what they are thinking ("You know AI could change how your business works. You're just not sure where to start"). Don: "it feels too AI".
 - No full stop at the end of a headline, heading, card title or page title. A two-sentence headline keeps its middle stop and loses the last one ("Not consultants. Wrights").
 - No arrow glyph (↗) and no diagonal arrow icon on links, anywhere.
 - Do not quote real people other than clients' own testimonials. Clients stay anonymous in posts.
@@ -30,6 +31,7 @@ These come from Don, the owner. Each one is here because he had to say it. Follo
 **Layout, checked before shipping**
 - Look at every change in a browser at 1440, 1024, 768 and 390 wide, in light and in dark. Screenshots are looked at, not just taken.
 - Things that sit in a row are the same height and line up (tiles, cards, buttons), whichever label wraps.
+- Sections use the full width. The small numbered label sits above the headline, never in a column of its own on the left. No giant "gainwright." in the footer.
 - Nothing scrolls sideways, nothing is covered by a control, and the last row of a wrapped grid does not leave an odd gap.
 - Lighthouse on a phone stays above 90: lazy-load what is below the fold, WebP at the size shown, no third-party fonts or scripts in the first paint.
 
