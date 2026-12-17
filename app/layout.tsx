@@ -9,7 +9,7 @@ const plexMono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500"], dis
 
 const title = "Gainwright: AI built into the business you already run";
 const summary =
-  "We set Claude up properly, train your team, and build custom CRMs and AI into the systems you already run. Start with a free 20 minute call.";
+  "We help businesses catch up on AI: Claude set up properly, your team trained, and custom CRMs and software. Start with a free 20 minute call.";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://gainwright.ai"),
@@ -20,7 +20,7 @@ export const metadata: Metadata = {
   // The page's own address on gainwright.ai, so www and any other host point search engines here.
   alternates: { canonical: "./" },
   description:
-    "Gainwright builds AI into the systems a business already runs, so routine work does itself and people spend their time with customers. A free 20 minute call. The Gain Audit, a fixed-price audit of where the hours go. Then Claude set up properly across the business, and custom CRMs and software.",
+    "Gainwright helps businesses catch up on AI. We set Claude up properly, train your team, and build custom CRMs and software around the systems you already run. Start with a free 20 minute call.",
 };
 
 export const viewport: Viewport = {

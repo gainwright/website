@@ -18,7 +18,7 @@ export default function Header({ home = false }: { home?: boolean }) {
           <span className="mono tag">AI · fitted</span>
         </a>
         <nav className="nav" aria-label="Primary">
-          <a href={to("studio")}>Who we are</a> <a href={to("hours")}>The hours</a> <a href={to("first-call")}>The 20 Min Call</a> <a href={to("audit")}>The Gain Audit</a>{" "}
+          <a href={to("studio")}>Who we are</a> <a href={to("catch-up")}>Where to start</a> <a href={to("first-call")}>The 20 Min Call</a> <a href={to("audit")}>The Gain Audit</a>{" "}
           <a href={to("fitted")}>What we build</a> <a href={to("clients")}>In Their Words</a> <a href={to("how")}>How we work</a> <a href={to("apply")}>Contact</a>{" "}
           <a href="/book" className="only-menu">
             Book your 20 minute call →

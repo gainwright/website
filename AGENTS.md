@@ -16,6 +16,7 @@ These come from Don, the owner. Each one is here because he had to say it. Follo
 - Short. One or two sentences where a paragraph would go. If it needs more, put it in a fold or cut it.
 - Plain British English, as Don would say it out loud on a call. No em dashes. No "it's not X, it's Y". No lists of three for rhythm. No hype.
 - Say what we do, straight off. No opening that tells the reader what they are thinking ("You know AI could change how your business works. You're just not sure where to start"). Don: "it feels too AI". The line under the hero headline, "Every company needs AI, they just don't know how to use it yet", is Don's own and stays.
+- The angle is that businesses don't know what to do with AI, are falling behind, and we help them catch up (Don, 17 December 2026). Where the hours go is supporting detail, kept in a fold and in the audit. No scare lines and no made-up figures.
 - No "eight weeks" or any other single timescale for the work. Claude, training and a CRM take very different times, so say it depends on the job.
 - The one day option is The Wright Day, described as in the proposals: Claude set up, where the hours go, skills in your words. No price on the site.
 - The Gain Audit runs from one day (audit and Claude set-up together) up to five. Never "three to five days".

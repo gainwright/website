@@ -4,17 +4,17 @@ import Icon from "@/components/visual/Icon";
 import { useAuto } from "@/components/interactive/useAuto";
 
 const STEPS = [
-  { icon: "ear", title: "We listen for where the time goes", note: "The work your team still does by hand." },
-  { icon: "pound", title: "You leave with a figure", note: "A rough yearly cost for that work, in your own numbers." },
+  { icon: "ear", title: "You tell us where you are", note: "What your team uses now, if anything, and what still gets done by hand." },
+  { icon: "skills", title: "We tell you where to start", note: "The first thing we'd do in your business, and roughly what it's worth to you." },
   {
     icon: "stop",
-    title: "If it's not worth it, we say so",
-    note: "No job costing you at least £20,000 a year? We'll tell you on the call, and you've lost 20 minutes.",
+    title: "If you don't need us, we say so",
+    note: "We'll tell you on the call, and you've lost 20 minutes.",
   },
   {
     icon: "measure",
-    title: "If it is, the Gain Audit comes next",
-    note: "We measure the work properly and come back with a fixed price to remove most of it.",
+    title: "If you do, you get a plan",
+    note: "Usually a day with us or the Gain Audit, for one fixed fee.",
   },
 ];
 const RING = 2 * Math.PI * 34;

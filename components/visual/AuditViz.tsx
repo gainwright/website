@@ -56,9 +56,9 @@ export default function AuditViz() {
       <figure className="report-mock">
         <div className="rm-head">
           <span className="mono">
-            <b>Gain Audit</b>Where the hours go
+            <b>Gain Audit</b>What to hand over first
           </span>
-          <span className="mono">Example · tick what you&apos;d hand over</span>
+          <span className="mono">Example · tick the jobs</span>
         </div>
         <ul>
           {ROWS.map(([job, hrs], i) => (

@@ -29,7 +29,7 @@ export default function ClaudePage() {
       visual={<ClaudeHub />}
       ask={
         <>
-          Bring us one job that eats your <span className="ac">week</span>
+          Tell us what your team uses <span className="ac">today</span>
         </>
       }
     >

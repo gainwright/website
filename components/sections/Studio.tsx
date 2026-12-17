@@ -65,8 +65,8 @@ export default function Studio() {
                       A developer makes the outside look nice. That&apos;s the paintwork, and the car still drives the same.
                     </p>
                     <p className="lede">
-                      We&apos;re engineers, so we open the bonnet: how a job gets from the first phone call to the invoice, and where the
-                      hours go on the way. Some businesses need more than a respray. That&apos;s open-heart surgery, and it&apos;s the
+                      We&apos;re engineers, so we open the bonnet: how a job gets from the first phone call to the invoice, and where AI
+                      fits on the way. Some businesses need more than a respray. That&apos;s open-heart surgery, and it&apos;s the
                       work we do.
                     </p>
                   </div>

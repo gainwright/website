@@ -15,7 +15,7 @@ export default function Footer({ home = false }: { home?: boolean }) {
               </svg>
             </a>
             <p className="desc">
-              AI fitted into established businesses: the Gain Audit, an audit of where the hours go, then Claude set up properly and custom CRMs and software, built into the systems you already run.
+              We help established businesses catch up on AI: Claude set up properly, your team trained, and custom CRMs and software built into the systems you already run.
             </p>
           </div>
           <div>
@@ -25,7 +25,7 @@ export default function Footer({ home = false }: { home?: boolean }) {
                 <a href={to("studio")}>Who we are</a>
               </li>
               <li>
-                <a href={to("hours")}>The hours</a>
+                <a href={to("catch-up")}>Where to start</a>
               </li>
               <li>
                 <a href={to("first-call")}>The 20 minute call</a>

@@ -10,12 +10,12 @@ export default function Audit() {
           </div>
           <div>
             <h2 className="display">
-              We measure the work before we quote for <span className="ac">anything</span>
+              We work out what AI should do in your <span className="ac">business</span>
             </h2>
             <div className="audit-body">
               <p className="lede">
-                We don&apos;t guess at the gain. We sit with each team, time the jobs that eat the week, and give you a written report: where
-                the hours go, what each job costs you, and what we&apos;d build to take it away.
+                We sit with each team, see how the work gets done and which AI they already use. You get a written report: what to do first, what
+                it would save you, and a fixed price for anything we&apos;d build.
               </p>
               <AuditViz />
               <ul className="audit-facts">
