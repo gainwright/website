@@ -19,7 +19,7 @@ export default function Studio() {
                   you already have, and stays until it holds.
                 </p>
                 <div className="mono" style={{ marginTop: "36px" }}>
-                  <b>The humans behind the AI</b>You work with the engineers who do the build
+                  <b>The humans behind the AI</b>You work with the engineers who understand AI
                 </div>
                 <div className="crew">
                   <div className="crew-card">
