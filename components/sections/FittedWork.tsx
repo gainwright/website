@@ -25,6 +25,14 @@ function Included({ items }: { items: string[] }) {
   );
 }
 
+function ReadMore({ href, about }: { href: string; about: string }) {
+  return (
+    <a className="btn ghost read-more" href={href}>
+      Read more<span className="sr"> about {about}</span>
+    </a>
+  );
+}
+
 export default function FittedWork() {
   return (
     <section className="section" id="fitted">
@@ -65,6 +73,7 @@ export default function FittedWork() {
                   <p>
                     We also teach your team to run it from a browser or a phone, so the work carries on away from the desk.
                   </p>
+                  <ReadMore href="/claude" about="Claude, set up properly" />
                   <Included
                     items={[
                       "A review of who uses what today",
@@ -99,6 +108,7 @@ export default function FittedWork() {
                     </a>
                     <span className="mono">One we built. Pick a business like yours and it walks you through.</span>
                   </div>
+                  <ReadMore href="/crm" about="custom CRMs and software" />
                   <Included
                     items={[
                       "A CRM built around how you work",
@@ -128,6 +138,7 @@ export default function FittedWork() {
                     Whatever we fit, we train the people who&apos;ll use it. A few group seminars on the theory, then days in person on
                     their own work, until they run it without us.
                   </p>
+                  <ReadMore href="/training" about="training your team" />
                   <Included
                     items={[
                       "Group seminars on the theory",
