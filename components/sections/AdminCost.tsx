@@ -1,20 +1,18 @@
-export default function Hours() {
+/** What the admin costs, with the calculator, and where every figure in the section comes from. Both closed until opened. */
+export default function AdminCost() {
   return (
-    <section className="section" id="hours">
-      <div className="wrap">
-        <div className="section-head">
-          <div className="mono">
-            <b>02</b>What you get back
-          </div>
-          <div>
-            <h2 className="display">
-              Two and a half months a year, back on the work that <span className="ac">pays</span>
-            </h2>
-            <p className="lede" style={{ marginTop: "24px" }}>
-              UK owners spend about eleven hours a week on admin and finance. Fitted agents take the routine part. The people who did it get
-              their week back for customers, and the numbers arrive before anyone asks.
-            </p>
-            <div className="tiles">
+    <>
+      <details className="fold" id="hours" style={{ marginTop: "48px" }}>
+        <summary>
+          <span className="k">What the admin costs you, in your own numbers</span>
+          <span className="hint" />
+        </summary>
+        <div className="inner">
+          <p className="lede">
+            UK owners spend about eleven hours a week on admin and finance. Claude takes the routine part, and whoever did it gets that time
+            back for customers.
+          </p>
+            <div className="tiles" style={{ marginTop: "0" }}>
               <div className="tile">
                 <div className="num ac">
                   2½<small>months a year</small>
@@ -64,7 +62,7 @@ export default function Hours() {
                 <p className="mono src2">Amex SME Barometer, July 2026 (36% and 54%)</p>
               </div>
             </div>
-            <div className="calc" aria-label="What you get back">
+            <div className="calc" style={{ marginTop: "0" }} aria-label="What you get back">
               <div className="in">
                 <div className="mono">
                   <b>Your numbers</b>Move the sliders. Nothing is sent.
@@ -111,7 +109,7 @@ export default function Hours() {
                   <b id="oCost">£52,800</b>
                 </div>
                 <div className="row2">
-                  <span>If fitted work takes half of them</span>
+                  <span>If Claude takes half of them</span>
                   <b className="ac" id="oHalf">
                     £26,400
                   </b>
@@ -126,27 +124,18 @@ export default function Hours() {
                 </a>
               </div>
             </div>
-            <details className="fold">
-              <summary>
-                <span className="k">The gap, and where the figures come from</span>
-                <span className="hint" />
-              </summary>
-              <div className="inner">
-                <div className="gap-stats" style={{ marginTop: "0" }}>
-                  <div className="stat">
-                    <div className="num">54%</div>
-                    <p>of UK SMEs say they are using AI, up from 35% a year earlier.</p>
-                  </div>
-                  <div className="stat">
-                    <div className="num ac">6%</div>
-                    <p>of small firms have AI embedded in day-to-day work.</p>
-                  </div>
-                </div>
-                <p className="lede">
-                  Most firms have adopted AI. Almost none have installed it. The difference is not the tool. It is the fitting: whether the
-                  AI lives inside the systems the business runs, reads what it needs to read, writes where it needs to write, and asks a
-                  human when it is not sure.
-                </p>
+        </div>
+      </details>
+      <details className="fold" style={{ marginTop: "0" }}>
+        <summary>
+          <span className="k">What catching up looks like, and where the figures come from</span>
+          <span className="hint" />
+        </summary>
+        <div className="inner">
+          <p className="lede">
+            Paying for ChatGPT is a start. It earns its keep when it works inside the systems you already run, and asks a person when it
+            isn&apos;t sure.
+          </p>
                 <div className="compare" style={{ marginTop: "0" }}>
                   <div className="col">
                     <div className="mono">Adopted</div>
@@ -162,7 +151,7 @@ export default function Hours() {
                       <b>Fitted</b>
                     </div>
                     <ul>
-                      <li>An agent reconciling the bank before anyone is in.</li>
+                      <li>The bank reconciled before anyone is in.</li>
                       <li>Your written way of working loaded into Claude, so it answers like your best person.</li>
                       <li>Quotes drafted from the last fifty you won.</li>
                       <li>The month-end report on your desk by eight.</li>
@@ -177,11 +166,8 @@ export default function Hours() {
                   Atos, 668 UK businesses, Jan to Feb 2026 (54% using AI). Enterprise Nation with Strand Partners, 1,320 UK SMEs, May 2026
                   (6% embedded). The value of an hour is your own figure.
                 </p>
-              </div>
-            </details>
-          </div>
         </div>
-      </div>
-    </section>
+      </details>
+    </>
   );
 }

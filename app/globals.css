@@ -134,11 +134,6 @@ p{margin:0}
 }
 
 /* sections */
-.gap-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin-top:40px}
-.stat{border-top:1px solid var(--fg);padding-top:14px}
-.stat .num{font-family:var(--font-display);font-weight:540;font-size:clamp(56px,6vw,88px);letter-spacing:-.05em;line-height:.9;font-variant-numeric:tabular-nums}
-.stat .num.ac{color:var(--accent)}
-.stat p{margin-top:12px;color:var(--fg-soft);max-width:22em}
 .compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin-top:48px}
 .compare .col{border-top:1px solid var(--border);padding-top:16px;display:grid;gap:10px}
 .compare .col.fit{border-top-color:var(--accent)}
@@ -147,7 +142,7 @@ p{margin:0}
 .compare li::before{content:"";position:absolute;left:0;top:.62em;width:10px;height:1px;background:var(--muted)}
 .compare .fit li::before{background:var(--accent);height:2px;top:.58em}
 .src{margin-top:28px;max-width:60em}
-@media (max-width:700px){.gap-stats,.compare{grid-template-columns:1fr}}
+@media (max-width:700px){.compare{grid-template-columns:1fr}}
 
 /* first call */
 .firstcall{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(32px,4vw,56px);margin-top:48px;align-items:start}
@@ -818,3 +813,25 @@ a:hover>.shot,a:hover .shot{transform:translateY(-4px) rotate(-.2deg);box-shadow
 .wday .call-steps li[data-on="true"] .call-step{background:var(--bg)}
 .wday .call-steps li:last-child{padding-bottom:0}
 .wday .call-steps p{font-size:15.5px;max-width:34em}
+
+/* where to start: the gap, then a card for each starting point */
+.gap{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin-top:40px}
+.gap-one{display:grid;grid-template-columns:minmax(0,180px) minmax(0,1fr);gap:24px;align-items:center;border-top:1px solid var(--fg);padding-top:20px}
+.gap-dots{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}
+.gap-dots i{aspect-ratio:1;background:var(--border-soft)}
+.gap-dots .on{background:var(--fg)}
+.gap-one.ac .on{background:var(--accent)}
+.gap-one .num{font-family:var(--font-display);font-weight:540;font-size:clamp(48px,5vw,76px);letter-spacing:-.05em;line-height:.9;font-variant-numeric:tabular-nums}
+.gap-one.ac .num{color:var(--accent)}
+.gap-one p{margin-top:12px;color:var(--fg-soft);max-width:22em}
+.gap-one .src2{margin-top:8px;text-transform:none;letter-spacing:.02em}
+.starts-h{font-size:clamp(26px,2.6vw,38px);margin:56px 0 0}
+.isteps.starts{margin-top:20px}
+.starts li{display:grid}
+.starts .istep{grid-template-rows:auto auto 1fr auto;color:inherit;text-decoration:none;transition:border-color .2s}
+.starts .istep:hover{border-color:var(--accent)}
+.starts h4{font-family:var(--font-display);font-weight:540;font-size:clamp(19px,1.5vw,22px);letter-spacing:-.03em;line-height:1.15;margin:0}
+.starts-go{margin-top:10px;font-size:15px;color:var(--accent);font-weight:540;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+.starts-ask{display:flex;flex-wrap:wrap;align-items:center;gap:14px 22px;margin-top:28px;color:var(--fg-soft)}
+@media (max-width:900px){.gap{grid-template-columns:1fr}}
+@media (max-width:520px){.gap-one{grid-template-columns:110px minmax(0,1fr);gap:18px}.gap-dots{gap:3px}}

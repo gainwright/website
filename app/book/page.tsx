@@ -48,8 +48,8 @@ export default async function Book({ searchParams }: { searchParams: Promise<Rec
               </h1>
               <div className="book-intro">
                 <p className="lede">
-                  Pick a time that suits you. You leave the call with a rough figure for what the work eating into your week is
-                  costing you each year, and a straight answer on whether it is worth going any further.
+                  Pick a time that suits you. You leave the call knowing what we&apos;d do first in your business, roughly
+                  what it&apos;s worth to you, and whether it&apos;s worth going any further.
                 </p>
               </div>
               <BookFlow src={src} askWho={!canLookUp()} name={pick("name")} email={pick("email")} />

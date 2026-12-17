@@ -4,7 +4,7 @@ export default function Hero() {
       <div className="wrap">
         <div className="hero-copy">
           <div>
-            <div className="mono eyebrow">AI, fitted into the business you already run</div>
+            <div className="mono eyebrow">We help businesses catch up on AI</div>
             <h1 className="display">
               AI that earns its <span className="ac">keep</span>
             </h1>
@@ -19,8 +19,8 @@ export default function Hero() {
               <a className="btn" href="/book">
                 Book your 20 minute call <span className="arr">→</span>
               </a>{" "}
-              <a className="ulink" href="#hours">
-                What the admin costs you
+              <a className="ulink" href="#catch-up">
+                See where to start
               </a>
             </div>
           </div>

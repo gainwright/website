@@ -8,7 +8,7 @@ export default function BookACall() {
           </div>
           <div>
             <h2 className="display">
-              Tell us where the <span className="ac">hours</span> go
+              Find out where to <span className="ac">start</span>
             </h2>
             <div className="contact-top">
               <div className="contact-side">
@@ -20,10 +20,10 @@ export default function BookACall() {
                     <b>You book and answer two questions.</b> We arrive knowing the business, so the 20 minutes go on the work that matters.
                   </li>
                   <li>
-                    <b>We talk for 20 minutes.</b> You leave with a rough figure for what that work costs you a year.
+                    <b>We talk for 20 minutes.</b> You leave knowing what we&apos;d do first, and roughly what it&apos;s worth to you.
                   </li>
                   <li>
-                    <b>You decide.</b> If the figure is worth chasing, the Gain Audit is next. If not, we say so.
+                    <b>You decide.</b> If it&apos;s worth doing, the next step is a day with us or the Gain Audit. If not, we say so.
                   </li>
                 </ol>
               </div>

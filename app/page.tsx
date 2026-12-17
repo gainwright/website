@@ -2,7 +2,7 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SiteInteractions from "@/components/SiteInteractions";
 import Hero from "@/components/sections/Hero";
-import Hours from "@/components/sections/Hours";
+import CatchUp from "@/components/sections/CatchUp";
 import FirstCall from "@/components/sections/FirstCall";
 import Audit from "@/components/sections/Audit";
 import FittedWork from "@/components/sections/FittedWork";
@@ -20,7 +20,7 @@ const business = {
   logo: "https://gainwright.ai/brand/gainwright-mark.svg",
   image: "https://gainwright.ai/opengraph-image.png",
   description:
-    "We set Claude up properly for the whole team, teach them to use it, and build custom CRMs and software around the systems you already run.",
+    "We help businesses catch up on AI. We set Claude up properly for the whole team, teach them to use it, and build custom CRMs and software around the systems you already run.",
   areaServed: "GB",
   sameAs: ["https://www.linkedin.com/company/gainwright"],
   founder: [
@@ -44,7 +44,7 @@ export default function Page() {
       <main>
         <Hero />
         <Studio />
-        <Hours />
+        <CatchUp />
         <FirstCall />
         <Audit />
         <FittedWork />
