@@ -1,12 +1,9 @@
-import { demoUrl } from "@/lib/demos";
+import { FIELDHOUSE } from "@/lib/demos";
 import CrmPreview from "@/components/visual/CrmPreview";
 import TrainingSteps from "@/components/visual/TrainingSteps";
 import ClaudeHub from "@/components/visual/ClaudeHub";
 import ClaudeParts from "@/components/visual/ClaudeParts";
 import Icon from "@/components/visual/Icon";
-
-/** The public Fieldhouse demo: a copy for each visitor, apart from the passcode demo used on client calls. */
-const FIELDHOUSE = demoUrl("/fieldhouse");
 
 function Included({ items }: { items: string[] }) {
   return (

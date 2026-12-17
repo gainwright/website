@@ -7,7 +7,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { boardPage } from "@/lib/leads/page";
-import { DEMO_HOST, DEMO_PAGES, DEMO_SITE } from "@/lib/demos";
+import { DEMO_HOST, FIELDHOUSE } from "@/lib/demos";
 
 const bare = (host: string) => host.toLowerCase().replace(/:\d+$/, "");
 const ADMIN_HOST = bare(process.env.ADMIN_HOST || "admin.gainwright.ai");
@@ -22,28 +22,19 @@ const SHOW_CONTENT = /^\/api\/show\/[^/]+\/?$/;
 /** What the admin address serves. Anything else on it is sent to the public site. */
 const ADMIN_PATHS = [/^\/$/, /^\/leads(\/|$)/, /^\/before\//, /^\/proposals\/admin$/, /^\/for\//, /^\/api\/(leads|before)(\/|$)/, SHOW_CONTENT, MCP_PATHS, /^\/brand\//, /^\/(icon\.svg|favicon\.ico|apple-icon\.png|robots\.txt)$/];
 
-/** Files any page may load: the build's, the brand's and the site icons. */
-const ASSET = /^\/(_next\/|brand\/|.*\.(svg|png|ico|jpg|jpeg|webp|txt|js|css|woff2?)$)/;
-
-/** demo.gainwright.ai/<path> for a demo page of this app found at its own path, such as /demos/leads. */
-const demoAddressOf = (pathname: string) => {
-  const at = Object.entries(DEMO_PAGES).find(([, page]) => page === pathname.replace(/\/+$/, ""));
-  return at ? `${DEMO_SITE}${at[0] === "/" ? "" : at[0]}` : null;
-};
+/** Where the demos home and the leads board used to be. Both are retired: Fieldhouse has a leads board of its own. */
+const OLD_DEMOS = /^\/demos(\/leads)?\/?$/;
 
 export function proxy(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
   const host = bare(req.headers.get("host") || "");
-  // The demos' address serves the demos home and this app's demos (DEMO_PAGES; next.config.ts maps
-  // them to their pages after this). A demo page asked for at its own path goes to its demo address;
-  // anything else goes to the public site. /fieldhouse never reaches this app: the host's proxy sends
-  // it to the Fieldhouse app.
   // www is the same site: one address for people and for search engines.
   if (host === `www.${bare(new URL(SITE).host)}`) return NextResponse.redirect(`${SITE}${pathname}${search}`, 308);
+  // The demo's address is Fieldhouse's. /fieldhouse never reaches this app (the host's proxy sends it to
+  // the Fieldhouse app), so what does is an old link to the demos home or the leads board, or a page of the site.
   if (host === DEMO_HOST) {
-    if (pathname in DEMO_PAGES || ASSET.test(pathname)) return NextResponse.next();
-    const demo = demoAddressOf(pathname);
-    return NextResponse.redirect(demo ? `${demo}${search}` : `${SITE}${pathname}${search}`, 308);
+    const old = /^\/(leads\/?)?$/.test(pathname) || OLD_DEMOS.test(pathname);
+    return NextResponse.redirect(old ? `${FIELDHOUSE}${search}` : `${SITE}${pathname}${search}`, 308);
   }
   const onAdmin = host === ADMIN_HOST;
   if (onAdmin) {
@@ -58,9 +49,7 @@ export function proxy(req: NextRequest) {
   // old /before/<id> links to them, stay on the public address.
   if (process.env.NODE_ENV === "production") {
     if (pathname === "/leads") return NextResponse.redirect(`https://${ADMIN_HOST}/`, 307);
-    // The demos moved to their own address; their old links (gainwright.ai/demos/leads) follow them.
-    const demo = demoAddressOf(pathname);
-    if (demo) return NextResponse.redirect(`${demo}${search}`, 308);
+    if (OLD_DEMOS.test(pathname)) return NextResponse.redirect(`${FIELDHOUSE}${search}`, 308);
     if (pathname === "/before/admin" || pathname === "/proposals/admin") return NextResponse.redirect(`https://${ADMIN_HOST}${pathname}${search}`, 307);
     if (/^\/api\/(leads|before)(\/|$)/.test(pathname) || SHOW_CONTENT.test(pathname) || MCP_PATHS.test(pathname)) return NextResponse.json({ ok: false, error: "Not found" }, { status: 404 });
   }
