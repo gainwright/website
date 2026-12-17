@@ -20,7 +20,7 @@ const business = {
   logo: "https://gainwright.ai/brand/gainwright-mark.svg",
   image: "https://gainwright.ai/opengraph-image.png",
   description:
-    "We set Claude up properly for the whole team, build custom CRMs and software around the systems you already run, and train your team.",
+    "We set Claude up properly for the whole team, teach them to use it, and build custom CRMs and software around the systems you already run.",
   areaServed: "GB",
   sameAs: ["https://www.linkedin.com/company/gainwright"],
   founder: [
@@ -31,8 +31,8 @@ const business = {
     { "@type": "Offer", name: "A free 20 minute call", url: "https://gainwright.ai/book", price: "0", priceCurrency: "GBP" },
     { "@type": "Offer", name: "The Gain Audit" },
     { "@type": "Offer", name: "Claude, set up properly", url: "https://gainwright.ai/claude" },
-    { "@type": "Offer", name: "Custom CRMs and software", url: "https://gainwright.ai/crm" },
     { "@type": "Offer", name: "Team training", url: "https://gainwright.ai/training" },
+    { "@type": "Offer", name: "Custom CRM and software", url: "https://gainwright.ai/crm" },
   ],
 };
 

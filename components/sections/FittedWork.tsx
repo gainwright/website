@@ -50,13 +50,13 @@ export default function FittedWork() {
                 <Icon name="skills" size={20} />
                 Claude, set up properly
               </a>
-              <a href="#crm">
-                <Icon name="artifacts" size={20} />
-                Custom CRMs and software
-              </a>
               <a href="#training">
                 <Icon name="test" size={20} />
                 Your team, trained
+              </a>
+              <a href="#crm">
+                <Icon name="artifacts" size={20} />
+                Custom CRM and software
               </a>
             </nav>
             <div className="offers">
@@ -92,46 +92,10 @@ export default function FittedWork() {
                 </div>
                 <ClaudeParts />
               </article>
-              <article className="offer split" id="crm">
-                <div className="split-copy">
-                  <div className="mono">
-                    <b>02</b>Build
-                  </div>
-                  <h3 className="display">Custom CRMs and software</h3>
-                  <p>
-                    The CRM you bought was made for everyone, so the real work ends up in spreadsheets and someone&apos;s inbox. We build one
-                    around how your business actually runs, and keep it secure, backed up and ready for the whole team.
-                  </p>
-                  <div className="demo-link">
-                    <a className="btn" href={FIELDHOUSE} target="_blank" rel="noopener">
-                      Try the Fieldhouse demo <span className="arr">→</span>
-                    </a>
-                    <span className="mono">One we built. Pick a business like yours and it walks you through.</span>
-                  </div>
-                  <ReadMore href="/crm" about="custom CRMs and software" />
-                  <Included
-                    items={[
-                      "A CRM built around how you work",
-                      "Your existing customers and jobs moved across",
-                      "Built on your real data",
-                      "A person approves anything it is unsure of",
-                      "Access controls, logs and backups",
-                      "Tested against last month's work",
-                      "Hosting and monitoring",
-                      "Written documentation",
-                      "Ninety days of support",
-                      "Started your own CRM already? We take it from there",
-                    ]}
-                  />
-                </div>
-                <div className="split-viz">
-                  <CrmPreview />
-                </div>
-              </article>
               <article className="offer split" id="training">
                 <div className="split-copy">
                   <div className="mono">
-                    <b>03</b>Hand over
+                    <b>02</b>Train
                   </div>
                   <h3 className="display">Your team, trained</h3>
                   <p>
@@ -150,6 +114,42 @@ export default function FittedWork() {
                   />
                 </div>
                 <TrainingSteps />
+              </article>
+              <article className="offer split" id="crm">
+                <div className="split-copy">
+                  <div className="mono">
+                    <b>03</b>Build
+                  </div>
+                  <h3 className="display">Custom CRM and software</h3>
+                  <p>
+                    The CRM you bought was made for everyone, so the real work ends up in spreadsheets and someone&apos;s inbox. We build one
+                    around how your business actually runs, and keep it secure, backed up and ready for the whole team.
+                  </p>
+                  <div className="demo-link">
+                    <a className="btn" href={FIELDHOUSE} target="_blank" rel="noopener">
+                      Try the Fieldhouse demo <span className="arr">→</span>
+                    </a>
+                    <span className="mono">One we built. Pick a business like yours and it walks you through.</span>
+                  </div>
+                  <ReadMore href="/crm" about="a custom CRM and software" />
+                  <Included
+                    items={[
+                      "A CRM built around how you work",
+                      "Your existing customers and jobs moved across",
+                      "Built on your real data",
+                      "A person approves anything it is unsure of",
+                      "Access controls, logs and backups",
+                      "Tested against last month's work",
+                      "Hosting and monitoring",
+                      "Written documentation",
+                      "Ninety days of support",
+                      "Started your own CRM already? We take it from there",
+                    ]}
+                  />
+                </div>
+                <div className="split-viz">
+                  <CrmPreview />
+                </div>
               </article>
             </div>
             <p className="mono src works-note">Every job is one fixed price, quoted in the Gain Audit report, with ninety days of support.</p>
