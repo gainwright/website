@@ -116,7 +116,7 @@ export function renderDeck(rec: Rec): string {
   <div class="bg"><img class="film" src="${img("cover.webp")}" alt=""><div class="shade"></div></div>
   <div class="copy">
     <div class="mono">For ${first}${rec.company ? ` at ${company}` : ""}</div>
-    <h1>${rec.first ? `${first}, a` : "A"} short note before ${call ? `${day}` : "we speak"}.</h1>
+    <h1>${rec.first ? `${first}, a` : "A"} short note before ${call ? `${day}` : "we speak"}</h1>
     <p class="sub">${hasVideo ? "A minute from Don, then a short read" : "A short read"} on who we are and what we will bring, so that when we speak the twenty minutes go on ${company} and not on us.</p>
   </div>${hasVideo ? `
   <div class="msg" id="donmsg" role="button" tabindex="0" aria-label="Play Don's video message">

@@ -5,7 +5,7 @@ export const metadata: Metadata = { title: "Terms · Gainwright" };
 
 export default function Terms() {
   return (
-    <LegalPage label="Terms" title="Terms of use." updated="22 November 2026">
+    <LegalPage label="Terms" title="Terms of use" updated="22 November 2026">
       <h2>The short version</h2>
       <p>
         gainwright.ai is a marketing site for Gainwright. The content is for information only and does not itself form a contract. If we

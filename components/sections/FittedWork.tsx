@@ -3,6 +3,7 @@ import CrmPreview from "@/components/visual/CrmPreview";
 import TrainingSteps from "@/components/visual/TrainingSteps";
 import ClaudeHub from "@/components/visual/ClaudeHub";
 import ClaudeParts from "@/components/visual/ClaudeParts";
+import Icon from "@/components/visual/Icon";
 
 /** The public Fieldhouse demo: a copy for each visitor, apart from the passcode demo used on client calls. */
 const FIELDHOUSE = demoUrl("/fieldhouse");
@@ -37,10 +38,24 @@ export default function FittedWork() {
           </div>
           <div>
             <h2 className="display">
-              Built to order. Fitted to what you <span className="ac">already run</span>.
+              Built to order. Fitted to what you <span className="ac">already run</span>
             </h2>
+            <nav className="offer-jump" aria-label="What we build">
+              <a href="#claude">
+                <Icon name="skills" size={20} />
+                Claude, set up properly
+              </a>
+              <a href="#crm">
+                <Icon name="artifacts" size={20} />
+                Custom CRMs and software
+              </a>
+              <a href="#training">
+                <Icon name="test" size={20} />
+                Your team, trained
+              </a>
+            </nav>
             <div className="offers">
-              <article className="offer split">
+              <article className="offer split" id="claude">
                 <div className="split-copy">
                   <div className="mono">
                     <b>01</b>Set up
@@ -49,6 +64,9 @@ export default function FittedWork() {
                   <p>
                     Most firms that have Claude have everyone using it their own way. We set it up once for the whole team, so it knows your
                     business, connects to your email, files and CRM, and keeps customer data where it should be.
+                  </p>
+                  <p>
+                    We also teach your team to run it from a browser or a phone, so the work carries on away from the desk.
                   </p>
                   <Included
                     items={[
@@ -68,7 +86,7 @@ export default function FittedWork() {
                 </div>
                 <ClaudeParts />
               </article>
-              <article className="offer split">
+              <article className="offer split" id="crm">
                 <div className="split-copy">
                   <div className="mono">
                     <b>02</b>Build
@@ -103,7 +121,7 @@ export default function FittedWork() {
                   <CrmPreview />
                 </div>
               </article>
-              <article className="offer split">
+              <article className="offer split" id="training">
                 <div className="split-copy">
                   <div className="mono">
                     <b>03</b>Hand over

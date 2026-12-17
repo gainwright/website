@@ -27,7 +27,7 @@ export default function DemosHome() {
             </div>
             <div>
               <h1 className="display">
-                Play with things <span className="ac">we built</span>.
+                Play with things <span className="ac">we built</span>
               </h1>
               <p className="lede" style={{ marginTop: "24px" }}>
                 Each one is a made-up business with made-up data, so click anything and change anything. Nothing you do reaches

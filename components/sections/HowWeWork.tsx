@@ -8,7 +8,7 @@ export default function HowWeWork() {
           </div>
           <div>
             <h2 className="display">
-              First call to fitted in about <span className="ac">eight weeks</span>.
+              First call to fitted in about <span className="ac">eight weeks</span>
             </h2>
             <p className="lede" style={{ marginTop: "24px" }}>
               A typical job, with a three day Gain Audit. Larger ones run to five. One fixed price for the Gain Audit and one for the build, each agreed before we start.

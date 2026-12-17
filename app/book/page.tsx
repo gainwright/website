@@ -44,7 +44,7 @@ export default async function Book({ searchParams }: { searchParams: Promise<Rec
             </div>
             <div>
               <h1 className="display" style={{ fontSize: "clamp(34px,4.4vw,62px)" }}>
-                Book your 20 minute <span className="ac">call</span>.
+                Book your 20 minute <span className="ac">call</span>
               </h1>
               <div className="book-intro">
                 <p className="lede">

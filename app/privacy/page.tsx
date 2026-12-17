@@ -5,7 +5,7 @@ export const metadata: Metadata = { title: "Privacy · Gainwright" };
 
 export default function Privacy() {
   return (
-    <LegalPage label="Privacy" title="What we do with your data." updated="16 December 2026">
+    <LegalPage label="Privacy" title="What we do with your data" updated="16 December 2026">
       <h2>The short version</h2>
       <p>
         Gainwright runs this site at gainwright.ai. We do not set tracking cookies or sell anything to advertisers. We count

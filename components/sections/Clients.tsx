@@ -8,7 +8,7 @@ export default function Clients() {
           </div>
           <div>
             <h2 className="display">
-              In their <span className="ac">words</span>.
+              In their <span className="ac">words</span>
             </h2>
             <div className="voices">
               <figure className="voice">

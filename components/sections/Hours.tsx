@@ -8,7 +8,7 @@ export default function Hours() {
           </div>
           <div>
             <h2 className="display">
-              Two and a half months a year, back on the work that <span className="ac">pays</span>.
+              Two and a half months a year, back on the work that <span className="ac">pays</span>
             </h2>
             <p className="lede" style={{ marginTop: "24px" }}>
               UK owners spend about eleven hours a week on admin and finance. Fitted agents take the routine part. The people who did it get
