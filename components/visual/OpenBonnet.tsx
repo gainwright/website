@@ -3,9 +3,9 @@
 import { useAuto } from "@/components/interactive/useAuto";
 
 /**
- * A photograph of a car with its bonnet up, in two views the visitor switches between. "The
- * paintwork" shows the whole car and what a developer polishes. "Under the bonnet" moves in on the
- * engine and marks what an engineer works on. Places are in percent of the picture.
+ * Two photographs of one car, bonnet shut and bonnet up, that the visitor switches between. "The
+ * paintwork" shows the car closed and what a developer polishes. "Under the bonnet" fades to the
+ * open car, moves in on the engine and marks what an engineer works on. Places are in percent.
  */
 const ZOOM = 1.75;
 const ORIGIN = { x: 53, y: 46 };
@@ -17,7 +17,7 @@ const VIEWS = [
     spots: [
       { x: 16, y: 30, text: "App screens" },
       { x: 27, y: 63, text: "Website" },
-      { x: 70, y: 76, text: "Logo" },
+      { x: 70, y: 74, text: "Logo", up: true },
     ],
   },
   {
@@ -47,6 +47,19 @@ export default function OpenBonnet() {
           width="1280"
           height="720"
           loading="lazy"
+          decoding="async"
+          style={{ transform: `scale(${zoom})`, transformOrigin: `${ORIGIN.x}% ${ORIGIN.y}%` }}
+        />
+        {/* The same car with the bonnet shut, laid over the first photo and faded out to open it. */}
+        <img
+          className="bonnet-shut"
+          src="/images/plate-05-paintwork.webp"
+          alt=""
+          aria-hidden="true"
+          width="1280"
+          height="720"
+          loading="lazy"
+          decoding="async"
           style={{ transform: `scale(${zoom})`, transformOrigin: `${ORIGIN.x}% ${ORIGIN.y}%` }}
         />
         {VIEWS.map((v) =>
