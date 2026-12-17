@@ -8,6 +8,7 @@ export default function Hero() {
             <h1 className="display">
               AI that earns its <span className="ac">keep</span>
             </h1>
+            <p className="display hero-sub">Every company needs AI, they just don&apos;t know how to use it yet</p>
           </div>
           <div>
             <p className="lede">
