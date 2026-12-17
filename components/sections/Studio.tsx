@@ -74,7 +74,7 @@ export default function Studio() {
                 </div>
                 <details className="fold">
                   <summary>
-                    <span className="k">The name and the numbers</span>
+                    <span className="k">The name</span>
                     <span className="hint" />
                   </summary>
                   <div className="inner">
@@ -86,12 +86,6 @@ export default function Studio() {
                         A maker or builder of a particular thing: shipwright, millwright, wheelwright, playwright. From the Old English{" "}
                         <em>wryhta</em>, a worker. We took the name because it describes the job.
                       </p>
-                    </div>
-                    <div className="people" style={{ marginTop: "0" }}>
-                      <div className="person">
-                        <div className="mono">How many</div>
-                        <p>A small number of businesses at a time. Enough to do each one properly.</p>
-                      </div>
                     </div>
                   </div>
                 </details>
