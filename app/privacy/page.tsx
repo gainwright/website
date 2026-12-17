@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import CountMe from "@/components/CountMe";
 import LegalPage from "@/components/LegalPage";
 
 export const metadata: Metadata = { title: "Privacy · Gainwright" };
@@ -23,11 +24,16 @@ export default function Privacy() {
         no cookies, does not follow you across other sites and does not build a profile of you. We do not set marketing cookies. The site remembers your choice of light or dark version in your own browser, and nowhere else.
       </p>
       <p>
-        We also use PostHog, hosted in the EU, to see how the site is used: which sections are read, which buttons are pressed and where people
-        leave. It may record a visit as a replay of the page, so we can see where the site is confusing. It is set up to keep nothing in your
-        browser, so it does not recognise you on a later visit. Anything typed into a box is hidden from it, and the booking page is not
-        recorded. If your browser sends a Do Not Track signal, PostHog is switched off for you.
+        We also use PostHog, hosted in the EU, to see how the site is used, so we can make it better: which sections are read, which buttons are
+        pressed, where people leave, and heatmaps of where they move, click and scroll. We look at this for visitors as a group. We do not record your
+        visit. PostHog keeps nothing in your browser, so it does not recognise you on a later visit, and it is not sent anything you type.
+        On the booking page it only counts the visit.
       </p>
+      <p>
+        If you would rather PostHog did not count you, press the button. We keep one small cookie to remember that, for 13 months. If your
+        browser sends a Do Not Track signal, PostHog is already off for you.
+      </p>
+      <CountMe />
       <p>
         The site is served through Cloudflare from a server hosted with Hetzner. Both process limited request data, such as your IP address,
         browser version and the page you asked for, for security and to deliver the page. The typeface is served from our own address.
