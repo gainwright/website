@@ -69,7 +69,11 @@ export default function Clients() {
                   <div className="vby">
                     <img src="/images/charlie-tillett.webp" alt="Charlie Tillett" width="192" height="192" loading="lazy" decoding="async" />
                     <div>
-                      <b>Charlie Tillett</b>
+                      <b>
+                        <a href="https://www.linkedin.com/in/charliertillett/" target="_blank" rel="noopener">
+                          Charlie Tillett
+                        </a>
+                      </b>
                       <span className="mono">
                         <a href="https://tillettfilm.com" target="_blank" rel="noopener">
                           Tillett Film
@@ -108,7 +112,11 @@ export default function Clients() {
                   <div className="vby">
                     <img src="/images/luke-heaver.webp" alt="Luke Heaver" width="192" height="192" loading="lazy" decoding="async" />
                     <div>
-                      <b>Luke Heaver</b>
+                      <b>
+                        <a href="https://www.linkedin.com/in/luke-heaver-2a9964a7/" target="_blank" rel="noopener">
+                          Luke Heaver
+                        </a>
+                      </b>
                       <span className="mono">
                         <a href="https://exactag.co.uk/" target="_blank" rel="noopener">
                           Exact Architectural Glazing
