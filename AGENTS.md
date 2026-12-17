@@ -34,5 +34,5 @@ These come from Don, the owner. Each one is here because he had to say it. Follo
 - Lighthouse on a phone stays above 90: lazy-load what is below the fold, WebP at the size shown, no third-party fonts or scripts in the first paint.
 
 **Privacy**
-- No cookies and nothing kept in the visitor's browser beyond their own light or dark choice. Analytics is PostHog in memory mode; nothing a visitor types goes to it, and addresses are sent without query strings.
+- No cookies and nothing kept in the visitor's browser beyond their own light or dark choice. The one exception is Calendly on /book, which is covered in the privacy policy. Nothing goes between a visitor and the calendar: no banner, no button to show it (Don, 17 December 2026). Analytics is PostHog in memory mode; nothing a visitor types goes to it, and addresses are sent without query strings.
 - `.data/` never goes in git. The repo is public.
