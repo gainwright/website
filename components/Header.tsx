@@ -1,8 +1,10 @@
-export default function Header() {
+/** On the home page the links move down the page; from any other page they go to the home page first. */
+export default function Header({ home = false }: { home?: boolean }) {
+  const to = (id: string) => `${home ? "" : "/"}#${id}`;
   return (
     <header className="hdr" id="top" data-open="false">
       <div className="wrap">
-        <a className="brand" href="#top" aria-label="Gainwright home">
+        <a className="brand" href={home ? "#top" : "/"} aria-label="Gainwright home">
           <svg viewBox="0 0 64 64" aria-hidden="true">
             <rect x="8" y="8" width="48" height="12" fill="var(--fg)" />
             <rect x="8" y="8" width="12" height="48" fill="var(--fg)" />
@@ -16,22 +18,24 @@ export default function Header() {
           <span className="mono tag">AI · fitted</span>
         </a>
         <nav className="nav" aria-label="Primary">
-          <a href="#studio">Who we are</a> <a href="#hours">The hours</a> <a href="#first-call">The 20 Min Call</a> <a href="#audit">The Gain Audit</a>{" "}
-          <a href="#fitted">What we build</a> <a href="#clients">In Their Words</a> <a href="#how">How we work</a> <a href="#apply">Contact</a>{" "}
+          <a href={to("studio")}>Who we are</a> <a href={to("hours")}>The hours</a> <a href={to("first-call")}>The 20 Min Call</a> <a href={to("audit")}>The Gain Audit</a>{" "}
+          <a href={to("fitted")}>What we build</a> <a href={to("clients")}>In Their Words</a> <a href={to("how")}>How we work</a> <a href={to("apply")}>Contact</a>{" "}
           <a href="/book" className="only-menu">
             Book your 20 minute call →
           </a>
         </nav>
         <div className="hdr-right">
-          <button
-            className="detail-btn"
-            id="detailBtn"
-            type="button"
-            aria-pressed="false"
-            title="Open every fold on the page at once, or close them all"
-          >
-            <span>Show all detail</span>
-          </button>{" "}
+          {home && (
+            <button
+              className="detail-btn"
+              id="detailBtn"
+              type="button"
+              aria-pressed="false"
+              title="Open every fold on the page at once, or close them all"
+            >
+              <span>Show all detail</span>
+            </button>
+          )}{" "}
           <button className="theme" id="themeBtn" type="button" aria-label="Switch between sheet and blueprint">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="1.6" />

@@ -13,12 +13,16 @@ const WIDGETS: [string, string][] = [
   [".hero .model, .hero .seg", "hero model"],
   [".bonnet", "car bonnet"],
   [".calc", "hours calculator"],
+  [".day", "day in the room"],
   [".call-steps, .call-photo", "20 minute call"],
   [".audit-viz, .rm", "audit report"],
   [".hub", "claude diagram"],
   [".parts", "claude parts"],
   [".crm", "crm preview"],
   [".train", "training steps"],
+  [".rules", "data rules"],
+  [".trail", "one job"],
+  [".book", "playbook"],
   [".fold", "what is included"],
 ];
 

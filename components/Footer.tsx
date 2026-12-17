@@ -1,10 +1,11 @@
-export default function Footer() {
+export default function Footer({ home = false }: { home?: boolean }) {
+  const to = (id: string) => `${home ? "" : "/"}#${id}`;
   return (
     <footer className="ftr">
       <div className="wrap">
         <div className="ftr-top">
           <div>
-            <a className="brand" href="#top" aria-label="Gainwright home">
+            <a className="brand" href={home ? "#top" : "/"} aria-label="Gainwright home">
               <svg viewBox="0 0 64 64" aria-hidden="true">
                 <rect x="8" y="8" width="48" height="12" fill="var(--fg)" />
                 <rect x="8" y="8" width="12" height="48" fill="var(--fg)" />
@@ -21,22 +22,22 @@ export default function Footer() {
             <div className="mono">Index</div>
             <ul>
               <li>
-                <a href="#studio">Who we are</a>
+                <a href={to("studio")}>Who we are</a>
               </li>
               <li>
-                <a href="#hours">The hours</a>
+                <a href={to("hours")}>The hours</a>
               </li>
               <li>
-                <a href="#first-call">The 20 minute call</a>
+                <a href={to("first-call")}>The 20 minute call</a>
               </li>
               <li>
-                <a href="#audit">The Gain Audit</a>
+                <a href={to("audit")}>The Gain Audit</a>
               </li>
               <li>
-                <a href="#fitted">What we build</a>
+                <a href={to("fitted")}>What we build</a>
               </li>
               <li>
-                <a href="#how">How we work</a>
+                <a href={to("how")}>How we work</a>
               </li>
               <li>
                 <a href="/book">

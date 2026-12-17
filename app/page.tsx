@@ -30,9 +30,9 @@ const business = {
   makesOffer: [
     { "@type": "Offer", name: "A free 20 minute call", url: "https://gainwright.ai/book", price: "0", priceCurrency: "GBP" },
     { "@type": "Offer", name: "The Gain Audit" },
-    { "@type": "Offer", name: "Claude, set up properly" },
-    { "@type": "Offer", name: "Custom CRMs and software" },
-    { "@type": "Offer", name: "Team training" },
+    { "@type": "Offer", name: "Claude, set up properly", url: "https://gainwright.ai/claude" },
+    { "@type": "Offer", name: "Custom CRMs and software", url: "https://gainwright.ai/crm" },
+    { "@type": "Offer", name: "Team training", url: "https://gainwright.ai/training" },
   ],
 };
 
@@ -40,7 +40,7 @@ export default function Page() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(business).replace(/</g, "\\u003c") }} />
-      <Header />
+      <Header home />
       <main>
         <Hero />
         <Studio />
@@ -52,7 +52,7 @@ export default function Page() {
         <HowWeWork />
         <BookACall />
       </main>
-      <Footer />
+      <Footer home />
       <SiteInteractions />
     </>
   );

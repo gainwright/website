@@ -80,6 +80,12 @@ const PATHS: Record<string, React.ReactNode> = {
       <path d="M8 8v10M18 11c0 4.5-10 2-10 6.5" />
     </>
   ),
+  key: (
+    <>
+      <circle cx="8.5" cy="13" r="4.5" />
+      <path d="M13 13h9v4M18 13v3" />
+    </>
+  ),
   report: (
     <>
       <path d="M7 4h9l4 4v14H7z" />
