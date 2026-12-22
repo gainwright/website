@@ -413,8 +413,9 @@ p{margin:0}
 .form,.voice,.book-card,.card,.price-card,.offer,.calc,.calc .out,.plate,.defn,.guide-cover,.book-cal{border-radius:var(--r-card)}
 .seg,.plate,.guide-cover,.book-cal{overflow:hidden}
 .detail-btn{white-space:nowrap}
-/* eight nav links: drop the tag beside the logo and tighten the links until there is room for both */
-@media (max-width:1620px){.hdr .tag{display:none}.nav{gap:18px}}
+/* nine nav links: drop the tag beside the logo and tighten the links until there is room for both */
+@media (max-width:1620px){.hdr .tag{display:none}}
+@media (min-width:1401px){.hdr .wrap{gap:16px}.nav{gap:14px;font-size:14px}}
 
 .chips button[hidden]{display:none}
 .ask-note{margin:0;font-size:14.5px;line-height:1.5;color:var(--muted);max-width:44em}
