@@ -22,8 +22,8 @@ export default function Header({ home = false }: { home?: boolean }) {
         <nav className="nav" aria-label="Primary">
           <a href={to("studio")}>Who we are</a> <a href={to("catch-up")}>Where to start</a> <a href={to("first-call")}>The 20 Min Call</a> <a href={to("audit")}>The Gain Audit</a>{" "}
           <a href={to("fitted")}>What we build</a>{" "}
-          <a href={FIELDHOUSE} target="_blank" rel="noopener">
-            Demos
+          <a href={FIELDHOUSE} target="_blank" rel="noopener" className="in-menu">
+            Demo Showcase
           </a>{" "}
           <a href={to("clients")}>In Their Words</a> <a href={to("how")}>How we work</a> <a href={to("apply")}>Contact</a>{" "}
           <a href="/book" className="only-menu">
@@ -31,17 +31,9 @@ export default function Header({ home = false }: { home?: boolean }) {
           </a>
         </nav>
         <div className="hdr-right">
-          {home && (
-            <button
-              className="detail-btn"
-              id="detailBtn"
-              type="button"
-              aria-pressed="false"
-              title="Open every fold on the page at once, or close them all"
-            >
-              <span>Show all detail</span>
-            </button>
-          )}{" "}
+          <a className="btn ghost demo-btn" href={FIELDHOUSE} target="_blank" rel="noopener">
+            Demo Showcase
+          </a>{" "}
           <button className="theme" id="themeBtn" type="button" aria-label="Switch between sheet and blueprint">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="1.6" />
