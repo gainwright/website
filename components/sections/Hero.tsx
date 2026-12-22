@@ -25,12 +25,14 @@ export default function Hero() {
             </div>
           </div>
         </div>
-        <div className="hero-fig">
+        <div className="hero-fig" data-shows="fitted">
           <div className="fig-head">
             <div className="mono">
-              Fig. 01: a £3m business, as fitted
+              Fig. 01: a £3m business, as <span className="when-fitted">fitted</span>
+              <span className="when-found">found</span>
               <br />
-              Accounts · inbox · CRM · sheets · calendar · files · Claude in the middle
+              Accounts · inbox · CRM · sheets · calendar · files · <span className="when-fitted">Claude</span>
+              <span className="when-found">you</span> in the middle
             </div>
             <svg width="26" height="26" viewBox="0 0 64 64" aria-hidden="true">
               <rect x="8" y="8" width="48" height="12" fill="var(--muted)" />
@@ -49,11 +51,15 @@ export default function Hero() {
                 <g fill="var(--model-block)" stroke="var(--border)">
                   <path d="M90 160 L130 138 L170 160 L170 200 L130 222 L90 200 Z" />
                   <path d="M230 120 L270 98 L310 120 L310 150 L270 172 L230 150 Z" />
-                  <path d="M110 230 L150 208 L190 230 L190 250 L150 272 L110 250 Z" />
                   <path d="M250 200 L290 178 L330 200 L330 240 L290 262 L250 240 Z" />
                 </g>
                 <g fill="var(--accent)">
                   <path d="M180 150 L220 128 L260 150 L260 210 L220 232 L180 210 Z" />
+                </g>
+                <path d="M190 226 L152 246" stroke="var(--accent)" strokeWidth="4" />
+                <g fill="var(--fg)">
+                  <circle cx="140" cy="204" r="7" />
+                  <path d="M131 214 h18 v24 h-3 v24 h-5 v-20 h-2 v20 h-5 v-24 h-3 Z" />
                 </g>
               </svg>
             </div>

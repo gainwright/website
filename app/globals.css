@@ -118,6 +118,10 @@ p{margin:0}
 .model .lbl{position:absolute;transform:translate(-50%,-100%);pointer-events:none;white-space:nowrap;font-family:var(--font-mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--fg-soft);background:color-mix(in srgb,var(--bg) 82%,transparent);padding:3px 6px;border:1px solid var(--border-soft);opacity:0;transition:opacity .4s}
 .model .lbl.on{opacity:1}
 .model .lbl.ac{color:var(--accent);border-color:var(--accent)}
+.model .lbl.you{color:var(--bg);background:var(--fg);border-color:var(--fg);z-index:1}
+/* the caption follows the model: data-shows is set by lib/hero3d.js */
+.hero-fig .when-found,.hero-fig[data-shows="found"] .when-fitted{display:none}
+.hero-fig[data-shows="found"] .when-found{display:inline}
 .model-fallback{position:absolute;inset:0;display:none}
 .model[data-fallback="true"] .model-fallback{display:block}
 .model[data-fallback="true"] canvas{display:none}
