@@ -29,7 +29,7 @@ These come from Don, the owner. Each one is here because he had to say it. Follo
 **Visuals**
 - A visual before a paragraph. Every option, card or service gets a picture or icon of its own, and what can be interactive is.
 - Photographs are "plates": near-monochrome with one cobalt blue object. Nothing cartoony.
-- One link to the Fieldhouse demo from the home page, and one main button per section.
+- One link to the Fieldhouse demo in the body of the home page, plus "Demos" in the header menu (Don, 22 December 2026), and one main button per section.
 - One testimonial per row, each with a big figure.
 
 **Layout, checked before shipping**

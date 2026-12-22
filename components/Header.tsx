@@ -1,3 +1,5 @@
+import { FIELDHOUSE } from "@/lib/demos";
+
 /** On the home page the links move down the page; from any other page they go to the home page first. */
 export default function Header({ home = false }: { home?: boolean }) {
   const to = (id: string) => `${home ? "" : "/"}#${id}`;
@@ -19,7 +21,11 @@ export default function Header({ home = false }: { home?: boolean }) {
         </a>
         <nav className="nav" aria-label="Primary">
           <a href={to("studio")}>Who we are</a> <a href={to("catch-up")}>Where to start</a> <a href={to("first-call")}>The 20 Min Call</a> <a href={to("audit")}>The Gain Audit</a>{" "}
-          <a href={to("fitted")}>What we build</a> <a href={to("clients")}>In Their Words</a> <a href={to("how")}>How we work</a> <a href={to("apply")}>Contact</a>{" "}
+          <a href={to("fitted")}>What we build</a>{" "}
+          <a href={FIELDHOUSE} target="_blank" rel="noopener">
+            Demos
+          </a>{" "}
+          <a href={to("clients")}>In Their Words</a> <a href={to("how")}>How we work</a> <a href={to("apply")}>Contact</a>{" "}
           <a href="/book" className="only-menu">
             Book your 20 minute call →
           </a>
