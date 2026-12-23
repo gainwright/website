@@ -1,34 +1,31 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { mountScene } from "@/lib/scroll-scene";
-
-/** The photographs give way to the rendered engine by here. Past it the page's CSS does nothing with the scroll. */
-const PHOTOS = [0, 0.42] as const;
+import { mountScene, STACKED } from "@/lib/scroll-scene";
 
 /** What each stretch of the scroll says, 0 to 1 down the scene. */
 const BEATS = [
   {
     from: 0,
-    to: 0.12,
+    to: 0.1,
     title: "A developer polishes the paintwork",
     text: "It makes the outside look nice, and the car still drives the same.",
   },
   {
-    from: 0.14,
-    to: 0.35,
+    from: 0.12,
+    to: 0.3,
     title: "We open the bonnet",
     text: "We look at how a job gets from the first phone call to the invoice, and where AI fits on the way.",
   },
   {
-    from: 0.38,
-    to: 0.6,
+    from: 0.33,
+    to: 0.61,
     title: "We take it apart to see how it runs",
     text: "Some businesses need more than a respray. That's open-heart surgery, and it's the work we do.",
   },
   {
-    from: 0.63,
-    to: 0.81,
+    from: 0.64,
+    to: 0.82,
     title: "Every part is something you already use",
     text: "Claude sits on top and works with all of it.",
   },
@@ -39,48 +36,40 @@ const BEATS = [
 const PARTS = [
   { track: "claude", text: "Claude", ac: true },
   { track: "scheduling", text: "Scheduling" },
-  { track: "quotes", text: "Quotes", left: true },
+  { track: "quotes", text: "Quotes", up: true },
   { track: "jobs", text: "Jobs" },
   { track: "invoicing", text: "Invoicing" },
 ];
 
 /**
- * A car with its bonnet shut, then open, then its engine taken apart and put back, moved by the scrollbar.
- * The car is two photographs and the engine is a set of pictures in public/scenes/engine, which load
- * when the visitor is a screen away.
+ * A car in a workshop: its bonnet opens, its engine lifts out and comes apart, and it all goes back, moved by the
+ * scrollbar. The pictures are in public/scenes/engine, made by docs/scenes/engine_film.py. They load when the visitor
+ * is a screen away, and until then, or without JavaScript, a photograph stands in for them.
  */
 export default function BonnetScene() {
   const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => (ref.current ? mountScene(ref.current, "/scenes/engine/", { still: 0.72, shade: PHOTOS }) : undefined), []);
+  useEffect(() => (ref.current ? mountScene(ref.current, "/scenes/engine/", { still: 0.72, shade: [0, 0] }) : undefined), []);
   return (
     <div className="scene bonnet" id="partner" ref={ref}>
       <div className="scene-stage">
-        <div className="mono scene-label">
-          <b>Engineers, not developers</b>What that means for you
-        </div>
-        <div className="scene-photo">
-          <img
-            src="/images/plate-05-under-the-bonnet.webp"
-            alt="A classic car in a workshop with its bonnet propped open and a lamp over the engine. The engine's blue cover is the only colour in the picture."
-            width="1280"
-            height="720"
-            loading="lazy"
-            decoding="async"
-          />
-          {/* The same car with the bonnet shut, laid over the first photo and faded out to open it. */}
-          <img className="scene-shut" src="/images/plate-05-paintwork.webp" alt="" width="1280" height="720" loading="lazy" decoding="async" />
-        </div>
+        <picture>
+          <source media={STACKED} srcSet="/images/plate-05-workshop-phone.webp" />
+          <img className="scene-photo" src="/images/plate-05-workshop.webp" alt="" width="1920" height="1080" loading="lazy" decoding="async" />
+        </picture>
         <canvas
           className="scene-canvas"
           role="img"
-          aria-label="The car's engine with its parts pulled apart. The blue cover on top is labelled Claude, and the parts under it Scheduling, Quotes, Jobs and Invoicing."
+          aria-label="A classic car in a dark workshop. Its engine has lifted out over the open bonnet and hangs in the air in pieces. The blue cover on top is labelled Claude, and the parts under it Scheduling, Quotes, Jobs and Invoicing."
         />
+        <div className="mono scene-label">
+          <b>Engineers, not developers</b>What that means for you
+        </div>
         {PARTS.map((p) => (
           <span
             key={p.track}
-            className={`scene-part mono${p.ac ? " ac" : ""}${p.left ? " left" : ""}`}
+            className={`scene-part mono${p.ac ? " ac" : ""}${p.up ? " up" : ""}`}
             data-from="0.65"
-            data-to="0.81"
+            data-to="0.82"
             data-track={p.track}
             aria-hidden="true"
           >

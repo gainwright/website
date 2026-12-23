@@ -812,15 +812,18 @@ a:hover>.shot,a:hover .shot{transform:translateY(-4px) rotate(-.2deg);box-shadow
 @media (max-width:900px){.gap{grid-template-columns:1fr}}
 @media (max-width:520px){.gap-one{grid-template-columns:110px minmax(0,1fr);gap:18px}.gap-dots{gap:3px}}
 
-/* The car and its engine, moved by the scrollbar (BonnetScene.tsx). --p is how far down the scene the page is while the
-   photographs show, and --on is how far in each piece of text is, both 0 to 1 and set by lib/scroll-scene.ts. */
-.scene{--top:calc(64px + env(safe-area-inset-top,0px));--stage:calc(100svh - var(--top));--edge:max(var(--gutter),calc((100vw - var(--max)) / 2 + var(--gutter)));--gone:clamp(0,(var(--p,0) - .33) * 14,1);position:relative;height:calc(440svh + var(--stage));margin-top:clamp(48px,6vw,88px);border-block:1px solid var(--border)}
+/* The car and its engine, moved by the scrollbar (BonnetScene.tsx). It is a photograph of a dark workshop, so its colours
+   are its own in both themes. --on is how far in each piece of text is, 0 to 1, set by lib/scroll-scene.ts. */
+.scene{--bg:#08090a;--fg:#fff;--fg-soft:#d3d7da;--muted:#a9afb4;--border:#34383b;--accent:#2257e6;--accent-fg:#fff;color-scheme:dark;background:var(--bg);color:var(--fg);
+  --top:calc(64px + env(safe-area-inset-top,0px));--stage:calc(100svh - var(--top));--edge:max(var(--gutter),calc((100vw - var(--max)) / 2 + var(--gutter)));position:relative;height:calc(440svh + var(--stage));margin-top:clamp(48px,6vw,88px)}
 .scene-stage{position:sticky;top:var(--top);height:var(--stage);overflow:clip}
 .scene-label{position:absolute;z-index:1;top:clamp(18px,3svh,32px);left:var(--edge);right:var(--gutter-r)}
-.scene-photo{position:absolute;left:65%;top:50%;width:min(56vw,124svh,980px);translate:-50% -50%;overflow:hidden;border-radius:var(--r-card);border:1px solid var(--border);background:#111;opacity:calc(1 - var(--gone))}
-.scene-photo img{width:100%;height:auto;transform-origin:53% 46%;scale:calc(1 + clamp(0,(var(--p,0) - .2) * 6,1) * 1.1)}
-.scene-photo .scene-shut{position:absolute;inset:0;opacity:calc(1 - clamp(0,(var(--p,0) - .1) * 14,1))}
-.scene-canvas{position:absolute;inset:0;left:4%;width:100%;height:100%;opacity:var(--gone)}
+.scene-label b{color:#86a5ff}
+/* The whole picture always shows, against the right. Its edges fade into the stage, and its left is dimmed for the words. */
+.scene-photo,.scene-canvas{position:absolute;right:0;top:50%;translate:0 -50%;width:min(100%,calc(var(--stage) * 16 / 9));height:auto;aspect-ratio:16/9;--sides:#0000 0,#0007 14%,#0008 26%,#000 44%;--ends:#000 0,#000 100%;
+  -webkit-mask:linear-gradient(90deg,var(--sides)),linear-gradient(var(--ends));-webkit-mask-composite:source-in;mask:linear-gradient(90deg,var(--sides)),linear-gradient(var(--ends));mask-composite:intersect}
+.scene[data-ready] .scene-photo{visibility:hidden}
+@media (max-aspect-ratio:8/5){.scene-photo,.scene-canvas{--ends:#0000 0,#000 9%,#000 88%,#0000 100%}}
 .beat{position:absolute;left:var(--edge);top:50%;width:min(29vw,420px);transform:translateY(-50%);display:grid;gap:18px;justify-items:start;opacity:var(--on,0);translate:0 calc((1 - var(--on,0)) * 14px)}
 .beat:first-of-type{opacity:var(--on,1)}
 .beat h3.display{font-size:clamp(30px,3.5vw,54px);line-height:1}
@@ -831,9 +834,9 @@ a:hover>.shot,a:hover .shot{transform:translateY(-4px) rotate(-.2deg);box-shadow
 .scene-part::before{content:"";position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:50%;background:var(--fg);border:2px solid var(--bg)}
 .scene-part::after{content:"";position:absolute;left:5px;top:-1px;height:2px;width:calc(28px * var(--on,0));background:var(--fg)}
 .scene-part b{position:absolute;left:33px;top:-14px;margin:0;padding:6px 10px;border-radius:var(--r-ctl);background:var(--fg);color:var(--bg);white-space:nowrap;box-shadow:0 0 0 1px var(--bg)}
-.scene-part.left::after{left:auto;right:5px}
-.scene-part.left b{left:auto;right:33px}
-.scene-part.ac::before,.scene-part.ac::after,.scene-part.ac b{background:var(--accent);color:var(--accent-fg)}
+.scene-part.up::after{left:-1px;top:auto;bottom:5px;width:2px;height:calc(28px * var(--on,0))}
+.scene-part.up b{left:-16px;top:auto;bottom:33px}
+.scene-part.ac b{color:var(--accent)}
 .scene + .wrap{margin-top:clamp(36px,4vw,56px)}
 @media (max-width:560px){.scene{--top:calc(58px + env(safe-area-inset-top,0px))}}
 /* Phones, and tablets held upright: words above, engine below. lib/scroll-scene.ts picks the smaller pictures by the same rule. */
@@ -841,25 +844,24 @@ a:hover>.shot,a:hover .shot{transform:translateY(-4px) rotate(-.2deg);box-shadow
   .scene-label{letter-spacing:.045em}
   .beat{top:clamp(48px,8svh,84px);width:auto;right:var(--gutter-r);transform:none;gap:12px}
   .beat h3.display{font-size:clamp(28px,8vw,52px);max-width:13em}
-  .scene-photo{left:50%;top:auto;bottom:clamp(20px,9svh,110px);width:calc(100% - 2 * var(--gutter));translate:-50% 0}
-  .scene-canvas{inset:auto 0 4svh;height:min(58svh,100vw)}
+  .scene-photo,.scene-canvas{top:auto;bottom:clamp(0px,calc((var(--stage) - 230px - 100vw * 5 / 6) / 2),20svh);translate:none;width:100%;aspect-ratio:6/5;--sides:#000 0,#000 100%;--ends:#0000 0,#000 10%,#000 88%,#0000 100%}
   .scene-part b{left:23px;padding:5px 8px;font-size:10px}
   .scene-part::after{width:calc(18px * var(--on,0))}
-  .scene-part.left::after{left:-1px;right:auto;top:auto;bottom:5px;width:2px;height:calc(18px * var(--on,0))}
-  .scene-part.left b{left:-16px;right:auto;top:auto;bottom:23px}
+  .scene-part.up::after{width:2px;height:calc(18px * var(--on,0))}
+  .scene-part.up b{left:-16px;bottom:23px}
 }
 /* A phone on its side has no room for the label. */
 @media (max-height:480px){.scene-label{display:none}}
-/* Less motion asked for, or no JavaScript: the open car, the engine apart, and every word, one after another.
-   The build drops a plain "translate:0 0" here as if it did nothing, so it is set through --unmoved. */
+/* Less motion asked for, or no JavaScript: one picture (the engine apart, or without JavaScript the car) and every word,
+   one after another. The build drops a plain "translate:0 0" here as if it did nothing, so it is set through --unmoved. */
 @media (prefers-reduced-motion:reduce),(scripting:none){
   .scene{--unmoved:0 0;height:auto;padding-bottom:40px}
   .scene-stage{position:relative;top:0;height:auto;overflow:visible;display:grid;gap:32px;padding-inline:var(--edge)}
-  .scene-label,.beat,.scene-photo{position:relative;inset:auto;left:auto;top:auto;bottom:auto;right:auto;translate:var(--unmoved);transform:none;width:auto;opacity:1}
+  .scene-label,.beat{position:relative;inset:auto;translate:var(--unmoved);transform:none;width:auto;opacity:1}
   .scene-label{margin-top:32px}
-  .scene-photo{max-width:980px}
-  .scene-photo img{scale:1}
-  .scene-photo .scene-shut{display:none}
-  .scene-canvas{position:relative;inset:auto;left:0;height:56svh;opacity:1}
+  .scene-photo,.scene-canvas{position:relative;inset:auto;translate:var(--unmoved);width:100%;--sides:#000 0,#000 100%}
+  .scene-canvas{grid-row:2}
+  .scene picture{position:absolute;inset:0;visibility:hidden}
   .beat{pointer-events:auto}
 }
+@media (scripting:none){.scene picture{position:static;visibility:visible}.scene-canvas,.scene-part{display:none}}

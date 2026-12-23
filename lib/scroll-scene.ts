@@ -5,10 +5,11 @@
 type Track = readonly (readonly [progress: number, x: number, y: number])[];
 /**
  * `at` is each picture's place in the scene, 0 to 1. They are closer together where things move fast.
+ * `of` is which picture goes in each place, when some are shown more than once: closing can be opening backwards.
  * `made` changes with the pictures, and goes in their addresses, as browsers keep them for hours under the same name.
  * `boxes` is where each one sits in the whole width and height: the empty space round the object is cut off, as it is much of the memory.
  */
-type PictureSet = { dir: string; count: number; width: number; height: number; ext: string; made?: string; at?: number[]; boxes?: number[][]; tracks?: Record<string, Track>; sharp?: Sharp };
+type PictureSet = { dir: string; count: number; width: number; height: number; ext: string; made?: string; at?: number[]; of?: number[]; boxes?: number[][]; tracks?: Record<string, Track>; sharp?: Sharp };
 /** The same pictures at full size, too big to keep them all: only those near the scroll, or the one it rests on. */
 type Sharp = { dir: string; width: number; height: number; ext: string; made?: string; boxes: number[][] };
 type Manifest = { desktop: PictureSet; mobile?: PictureSet };
@@ -28,7 +29,7 @@ export type Source = {
 
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 /** Phones, and tablets held upright: where the words go above the object. The page's CSS uses the same. */
-const STACKED = "(max-width: 767px), (max-width: 1024px) and (orientation: portrait)";
+export const STACKED = "(max-width: 767px), (max-width: 1024px) and (orientation: portrait)";
 export const CALM = "(prefers-reduced-motion: reduce)";
 /** How quickly the picture comes to rest after the scroll has stopped, beside `smooth` while it moves. */
 const SETTLE = 12;
@@ -61,14 +62,16 @@ export async function pictures(base: string, { onLoad, signal, only, cover = fal
   let size = 0;
   for (let i = 0; i < set.count; i++) size += boxOf(i)[2] * boxOf(i)[3] * 4;
   const every = Math.ceil(size / (small ? ROOM.phone : ROOM.other));
-  const used = Array.from({ length: set.count }, (_, i) => i).filter((i) => i % every === 0 || i === set.count - 1);
-  const n = used.length, boxes = used.map(boxOf), stops = used.map((i) => set.at?.[i] ?? i / (set.count - 1));
+  const of = set.of ?? Array.from({ length: set.count }, (_, i) => i);
+  const used = of.map((_, i) => i).filter((i) => of[i] % every === 0 || i === of.length - 1);
+  // From here a place in the scene is a number from 0 to n - 1, and `shows` is the picture that goes there.
+  const n = used.length, shows = used.map((i) => of[i]), stops = used.map((i) => set.at?.[i] ?? i / (of.length - 1));
 
-  const ready: (ImageBitmap | undefined)[] = new Array(n);
+  const ready: (ImageBitmap | undefined)[] = new Array(set.count);
   let here = -1, loaded = false;
   const picture = async (from: PictureSet | Sharp, i: number): Promise<ImageBitmap | undefined> => {
     try {
-      const got = await fetch(`${base}${from.dir}/${String(used[i]).padStart(4, "0")}.${from.ext}${from.made ? `?v=${from.made}` : ""}`, { signal });
+      const got = await fetch(`${base}${from.dir}/${String(i).padStart(4, "0")}.${from.ext}${from.made ? `?v=${from.made}` : ""}`, { signal });
       if (!got.ok) return;
       const made = await createImageBitmap(await got.blob());
       if (!signal.aborted) return made;
@@ -79,7 +82,7 @@ export async function pictures(base: string, { onLoad, signal, only, cover = fal
     const made = await picture(set, i);
     if (!made) return;
     ready[i] = made;
-    if (here < 0 || Math.abs(i - here) <= 16) onLoad();
+    if (here < 0 || Math.abs(i - shows[here]) <= 16) onLoad();
   };
 
   // Full-size pictures: `wanted` are kept, nearest first, and any other is let go, whatever arrives in between.
@@ -107,7 +110,7 @@ export async function pictures(base: string, { onLoad, signal, only, cover = fal
   const nearby = (i: number) => {
     const want = [i];
     for (let k = 1; k <= NEAR.ahead; k++) want.push(i + k * way, ...(k <= NEAR.behind ? [i - k * way] : []));
-    return want.filter((j) => j >= 0 && j < n);
+    return [...new Set(want.filter((j) => j >= 0 && j < n).map((j) => shows[j]))];
   };
   signal.addEventListener("abort", () => {
     for (const made of ready) made?.close();
@@ -123,8 +126,8 @@ export async function pictures(base: string, { onLoad, signal, only, cover = fal
 
   // Coarse to fine: every 16th picture first, so a fast scroll shows the whole move roughly, then smoothly.
   const order: number[] = [];
-  if (only !== undefined) { const [i, on] = between(only); order.push(i + Math.round(on)); }
-  else for (let step = 16; step >= 1; step /= 2) for (let i = 0; i < n; i += step) if (!order.includes(i)) order.push(i);
+  if (only !== undefined) { const [i, on] = between(only); order.push(shows[i + Math.round(on)]); }
+  else for (let step = 16; step >= 1; step /= 2) for (let i = 0; i < n; i += step) if (!order.includes(shows[i])) order.push(shows[i]);
   await load(order.shift()!);
   const worker = async () => {
     for (let i = order.shift(); i !== undefined && !signal.aborted; i = order.shift()) await load(i);
@@ -151,15 +154,16 @@ export async function pictures(base: string, { onLoad, signal, only, cover = fal
       // some are still on their way, this keeps the object moving steadily, up or down, where taking
       // whichever is nearest would hop on and back.
       let lo = i, hi = Math.min(n - 1, i + 1);
-      while (lo >= 0 && !ready[lo]) lo--;
-      while (hi < n && !ready[hi]) hi++;
+      while (lo >= 0 && !ready[shows[lo]]) lo--;
+      while (hi < n && !ready[shows[hi]]) hi++;
       const a = lo >= 0, b = hi < n;
       if (!a && !b) return;
       let f = a && b && hi > lo ? clamp((progress - stops[lo]) / (stops[hi] - stops[lo])) : a ? 0 : 1;
       // One picture at a time but for a moment, once the two are neighbours. Further apart, the blend is all there is.
       if (hi - lo === 1) f = clamp((f - 0.5) / BLEND + 0.5);
       if (f <= 0.02) f = 0; else if (f >= 0.98) f = 1;
-      const parts = ([[lo, 1 - f], [hi, f]] as const).filter(([, strength]) => strength > 0);
+      if (a && b && shows[lo] === shows[hi]) f = 0;
+      const parts = ([[lo, 1 - f], [hi, f]] as const).filter(([, strength]) => strength > 0).map(([j, strength]) => [shows[j], strength] as const);
       // A picture drawn bigger than it was made looks soft, so there the full-size ones are used on the move as well.
       // Phones only have them at rest: fetching and decoding them all the while heats a phone until it slows.
       const roam = loaded && !small && k > 1.1;
@@ -173,8 +177,8 @@ export async function pictures(base: string, { onLoad, signal, only, cover = fal
       pen.clearRect(0, 0, canvas.width, canvas.height);
       // "lighter" adds, so the strengths make one whole picture, edges and all.
       for (const [j, strength] of parts) {
-        if (fade < 1) put(ready[j]!, boxes[j], k, "lighter", strength * (1 - fade));
-        if (fade > 0) put(full.get(j)!, sharp!.boxes[used[j]], box.w / sharp!.width, "lighter", strength * fade);
+        if (fade < 1) put(ready[j]!, boxOf(j), k, "lighter", strength * (1 - fade));
+        if (fade > 0) put(full.get(j)!, sharp!.boxes[j], box.w / sharp!.width, "lighter", strength * fade);
       }
       if (since && fade < 1) onLoad();
     },
