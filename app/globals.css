@@ -850,11 +850,12 @@ a:hover>.shot,a:hover .shot{transform:translateY(-4px) rotate(-.2deg);box-shadow
 }
 /* A phone on its side has no room for the label. */
 @media (max-height:480px){.scene-label{display:none}}
-/* Less motion asked for, or no JavaScript: the open car, the engine apart, and every word, one after another. */
+/* Less motion asked for, or no JavaScript: the open car, the engine apart, and every word, one after another.
+   The build drops a plain "translate:0 0" here as if it did nothing, so it is set through --unmoved. */
 @media (prefers-reduced-motion:reduce),(scripting:none){
-  .scene{height:auto;padding-bottom:40px}
+  .scene{--unmoved:0 0;height:auto;padding-bottom:40px}
   .scene-stage{position:relative;top:0;height:auto;overflow:visible;display:grid;gap:32px;padding-inline:var(--edge)}
-  .scene-label,.beat,.scene-photo{position:relative;inset:auto;left:auto;top:auto;bottom:auto;right:auto;translate:0 0;transform:none;width:auto;opacity:1}
+  .scene-label,.beat,.scene-photo{position:relative;inset:auto;left:auto;top:auto;bottom:auto;right:auto;translate:var(--unmoved);transform:none;width:auto;opacity:1}
   .scene-label{margin-top:32px}
   .scene-photo{max-width:980px}
   .scene-photo img{scale:1}
