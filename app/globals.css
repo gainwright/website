@@ -557,12 +557,8 @@ a:hover>.shot,a:hover .shot{transform:translateY(-4px) rotate(-.2deg);box-shadow
 .shot-stack .shot+.shot{width:82%;margin:-12% 0 0 18%;position:relative}
 
 /* technical partner: engineers, not developers (Studio) */
-.partner{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(28px,4vw,64px);align-items:center;margin-top:clamp(48px,6vw,88px);padding-top:clamp(36px,4vw,56px);border-top:1px solid var(--border)}
-.partner-copy{display:grid;gap:16px}
-.partner-copy h3.display{margin:4px 0 6px}
 .crew{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media (min-width:1000px){.crew{gap:clamp(24px,3vw,48px)}.crew-card{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,2vw,28px);align-items:center}}
-@media (max-width:860px){.partner{grid-template-columns:1fr}.bonnet{order:-1}}
 
 /* home page trim: the first call, the audit, what we build and client rows */
 .call{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,6fr);gap:clamp(24px,4vw,64px);align-items:center;margin-top:40px}
@@ -595,24 +591,6 @@ a:hover>.shot,a:hover .shot{transform:translateY(-4px) rotate(-.2deg);box-shadow
 @media (max-width:860px){.voice{grid-template-columns:1fr}}
 
 /* interactive pictures: each one steps on its own until the visitor picks something */
-.bonnet{margin:0;display:grid;gap:12px}
-.bonnet figcaption{color:var(--fg-soft);font-size:15.5px;min-height:3em;max-width:34em}
-.bonnet-frame{position:relative;overflow:hidden;border-radius:var(--r-card);border:1px solid var(--border);box-shadow:0 30px 60px -34px rgba(11,35,82,.5);background:#111}
-.bonnet-frame img{display:block;width:100%;height:auto;transition:transform 1.2s cubic-bezier(.3,.7,.2,1),filter 1.2s}
-.bonnet-frame .bonnet-shut{position:absolute;top:0;left:0;transition:transform 1.2s cubic-bezier(.3,.7,.2,1),opacity .9s ease}
-.bonnet-frame[data-view="bay"] .bonnet-shut{opacity:0}
-@media (prefers-reduced-motion:reduce){.bonnet-frame img,.bonnet-frame .bonnet-shut,.bonnet-spot{transition:none}}
-.bonnet-spot{position:absolute;translate:-50% -50%;display:grid;justify-items:center;opacity:0;pointer-events:none;transition:left 1.2s cubic-bezier(.3,.7,.2,1),top 1.2s cubic-bezier(.3,.7,.2,1),opacity .5s}
-.bonnet-spot[data-on="true"]{opacity:1;transition-delay:0s,0s,.6s}
-.bonnet-spot i{width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px rgba(255,255,255,.28);animation:spot 2s ease-out infinite}
-.bonnet-spot.ac i{background:#6f9bff;box-shadow:0 0 0 4px rgba(80,130,255,.35)}
-@keyframes spot{0%{box-shadow:0 0 0 0 rgba(255,255,255,.55)}100%{box-shadow:0 0 0 14px rgba(255,255,255,0)}}
-.bonnet-spot b{position:absolute;top:18px;margin:0;padding:5px 9px;border-radius:var(--r-ctl);background:rgba(11,15,23,.78);color:#e9eef7;font-weight:500;white-space:nowrap;backdrop-filter:blur(4px)}
-.bonnet-spot.ac b{background:var(--accent);color:var(--accent-fg)}
-.bonnet-spot.up b{top:auto;bottom:18px}
-.bonnet-seg{position:absolute;left:12px;bottom:12px;background:rgba(11,15,23,.72);border-color:rgba(255,255,255,.25);backdrop-filter:blur(6px)}
-.bonnet-seg button{color:#cfd6e2;border-right-color:rgba(255,255,255,.2);cursor:pointer}
-.bonnet-seg button[aria-pressed="true"]{background:#fff;color:#111}
 
 .call-dial{position:absolute;left:14px;right:14px;bottom:14px;display:flex;align-items:center;gap:14px;padding:10px 14px 10px 10px;border-radius:var(--r-card);background:rgba(11,15,23,.74);color:#fff;backdrop-filter:blur(6px)}
 .call-dial svg{flex:none;rotate:-90deg}
@@ -692,11 +670,10 @@ a:hover>.shot,a:hover .shot{transform:translateY(-4px) rotate(-.2deg);box-shadow
 .train-steps li[data-done="true"] i{border-color:var(--accent)}
 .train-steps li[data-on="true"] i{background:var(--accent);border-color:var(--accent);scale:1.25}
 .train-steps li[data-on="true"] .mono{color:var(--fg)}
-@media (max-width:480px){.train-steps .mono{font-size:9px;letter-spacing:.02em}.rm-row{grid-template-columns:18px minmax(0,7em) minmax(0,1fr) 4.6em}.bonnet-spot b{font-size:9.5px;padding:4px 6px}}
+@media (max-width:480px){.train-steps .mono{font-size:9px;letter-spacing:.02em}.rm-row{grid-template-columns:18px minmax(0,7em) minmax(0,1fr) 4.6em}}
 .offer .crm-note{font-size:11px;line-height:1.5;color:var(--muted);max-width:none}
 .hub-node.team text{text-anchor:start}
 .offer .hub-ask p{color:var(--fg);font-size:clamp(17px,1.4vw,20px);line-height:1.25}
-@media (max-width:600px){.bonnet-seg{position:static;display:flex;width:100%;border:0;border-radius:0;background:#111}.bonnet-seg button{flex:1;padding:12px 8px}}
 .parts{grid-column:1/-1;display:grid;gap:14px;border-top:1px solid var(--border);padding-top:22px;margin-top:6px}
 .parts-grid{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,2fr);gap:16px}
 /* Both groups share one row, so every tile is the height of the tallest, whichever label wraps. */
@@ -834,3 +811,54 @@ a:hover>.shot,a:hover .shot{transform:translateY(-4px) rotate(-.2deg);box-shadow
 .starts-ask{display:flex;flex-wrap:wrap;align-items:center;gap:14px 22px;margin-top:28px;color:var(--fg-soft)}
 @media (max-width:900px){.gap{grid-template-columns:1fr}}
 @media (max-width:520px){.gap-one{grid-template-columns:110px minmax(0,1fr);gap:18px}.gap-dots{gap:3px}}
+
+/* The car and its engine, moved by the scrollbar (BonnetScene.tsx). --p is how far down the scene the page is while the
+   photographs show, and --on is how far in each piece of text is, both 0 to 1 and set by lib/scroll-scene.ts. */
+.scene{--top:calc(64px + env(safe-area-inset-top,0px));--stage:calc(100svh - var(--top));--edge:max(var(--gutter),calc((100vw - var(--max)) / 2 + var(--gutter)));--gone:clamp(0,(var(--p,0) - .33) * 14,1);position:relative;height:calc(440svh + var(--stage));margin-top:clamp(48px,6vw,88px);border-block:1px solid var(--border)}
+.scene-stage{position:sticky;top:var(--top);height:var(--stage);overflow:clip}
+.scene-label{position:absolute;z-index:1;top:clamp(18px,3svh,32px);left:var(--edge);right:var(--gutter-r)}
+.scene-photo{position:absolute;left:65%;top:50%;width:min(56vw,124svh,980px);translate:-50% -50%;overflow:hidden;border-radius:var(--r-card);border:1px solid var(--border);background:#111;opacity:calc(1 - var(--gone))}
+.scene-photo img{width:100%;height:auto;transform-origin:53% 46%;scale:calc(1 + clamp(0,(var(--p,0) - .2) * 6,1) * 1.1)}
+.scene-photo .scene-shut{position:absolute;inset:0;opacity:calc(1 - clamp(0,(var(--p,0) - .1) * 14,1))}
+.scene-canvas{position:absolute;inset:0;left:4%;width:100%;height:100%;opacity:var(--gone)}
+.beat{position:absolute;left:var(--edge);top:50%;width:min(29vw,420px);transform:translateY(-50%);display:grid;gap:18px;justify-items:start;opacity:var(--on,0);translate:0 calc((1 - var(--on,0)) * 14px)}
+.beat:first-of-type{opacity:var(--on,1)}
+.beat h3.display{font-size:clamp(30px,3.5vw,54px);line-height:1}
+.beat .lede{text-wrap:pretty}
+.beat .btn{margin-top:8px}
+.beat:not([data-on]){pointer-events:none}
+.scene-part{position:absolute;left:var(--x,50%);top:var(--y,50%);width:0;height:0;opacity:var(--on,0);pointer-events:none}
+.scene-part::before{content:"";position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:50%;background:var(--fg);border:2px solid var(--bg)}
+.scene-part::after{content:"";position:absolute;left:5px;top:-1px;height:2px;width:calc(28px * var(--on,0));background:var(--fg)}
+.scene-part b{position:absolute;left:33px;top:-14px;margin:0;padding:6px 10px;border-radius:var(--r-ctl);background:var(--fg);color:var(--bg);white-space:nowrap;box-shadow:0 0 0 1px var(--bg)}
+.scene-part.left::after{left:auto;right:5px}
+.scene-part.left b{left:auto;right:33px}
+.scene-part.ac::before,.scene-part.ac::after,.scene-part.ac b{background:var(--accent);color:var(--accent-fg)}
+.scene + .wrap{margin-top:clamp(36px,4vw,56px)}
+@media (max-width:560px){.scene{--top:calc(58px + env(safe-area-inset-top,0px))}}
+/* Phones, and tablets held upright: words above, engine below. lib/scroll-scene.ts picks the smaller pictures by the same rule. */
+@media (max-width:767px),(max-width:1024px) and (orientation:portrait){
+  .scene-label{letter-spacing:.045em}
+  .beat{top:clamp(48px,8svh,84px);width:auto;right:var(--gutter-r);transform:none;gap:12px}
+  .beat h3.display{font-size:clamp(28px,8vw,52px);max-width:13em}
+  .scene-photo{left:50%;top:auto;bottom:clamp(20px,9svh,110px);width:calc(100% - 2 * var(--gutter));translate:-50% 0}
+  .scene-canvas{inset:auto 0 4svh;height:min(58svh,100vw)}
+  .scene-part b{left:23px;padding:5px 8px;font-size:10px}
+  .scene-part::after{width:calc(18px * var(--on,0))}
+  .scene-part.left::after{left:-1px;right:auto;top:auto;bottom:5px;width:2px;height:calc(18px * var(--on,0))}
+  .scene-part.left b{left:-16px;right:auto;top:auto;bottom:23px}
+}
+/* A phone on its side has no room for the label. */
+@media (max-height:480px){.scene-label{display:none}}
+/* Less motion asked for, or no JavaScript: the open car, the engine apart, and every word, one after another. */
+@media (prefers-reduced-motion:reduce),(scripting:none){
+  .scene{height:auto;padding-bottom:40px}
+  .scene-stage{position:relative;top:0;height:auto;overflow:visible;display:grid;gap:32px;padding-inline:var(--edge)}
+  .scene-label,.beat,.scene-photo{position:relative;inset:auto;left:auto;top:auto;bottom:auto;right:auto;translate:0 0;transform:none;width:auto;opacity:1}
+  .scene-label{margin-top:32px}
+  .scene-photo{max-width:980px}
+  .scene-photo img{scale:1}
+  .scene-photo .scene-shut{display:none}
+  .scene-canvas{position:relative;inset:auto;left:0;height:56svh;opacity:1}
+  .beat{pointer-events:auto}
+}

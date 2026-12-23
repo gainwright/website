@@ -1,4 +1,4 @@
-import OpenBonnet from "@/components/visual/OpenBonnet";
+import BonnetScene from "@/components/visual/BonnetScene";
 
 export default function Studio() {
   return (
@@ -53,46 +53,30 @@ export default function Studio() {
                     </div>
                   </div>
                 </div>
-                <div className="partner" id="partner">
-                  <div className="partner-copy">
-                    <div className="mono">
-                      <b>Engineers, not developers</b>What that means for you
-                    </div>
-                    <h3 className="display">
-                      We open the <span className="ac">bonnet</span>
-                    </h3>
-                    <p className="lede">
-                      A developer makes the outside look nice. That&apos;s the paintwork, and the car still drives the same.
-                    </p>
-                    <p className="lede">
-                      We&apos;re engineers, so we open the bonnet: how a job gets from the first phone call to the invoice, and where AI
-                      fits on the way. Some businesses need more than a respray. That&apos;s open-heart surgery, and it&apos;s the
-                      work we do.
-                    </p>
-                  </div>
-                  <OpenBonnet />
-                </div>
-                <details className="fold">
-                  <summary>
-                    <span className="k">The name</span>
-                    <span className="hint" />
-                  </summary>
-                  <div className="inner">
-                    <div className="defn">
-                      <div className="word">
-                        wright<i>noun</i>
-                      </div>
-                      <p>
-                        A maker or builder of a particular thing: shipwright, millwright, wheelwright, playwright. From the Old English{" "}
-                        <em>wryhta</em>, a worker. We took the name because it describes the job.
-                      </p>
-                    </div>
-                  </div>
-                </details>
               </div>
             </div>
           </div>
         </div>
+      </div>
+      <BonnetScene />
+      <div className="wrap">
+        <details className="fold">
+          <summary>
+            <span className="k">The name</span>
+            <span className="hint" />
+          </summary>
+          <div className="inner">
+            <div className="defn">
+              <div className="word">
+                wright<i>noun</i>
+              </div>
+              <p>
+                A maker or builder of a particular thing: shipwright, millwright, wheelwright, playwright. From the Old English{" "}
+                <em>wryhta</em>, a worker. We took the name because it describes the job.
+              </p>
+            </div>
+          </div>
+        </details>
       </div>
       <div className="band" aria-label="Workshop film">
         <video autoPlay muted loop playsInline preload="metadata" poster="/video/workshop-poster.jpg" aria-hidden="true">
