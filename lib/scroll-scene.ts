@@ -1,5 +1,5 @@
-// Scroll position picks which picture of a scene is on the canvas, and blends the two nearest, so the
-// object glides however slowly the page moves. The same file as src/site/scroll-scene.ts in the Fieldhouse
+// Scroll position picks which picture of a scene is on the canvas, with a quick blend from each to the next, so
+// the object glides however slowly the page moves. The same file as src/site/scroll-scene.ts in the Fieldhouse
 // repo, where its tests and the skill that renders the pictures live. Change it there first.
 
 type Track = readonly (readonly [progress: number, x: number, y: number])[];
@@ -8,16 +8,19 @@ type Track = readonly (readonly [progress: number, x: number, y: number])[];
  * `made` changes with the pictures, and goes in their addresses, as browsers keep them for hours under the same name.
  * `boxes` is where each one sits in the whole width and height: the empty space round the object is cut off, as it is much of the memory.
  */
-type PictureSet = { dir: string; count: number; width: number; height: number; ext: string; made?: string; at?: number[]; boxes?: number[][]; tracks?: Record<string, Track> };
+type PictureSet = { dir: string; count: number; width: number; height: number; ext: string; made?: string; at?: number[]; boxes?: number[][]; tracks?: Record<string, Track>; sharp?: Sharp };
+/** The same pictures at full size, too big to keep them all: only those near the scroll, or the one it rests on. */
+type Sharp = { dir: string; width: number; height: number; ext: string; made?: string; boxes: number[][] };
 type Manifest = { desktop: PictureSet; mobile?: PictureSet };
 
 /** Something that can draw the scene at any point from 0 to 1. */
 export type Source = {
-  draw(progress: number, canvas: HTMLCanvasElement): void;
+  /** `still` says the scene has come to rest there, so it is worth drawing at its sharpest. */
+  draw(progress: number, canvas: HTMLCanvasElement, still?: boolean): void;
   /** Where a named point of the scene is, in the canvas's own pixels, or null when it is not tracked. */
   at?(name: string, progress: number): { x: number; y: number } | null;
-  /** The nearest point that is one sharp picture and not a blend of two: where to come to rest. */
-  rest?(progress: number): number;
+  /** The next point, going the way the scroll went (1 down, -1 up), that is one sharp picture and not a blend of two. */
+  rest?(progress: number, way: number): number;
   /** The size it was made at. A canvas with more pixels than that costs time and shows nothing new. */
   width?: number;
   height?: number;
@@ -27,11 +30,24 @@ const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 /** Phones, and tablets held upright: where the words go above the object. The page's CSS uses the same. */
 const STACKED = "(max-width: 767px), (max-width: 1024px) and (orientation: portrait)";
 export const CALM = "(prefers-reduced-motion: reduce)";
+/** How quickly the picture comes to rest after the scroll has stopped, beside `smooth` while it moves. */
+const SETTLE = 12;
+/** The furthest ahead of the scroll the picture waits, in progress: a little more than the widest gap between pictures. */
+const AHEAD = 0.03;
+/** How long the full-size picture takes to fade in over the one it replaces, in milliseconds. */
+const SHARPEN = 160;
+/** How much of the way from one picture to the next is a blend of the two. Two at once show every edge twice, so it is short. */
+const BLEND = 0.25;
+/** On a big screen the full-size pictures are kept ready this far ahead of the scroll and behind it, and fetched so many at once. */
+const NEAR = { ahead: 10, behind: 3, atOnce: 5 };
 /** The most memory the decoded pictures may take, in bytes: a phone slows down, or closes the page, for taking much more. */
 const ROOM = { phone: 200e6, other: 320e6 };
 
-/** The pictures in a folder made by the skill's make_frames.py. `only` loads the one picture at that point. */
-export async function pictures(base: string, { onLoad, signal, only, cover = false }: { onLoad: () => void; signal: AbortSignal; only?: number; cover?: boolean }): Promise<Source> {
+/**
+ * The pictures in a folder made by the skill's make_frames.py. `only` loads the one picture at that point, and
+ * `light` never fetches the full-size ones.
+ */
+export async function pictures(base: string, { onLoad, signal, only, cover = false, light = false }: { onLoad: () => void; signal: AbortSignal; only?: number; cover?: boolean; light?: boolean }): Promise<Source> {
   const answer = await fetch(`${base}manifest.json`, { signal });
   if (!answer.ok) throw new Error(`The scene's list of pictures answered ${answer.status}`);
   const manifest = (await answer.json()) as Manifest;
@@ -49,18 +65,55 @@ export async function pictures(base: string, { onLoad, signal, only, cover = fal
   const n = used.length, boxes = used.map(boxOf), stops = used.map((i) => set.at?.[i] ?? i / (set.count - 1));
 
   const ready: (ImageBitmap | undefined)[] = new Array(n);
-  let here = -1;
-  signal.addEventListener("abort", () => { for (const made of ready) made?.close(); ready.fill(undefined); });
-  const load = async (i: number) => {
+  let here = -1, loaded = false;
+  const picture = async (from: PictureSet | Sharp, i: number): Promise<ImageBitmap | undefined> => {
     try {
-      const got = await fetch(`${base}${set.dir}/${String(used[i]).padStart(4, "0")}.${set.ext}${set.made ? `?v=${set.made}` : ""}`, { signal });
+      const got = await fetch(`${base}${from.dir}/${String(used[i]).padStart(4, "0")}.${from.ext}${from.made ? `?v=${from.made}` : ""}`, { signal });
       if (!got.ok) return;
       const made = await createImageBitmap(await got.blob());
-      if (signal.aborted) return made.close();
-      ready[i] = made;
-      if (here < 0 || Math.abs(i - here) <= 16) onLoad();
-    } catch { /* One picture missing is covered by its neighbours. */ }
+      if (!signal.aborted) return made;
+      made.close();
+    } catch { /* One picture missing is covered by its neighbours, and a full-size one by the smaller. */ }
   };
+  const load = async (i: number) => {
+    const made = await picture(set, i);
+    if (!made) return;
+    ready[i] = made;
+    if (here < 0 || Math.abs(i - here) <= 16) onLoad();
+  };
+
+  // Full-size pictures: `wanted` are kept, nearest first, and any other is let go, whatever arrives in between.
+  const sharp = light ? undefined : set.sharp;
+  const full = new Map<number, ImageBitmap>(), coming = new Set<number>(), missing = new Set<number>();
+  let wanted: number[] = [], since = 0, way = 1;
+  const sharpen = (want: number[]) => {
+    wanted = want;
+    for (const [i, made] of full) if (!want.includes(i)) { made.close(); full.delete(i); }
+    for (const i of want) {
+      if (coming.size >= NEAR.atOnce) return;
+      if (full.has(i) || coming.has(i) || missing.has(i)) continue;
+      coming.add(i);
+      void picture(sharp!, i).then((made) => {
+        coming.delete(i);
+        if (signal.aborted) return made?.close();
+        if (!made) missing.add(i);
+        else if (wanted.includes(i)) { full.set(i, made); onLoad(); }
+        else made.close();
+        sharpen(wanted);
+      });
+    }
+  };
+  /** The pictures round one of them that the scroll is likely to need, going the way it is going. */
+  const nearby = (i: number) => {
+    const want = [i];
+    for (let k = 1; k <= NEAR.ahead; k++) want.push(i + k * way, ...(k <= NEAR.behind ? [i - k * way] : []));
+    return want.filter((j) => j >= 0 && j < n);
+  };
+  signal.addEventListener("abort", () => {
+    for (const made of ready) made?.close();
+    for (const made of full.values()) made.close();
+    ready.fill(undefined); full.clear();
+  });
   /** The picture at or before a point, and how far on towards the next one it is. */
   const between = (p: number): [i: number, on: number] => {
     let lo = 0, hi = n - 1;
@@ -76,23 +129,23 @@ export async function pictures(base: string, { onLoad, signal, only, cover = fal
   const worker = async () => {
     for (let i = order.shift(); i !== undefined && !signal.aborted; i = order.shift()) await load(i);
   };
-  for (let k = 0; k < 6; k++) void worker();
+  void Promise.all(Array.from({ length: 6 }, worker)).then(() => { loaded = only === undefined; onLoad(); });
 
   const box = { x: 0, y: 0, w: 0, h: 0 };
   return {
-    width: set.width, height: set.height,
-    draw(progress, canvas) {
+    width: sharp?.width ?? set.width, height: sharp?.height ?? set.height,
+    draw(progress, canvas, still) {
       const [i] = between(progress);
+      if (here >= 0 && i !== here) way = i > here ? 1 : -1;
       here = i;
       const pen = canvas.getContext("2d");
       if (!pen) return;
       const k = (cover ? Math.max : Math.min)(canvas.width / set.width, canvas.height / set.height);
       box.w = set.width * k; box.h = set.height * k;
       box.x = (canvas.width - box.w) / 2; box.y = (canvas.height - box.h) / 2;
-      const put = (which: number, how: GlobalCompositeOperation, strength: number) => {
-        const [x, y, w, h] = boxes[which];
+      const put = (what: ImageBitmap, [x, y, w, h]: number[], size: number, how: GlobalCompositeOperation, strength: number) => {
         pen.globalCompositeOperation = how; pen.globalAlpha = strength;
-        pen.drawImage(ready[which]!, box.x + x * k, box.y + y * k, w * k, h * k);
+        pen.drawImage(what, box.x + x * size, box.y + y * size, w * size, h * size);
       };
       // The nearest picture that is ready on each side, blended by where the scroll is between the two. While
       // some are still on their way, this keeps the object moving steadily, up or down, where taking
@@ -102,12 +155,28 @@ export async function pictures(base: string, { onLoad, signal, only, cover = fal
       while (hi < n && !ready[hi]) hi++;
       const a = lo >= 0, b = hi < n;
       if (!a && !b) return;
-      const f = a && b && hi > lo ? clamp((progress - stops[lo]) / (stops[hi] - stops[lo])) : a ? 0 : 1;
+      let f = a && b && hi > lo ? clamp((progress - stops[lo]) / (stops[hi] - stops[lo])) : a ? 0 : 1;
+      // One picture at a time but for a moment, once the two are neighbours. Further apart, the blend is all there is.
+      if (hi - lo === 1) f = clamp((f - 0.5) / BLEND + 0.5);
+      if (f <= 0.02) f = 0; else if (f >= 0.98) f = 1;
+      const parts = ([[lo, 1 - f], [hi, f]] as const).filter(([, strength]) => strength > 0);
+      // A picture drawn bigger than it was made looks soft, so there the full-size ones are used on the move as well.
+      // Phones only have them at rest: fetching and decoding them all the while heats a phone until it slows.
+      const roam = loaded && !small && k > 1.1;
+      let fade = 0;
+      if (sharp && (roam || (still && parts.length === 1))) {
+        sharpen(roam ? nearby(f < 0.5 ? lo : hi) : [parts[0][0]]);
+        // They fade in once they are there to be shown, and start again after one that was not.
+        if (parts.every(([j]) => full.has(j))) fade = clamp((performance.now() - (since ||= performance.now())) / SHARPEN);
+        else since = 0;
+      } else since = 0;
       pen.clearRect(0, 0, canvas.width, canvas.height);
-      // "lighter" adds, so the two strengths make one whole picture, edges and all.
-      const both = f > 0.02 && f < 0.98;
-      if (both || f <= 0.02) put(lo, "source-over", both ? 1 - f : 1);
-      if (both || f >= 0.98) put(hi, "lighter", both ? f : 1);
+      // "lighter" adds, so the strengths make one whole picture, edges and all.
+      for (const [j, strength] of parts) {
+        if (fade < 1) put(ready[j]!, boxes[j], k, "lighter", strength * (1 - fade));
+        if (fade > 0) put(full.get(j)!, sharp!.boxes[used[j]], box.w / sharp!.width, "lighter", strength * fade);
+      }
+      if (since && fade < 1) onLoad();
     },
     at(name, progress) {
       const track = set.tracks?.[name];
@@ -118,11 +187,11 @@ export async function pictures(base: string, { onLoad, signal, only, cover = fal
       const f = b[0] === a[0] ? 0 : clamp((progress - a[0]) / (b[0] - a[0]));
       return { x: box.x + (a[1] + (b[1] - a[1]) * f) * box.w, y: box.y + (a[2] + (b[2] - a[2]) * f) * box.h };
     },
-    rest(progress) {
+    rest(progress, way) {
       // Before the first picture or after the last, something else is showing: rest where the scroll is.
       if (progress <= stops[0] || progress >= stops[n - 1]) return progress;
       const [i, on] = between(progress);
-      return stops[Math.min(n - 1, i + Math.round(on))];
+      return stops[on > 0 && way > 0 ? i + 1 : i];
     },
   };
 }
@@ -158,7 +227,7 @@ export type SceneOptions = {
  * (pinned) holding a canvas, and any number of elements with `data-from` and `data-to`, shown
  * between those points. `data-track` pins one to a named point of the scene.
  */
-export function mountScene(section: HTMLElement, base: string, { still, shade = [0, 1], smooth = 14, cover, source: given }: SceneOptions): () => void {
+export function mountScene(section: HTMLElement, base: string, { still, shade = [0, 1], smooth = 32, cover, source: given }: SceneOptions): () => void {
   const stage = section.querySelector<HTMLElement>(".scene-stage");
   const canvas = section.querySelector("canvas");
   if (!stage || !canvas) throw new Error("A scene needs a .scene-stage with a canvas in it");
@@ -171,7 +240,8 @@ export function mountScene(section: HTMLElement, base: string, { still, shade = 
   const state: SceneState = { progress: 0, frame: 0, ready: false };
   Object.assign(section, { sceneState: state });
   let source: Source | null = given ?? null;
-  let now = 0, last = 0, raf = 0, dirty = true, moving = false, idle = 0, shown = "";
+  let now = 0, last = 0, raf = 0, dirty = true, resting = false, moving = false, idle = 0, shown = "";
+  let was = 0, way = 1;
   // Measured when something changes size, never while scrolling: asking the page for its layout on every tick is slow.
   let top = 0, travel = 1, left = 0, down = 0, scale = 1;
   const measure = () => {
@@ -189,7 +259,7 @@ export function mountScene(section: HTMLElement, base: string, { still, shade = 
     state.frame = Math.round(p * 1000);
     const css = clamp(p, shade[0], shade[1]).toFixed(3);
     if (css !== shown) section.style.setProperty("--p", (shown = css));
-    source?.draw(p, canvas);
+    source?.draw(p, canvas, resting || calm.matches);
     for (const part of parts) {
       const { el, from, to, track } = part;
       const edge = Math.min(0.035, (to - from) / 3);
@@ -204,11 +274,17 @@ export function mountScene(section: HTMLElement, base: string, { still, shade = 
     }
   };
   const tick = (t: number) => {
-    const dt = Math.min(0.05, (t - last) / 1000 || 0.016), aim = target();
-    // Once the scroll has stopped, settle on the nearest whole picture, so what is looked at longest is sharp.
-    const to = moving ? aim : (source?.rest?.(aim) ?? aim);
+    const dt = last ? Math.min(0.05, (t - last) / 1000) : 0.016, aim = target();
+    if (aim !== was) { way = aim > was ? 1 : -1; was = aim; }
+    // Once the scroll has stopped, settle on the next whole picture, so what is looked at longest is sharp. It goes
+    // on the way the scroll was going, and more gently: the nearest one could be back the other way, seen as a twitch.
+    let to = moving ? aim : (source?.rest?.(aim, way) ?? aim);
+    // Having settled a little ahead, wait there for the scroll to catch up, where following it would go back.
+    if (moving && (now - aim) * way > 0 && Math.abs(now - aim) < AHEAD) to = now;
     last = t; raf = 0;
-    now = Math.abs(to - now) < 0.0002 ? to : now + (to - now) * (1 - Math.exp(-dt * smooth));
+    now = Math.abs(to - now) < 0.0002 ? to : now + (to - now) * (1 - Math.exp(-dt * (moving ? smooth : SETTLE)));
+    const rests = !moving && now === to;
+    if (rests !== resting) { resting = rests; dirty ||= rests; }
     if (dirty || now !== state.progress) { dirty = false; paint(); }
     if (now !== to) wake(); else last = 0;
   };
@@ -233,7 +309,7 @@ export function mountScene(section: HTMLElement, base: string, { still, shade = 
   for (const el of [document.body, section, stage, canvas]) sizes.observe(el);
 
   const begin = (made: Source) => {
-    source = made; measure(); now = target(); state.ready = true;
+    source = made; measure(); now = was = target(); state.ready = true;
     section.setAttribute("data-ready", "");
   };
   // A scene further down a page costs nothing until the visitor is a screen away from it.
@@ -241,7 +317,7 @@ export function mountScene(section: HTMLElement, base: string, { still, shade = 
     if (!entry.isIntersecting) return;
     near.disconnect();
     const saving = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
-    pictures(base, { signal, onLoad: redraw, cover, only: calm.matches || saving ? still : undefined })
+    pictures(base, { signal, onLoad: redraw, cover, light: saving, only: calm.matches || saving ? still : undefined })
       .then((made) => { if (!signal.aborted) begin(made); })
       // The words are all in the page, so without its pictures it is still a page.
       .catch((err: unknown) => { if (!signal.aborted) console.error("The scene's pictures did not load", err); });
