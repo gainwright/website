@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import AllDemos from "@/components/AllDemos";
 import type { Here, Loft } from "@/lib/loft/loft";
 import { COVERS, HOUSES, LOFT, START, TODAY, WALLS, feet, fits, hasDormer, metres, pounds, price, type Choice } from "@/lib/loft/options";
 import { floorArea, loftsOf, planning, type HouseId, type LoftId } from "@/lib/loft/plan";
@@ -132,11 +133,12 @@ export default function LoftTour() {
       <div className="lf-shade" aria-hidden="true" />
 
       <header className="lf-top">
+        <AllDemos />
         <button className="lf-brand" onClick={() => loft.current?.visit(0)} aria-label="Ravensholt Lofts, back to the street">
           Ravensholt <span>Lofts</span>
         </button>
         <a href="https://gainwright.ai/book">
-          <span>A made-up firm, built by Gainwright.</span> <b>Want one for yours?</b>
+          <span>A made-up firm, built by Gainwright.</span> <b>Want one<span> for yours</span>?</b>
         </a>
       </header>
       <h1 className={ready && !moved ? "" : "gone"}>Could you stand up in your loft?</h1>

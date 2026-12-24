@@ -1,0 +1,11 @@
+/* The way back to the demos, beside the made-up firm's name. The headers' own rules set its colour and height. */
+header > a.all-demos { gap: 6px; font-weight: 600; flex: none; }
+header > a.all-demos:hover { text-decoration: underline; text-underline-offset: 3px; }
+.all-demos svg { width: 16px; height: 16px; flex: none; }
+.all-demos + button { margin-right: auto; }
+@media (max-width: 560px) {
+  header:has(> .all-demos) { gap: 12px; }
+}
+@media (max-width: 374px) {
+  header > a.all-demos { font-size: 0; min-width: 32px; }
+}

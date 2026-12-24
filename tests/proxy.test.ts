@@ -49,14 +49,14 @@ test("the demo's address sends old demo links to Fieldhouse, and anything else t
   const env = process.env as Record<string, string | undefined>;
   const was = env.NODE_ENV;
   env.NODE_ENV = "production";
-  const to = (path: string) => {
+  const to = (path: string, status = 308) => {
     const r = at("demo.gainwright.ai", path);
-    assert.equal(r.status, 308, path);
+    assert.equal(r.status, status, path);
     return r.headers.get("location");
   };
   try {
-    for (const p of ["/", "/leads", "/leads/", "/demos", "/demos/leads"]) assert.equal(to(p), "https://demo.gainwright.ai/fieldhouse", p);
-    assert.equal(to("/leads?x=1"), "https://demo.gainwright.ai/fieldhouse?x=1");
+    for (const p of ["/", "/leads", "/leads/", "/demos", "/demos/leads"]) assert.equal(to(p, 307), "https://demo.gainwright.ai/fieldhouse/gate", p);
+    assert.equal(to("/leads?x=1", 307), "https://demo.gainwright.ai/fieldhouse/gate?x=1");
     assert.equal(to("/book"), "https://gainwright.ai/book");
     // The real board stays on the admin address alone.
     assert.equal(to("/api/leads"), "https://gainwright.ai/api/leads");
@@ -72,8 +72,8 @@ test("the demos' old addresses on the public site go to Fieldhouse, and the real
   try {
     for (const p of ["/demos", "/demos/leads"]) {
       const r = at("gainwright.ai", p);
-      assert.equal(r.status, 308, p);
-      assert.equal(r.headers.get("location"), "https://demo.gainwright.ai/fieldhouse", p);
+      assert.equal(r.status, 307, p);
+      assert.equal(r.headers.get("location"), "https://demo.gainwright.ai/fieldhouse/gate", p);
     }
     const board = at("gainwright.ai", "/leads");
     assert.equal(board.status, 307);

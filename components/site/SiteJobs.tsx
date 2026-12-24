@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent, type PointerEvent } from "react";
+import AllDemos from "@/components/AllDemos";
 import { JOBS, pounds, type Note } from "@/lib/site/jobs";
 import type { Site } from "@/lib/site/site";
 
@@ -149,11 +150,12 @@ export default function SiteJobs() {
       <div className="sj-shade" aria-hidden="true" />
 
       <header className="sj-top">
+        <AllDemos />
         <button className="sj-brand" onClick={() => site.current?.leave()} aria-label="Brace & Ledger, back outside">
           Brace &amp; Ledger
         </button>
         <a href="https://gainwright.ai/book">
-          <span>A made-up recruiter, by Gainwright.</span> <b>Want one for yours?</b>
+          <span>A made-up recruiter, by Gainwright.</span> <b>Want one<span> for yours</span>?</b>
         </a>
       </header>
 

@@ -8,8 +8,11 @@ const trim = (url: string) => url.replace(/\/+$/, "");
 const DEMO_SITE = trim(process.env.DEMO_SITE_URL || "https://demo.gainwright.ai");
 export const DEMO_HOST = new URL(DEMO_SITE).host.toLowerCase();
 
-/** The public Fieldhouse demo: a copy for each visitor, apart from the passcode demo used on client calls. */
-export const FIELDHOUSE = `${DEMO_SITE}/fieldhouse`;
+/**
+ * Where every demo is picked, the public Fieldhouse's gate: always the choice, whatever demo the visitor had open.
+ * That demo is a copy for each visitor, apart from the passcode demo used on client calls.
+ */
+export const FIELDHOUSE = `${DEMO_SITE}/fieldhouse/gate`;
 
 /** The live 3D demos. This app serves them, on the demo's address only. */
 export const LIVE_3D = ["/school", "/garden-rooms", "/tower", "/site-jobs", "/loft"];

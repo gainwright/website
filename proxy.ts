@@ -36,7 +36,8 @@ export function proxy(req: NextRequest) {
   if (host === DEMO_HOST) {
     if (servedOnDemo(pathname)) return NextResponse.next();
     const old = /^\/(leads\/?)?$/.test(pathname) || OLD_DEMOS.test(pathname);
-    return NextResponse.redirect(old ? `${FIELDHOUSE}${search}` : `${SITE}${pathname}${search}`, 308);
+    // Not a permanent redirect for the demos: browsers keep those for good, so where it goes could never change.
+    return old ? NextResponse.redirect(`${FIELDHOUSE}${search}`, 307) : NextResponse.redirect(`${SITE}${pathname}${search}`, 308);
   }
   const onAdmin = host === ADMIN_HOST;
   if (onAdmin) {
@@ -51,7 +52,7 @@ export function proxy(req: NextRequest) {
   // old /before/<id> links to them, stay on the public address.
   if (process.env.NODE_ENV === "production") {
     if (pathname === "/leads") return NextResponse.redirect(`https://${ADMIN_HOST}/`, 307);
-    if (OLD_DEMOS.test(pathname)) return NextResponse.redirect(`${FIELDHOUSE}${search}`, 308);
+    if (OLD_DEMOS.test(pathname)) return NextResponse.redirect(`${FIELDHOUSE}${search}`, 307);
     if (LIVE_3D.includes(pathname)) return NextResponse.redirect(`${demoUrl(pathname)}${search}`, 308);
     if (pathname === "/before/admin" || pathname === "/proposals/admin") return NextResponse.redirect(`https://${ADMIN_HOST}${pathname}${search}`, 307);
     if (/^\/api\/(leads|before)(\/|$)/.test(pathname) || SHOW_CONTENT.test(pathname) || MCP_PATHS.test(pathname)) return NextResponse.json({ ok: false, error: "Not found" }, { status: 404 });
