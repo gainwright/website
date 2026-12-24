@@ -153,9 +153,9 @@ export class Garden {
     const eve = this.evening;
     s.gain("out", eve ? 1.25 : this.inside ? 1.45 : 1.05, now);
     s.gain("sky", eve ? 2.4 : this.inside ? 1.3 : 1, now);
-    s.gain("in", eve ? 1.5 : this.inside ? 3 : 2.3, now);
+    s.gain("in", eve ? 1.5 : this.inside ? 3.7 : 2.5, now);
     s.lamp("out", eve ? 5.5 : 0.5, now);
-    s.lamp("in", eve ? (this.inside ? 5 : 5.5) : 1.5, now);
+    s.lamp("in", eve ? (this.inside ? 5 : 5.5) : 2.6, now);
   }
   dusk(on: boolean) {
     this.evening = on;

@@ -50,6 +50,7 @@ def lightmap(name, o):
         for q in parts: q.name = "lift" if q is not o else name
     elif idx: o.name = "lift"
     export(name, parts)
+    for q in parts[1:] if hasattr(M, "show") else []: q.hide_render = True  # a roof split off here would shade the next size
 def evening(name, o, size):
     """A second, smaller picture: the light of the lamps alone, in one shade, for after dark."""
     M.lamps(True); M.show(name); z = int(size * M.LAMP_K); im = bpy.data.images.new("lamp_" + name, z, z, float_buffer=True, alpha=True); day = None
