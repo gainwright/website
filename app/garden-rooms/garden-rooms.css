@@ -1,0 +1,67 @@
+/* Thrushcombe, the made-up garden room firm. Lavender and black timber, on white. */
+.gr { --ink: #221d2b; --lav: #6f5bb5; --pale: #efecf6; --line: #ded9e8; --soft: #655f70; position: fixed; inset: 0; overflow: hidden; background: #8fa08d; color: var(--ink); font-family: var(--font-archivo), system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+.gr * { box-sizing: border-box; }
+.gr button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.gr :focus-visible { outline: 3px solid var(--lav); outline-offset: 2px; }
+.gr-stage, .gr-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.gr-stage { opacity: 0; transition: opacity 1.1s; user-select: none; }
+.gr.ready .gr-stage { opacity: 1; }
+.gr-shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(#14101cb0, #14101c00 20%); }
+
+.gr-top { position: absolute; z-index: 4; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: max(16px, env(safe-area-inset-top)) max(28px, env(safe-area-inset-right)) 0 max(28px, env(safe-area-inset-left)); color: #fff; }
+.gr .gr-brand { font: 700 23px/1 var(--font-bricolage), sans-serif; letter-spacing: -.02em; min-height: 44px; white-space: nowrap; }
+.gr-brand span { font-weight: 400; }
+.gr-top a { color: #fff; font-size: 14px; text-decoration: none; min-height: 44px; display: flex; align-items: center; gap: .4em; white-space: nowrap; text-shadow: 0 1px 8px #14101c88; }
+.gr-top b { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+
+.gr-wait { position: absolute; z-index: 3; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(320px, calc(100% - 48px)); color: #fff; font-size: 17px; line-height: 1.5; text-align: center; }
+.gr-wait p { margin: 0 0 14px; }
+.gr-wait div { height: 3px; background: #ffffff50; border-radius: 2px; overflow: hidden; }
+.gr-wait i { display: block; height: 100%; background: #fff; transform-origin: 0 50%; transition: transform .3s; }
+
+.gr-sky { position: absolute; z-index: 3; left: max(28px, env(safe-area-inset-left)); bottom: calc(28px + env(safe-area-inset-bottom)); display: flex; background: #fff; border-radius: 24px; padding: 4px; box-shadow: 0 6px 26px #14101c40; }
+.gr .gr-sky button { font-size: 14.5px; font-weight: 600; line-height: 38px; padding: 0 18px; border-radius: 20px; color: var(--soft); }
+.gr .gr-sky button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+
+.gr-panel { position: absolute; z-index: 3; right: max(28px, env(safe-area-inset-right)); top: 50%; transform: translateY(-46%); width: 352px; max-height: calc(100% - 110px); overflow-y: auto; background: #fff; border-radius: 14px; padding: 24px 24px 22px; box-shadow: 0 18px 60px #14101c50; animation: gr-in .6s both; }
+.gr-panel h1 { font: 700 31px/1.04 var(--font-bricolage), sans-serif; letter-spacing: -.03em; margin: 0 0 18px; text-wrap: balance; }
+.gr-panel fieldset { border: 0; margin: 0 0 17px; padding: 0; min-width: 0; }
+.gr-panel legend { font-size: 14px; font-weight: 600; padding: 0; margin: 0 0 7px; }
+.gr-panel fieldset > div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.gr-panel .gr-clad > div, .gr-panel .gr-spots > div { grid-template-columns: repeat(2, 1fr); }
+.gr .gr-panel fieldset button { min-height: 44px; padding: 6px 9px; font-size: 14px; line-height: 1.2; font-weight: 500; border-radius: 8px; background: #fff; box-shadow: inset 0 0 0 1px var(--line); transition: background .15s, box-shadow .15s; }
+.gr .gr-panel fieldset button:hover { background: var(--pale); }
+.gr .gr-panel fieldset button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--lav); background: var(--pale); }
+.gr-panel small { display: block; font-size: 12px; font-weight: 400; color: var(--soft); margin-top: 2px; }
+.gr .gr-clad button { display: flex; align-items: center; gap: 9px; text-align: left; }
+.gr-clad i { width: 26px; height: 26px; border-radius: 5px; flex: none; }
+.gr-tabs { display: none; }
+.gr-panel footer p { margin: 2px 0 13px; display: flex; align-items: baseline; gap: 9px; }
+.gr-panel footer b { font: 700 27px/1 var(--font-bricolage), sans-serif; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.gr-panel footer span { font-size: 13px; color: var(--soft); }
+.gr-panel footer div { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.gr .gr-panel footer button { min-height: 48px; border-radius: 9px; font-size: 15px; font-weight: 600; padding: 0 8px; }
+.gr .gr-plain { background: var(--pale); }
+.gr .gr-main { background: var(--lav); color: #fff; }
+.gr .gr-main:hover { background: #5c49a0; }
+@keyframes gr-in { from { opacity: 0; } }
+
+@media (max-width: 900px), (max-aspect-ratio: 11/10) {
+  .gr-panel { left: 0; right: 0; top: auto; bottom: 0; transform: none; width: auto; border-radius: 18px 18px 0 0; padding: 14px 16px calc(14px + env(safe-area-inset-bottom)); }
+  .gr-panel h1 { display: none; }
+  .gr-tabs { display: flex; gap: 20px; margin: 0 0 11px; }
+  .gr .gr-tabs button { font-size: 15px; font-weight: 600; line-height: 40px; color: var(--soft); box-shadow: inset 0 -2px 0 transparent; }
+  .gr .gr-tabs button[aria-current="true"] { color: var(--ink); box-shadow: inset 0 -2px 0 var(--lav); }
+  .gr.out .gr-panel fieldset { display: none; }
+  .gr.out .gr-panel fieldset.now { display: block; }
+  .gr.out .gr-panel legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .gr-panel fieldset { margin-bottom: 13px; min-height: 0; }
+  .gr.out .gr-panel fieldset > div { min-height: 94px; align-content: start; }
+  .gr-sky { left: auto; right: 16px; bottom: auto; top: calc(68px + env(safe-area-inset-top)); }
+  .gr .gr-sky button { line-height: 36px; padding: 0 14px; font-size: 14px; }
+  .gr-top { padding-left: 16px; padding-right: 16px; }
+  .gr-top a span, .gr-brand span { display: none; }
+}
+@media (min-width: 640px) and (max-aspect-ratio: 11/10) { .gr-panel { left: 50%; right: auto; bottom: 20px; width: 560px; margin-left: -280px; border-radius: 16px; } .gr-top a span, .gr-brand span { display: inline; } }
+@media (max-height: 620px) and (min-aspect-ratio: 11/10) { .gr-panel { width: 316px; padding: 14px 16px; top: 62px; transform: none; max-height: calc(100% - 74px); } .gr-panel h1 { display: none; } .gr-panel fieldset { margin-bottom: 11px; } .gr-sky { bottom: 14px; } }
+@media (prefers-reduced-motion: reduce) { .gr * { animation: none !important; transition: none !important; } }

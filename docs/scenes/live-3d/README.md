@@ -1,0 +1,19 @@
+# Live 3D: the school and the garden rooms
+
+Source for demo.gainwright.ai/school and demo.gainwright.ai/garden-rooms. Blender works out the light, Three.js shows it, so a phone gets soft light and shadows without computing any.
+
+1. `pip install bpy pillow numpy`, then `python3 fetch_assets.py`: furniture, trees, surfaces and skies from Poly Haven and ambientCG, all CC0. They go in `../assets`, which is not kept here.
+2. `node make_art.js` draws whiteboards, posters and prints into `../art`. `python3 make_sky.py` makes the sky.
+3. `school.py` and `garden.py` are the models, made from the blocks in `kit.py`. Run one with a view's name (`python3 garden.py out,snug`) for a quick picture.
+4. `python3 bake.py garden "" .25` is a rough bake in minutes. Without the last number it is the real one: about an hour each on four cores. Name parts in the second place to redo only those.
+5. `python3 trees.py 1024` takes the far-off trees' pictures. `python3 mats.py garden` lists the surfaces.
+6. `TOOLS=<folder with @gltf-transform/*, meshoptimizer, sharp> node pack.mjs out/garden public/scenes/garden-rooms` makes the files the page loads.
+
+The page code is in `lib/live3d` (shared), `lib/school` and `lib/garden`.
+
+Things that go wrong:
+- Metal has no diffuse light, so it bakes black. `bake.py` turns it to paint first; the page adds the shine.
+- Books and bottles touch each other, so light read at their corners is black. Parts ending `_small` read it a little way in.
+- gltf-transform's `dedup` treats two surfaces as one when only their names differ. Leave materials out of it.
+- The light doesn't depend on the colour of a wall much, so cladding swaps without another bake. Size and furniture do need their own.
+- Garden rooms have two bakes: the sun and sky, and the lamps alone. Evening is the second plus a little of the first, turned blue.

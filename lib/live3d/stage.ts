@@ -1,0 +1,651 @@
+import * as THREE from "three";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
+import { GroundedSkybox } from "three/examples/jsm/objects/GroundedSkybox.js";
+import { agxPunchy, baked, day, melt, zone, type Look, type Zone } from "./surface";
+import { fieldMaterial, glassMaterial, treeMaterial } from "./extras";
+
+export type SceneFile = {
+  parts: Record<string, { max?: number; vertex?: number; lamp?: number; tris: number }>;
+  mats: Record<string, Look>;
+  sky: { max: number };
+  tree?: { size: number; max: number; base: number };
+} & Record<string, unknown>;
+
+/** Blender's x east, y north, z up, as Three.js has it. */
+export const at = (x: number, y: number, z = 0) => new THREE.Vector3(x, z, -y);
+
+export type View = { pos: THREE.Vector3; look: THREE.Vector3; fov?: number };
+type Flight = { pos: THREE.CatmullRomCurve3; look: THREE.CatmullRomCurve3; fov: [number, number]; t: number; secs: number; done?: () => void };
+
+export type StageOptions = {
+  base: string;
+  /** Which zone a part belongs to. A zone shares brightness and reflections. */
+  zoneOf: (part: string) => string;
+  sun: THREE.Vector3;
+  middle: THREE.Vector3;
+  skyRadius: number;
+  /** Moves the picture over, as shares of its width and height, to leave room for words or controls. */
+  shift: (aspect: number) => [number, number];
+  /** Half the building's width, for clearing trees from in front of it. */
+  wide: number;
+  /** Where the lawn ends: x, z, and how far out it starts and stops fading. */
+  lawn?: [number, number, number, number];
+  /** Height of the open ground, when it isn't 0. */
+  ground?: number;
+  /** Parts to fetch before anything shows. The rest wait for `need`. */
+  first?: (part: string) => boolean;
+  orbit: { target: THREE.Vector3; dist: number; min: number; max: number; az: number; el: number; low?: number; high?: number; /** Field of view on a tall screen, for places too tight to step back in. */ tall?: number; /** Never further out than this. */ far?: number };
+  onTap?: (ray: THREE.Ray) => void;
+  onHover?: (ray: THREE.Ray | null) => void;
+  onFrame?: (dt: number) => void;
+  onMode?: () => void;
+};
+
+/** The last of the light, an hour after sunset. */
+const NIGHT = new THREE.Color(0.105, 0.15, 0.27);
+const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+let toned = false;
+
+/**
+ * A scene lit in Blender, shown in the page. It draws only when something moves, looks after its own size and sharpness,
+ * and has two ways to be looked at: from outside, turning round it, and from inside, standing on a spot.
+ */
+export class Stage {
+  readonly scene = new THREE.Scene();
+  readonly camera = new THREE.PerspectiveCamera(40, 1, 0.05, 900);
+  readonly renderer: THREE.WebGLRenderer;
+  readonly parts = new Map<string, THREE.Object3D>();
+  readonly lifts: THREE.Object3D[] = [];
+  readonly zones = new Map<string, Zone>();
+  readonly mats = new Map<string, THREE.Material[]>();
+  file!: SceneFile;
+  mode: "orbit" | "stand" | "fly" = "orbit";
+  still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  readonly phone = Math.min(innerWidth, innerHeight) < 700 || /Mobi|Android/.test(navigator.userAgent);
+  /** 0 on, 1 off. Moves towards `roofTo`. */
+  roof = 0;
+  roofTo = 0;
+  roofRise = 9;
+  sky!: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
+  skyGain = { value: 1 };
+  /** From outside, trees in front of the building step out of the way: x and z of its middle, how much, and how wide it is. */
+  private clear = { value: new THREE.Vector4() };
+  private gains = new Map<string, number>();
+  private texes = new Map<string, Promise<THREE.Texture>>();
+  private env!: THREE.Texture;
+  /** The sky, blurred, for shiny things out of doors. */
+  get sheen() {
+    return this.env;
+  }
+  private pmrem: THREE.PMREMGenerator;
+  private flight?: Flight;
+  private orbit = { az: 0, el: 0, dist: 0, taz: 0, tel: 0, tdist: 0, target: new THREE.Vector3(), ttarget: new THREE.Vector3() };
+  private head = { yaw: 0, pitch: 0, tyaw: 0, tpitch: 0, pos: new THREE.Vector3(), tpos: new THREE.Vector3(), fov: 62 };
+  private raf = 0;
+  private last = 0;
+  private dirty = 3;
+  private touched = false;
+  private slow = 0;
+  private ratio: number;
+  private gone = new AbortController();
+  private seen = true;
+  private resize: ResizeObserver;
+
+  constructor(
+    readonly host: HTMLElement,
+    readonly opts: StageOptions,
+  ) {
+    if (!toned) toned = agxPunchy();
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+    this.renderer.toneMapping = THREE.CustomToneMapping;
+    this.ratio = Math.min(devicePixelRatio, 2);
+    this.renderer.domElement.setAttribute("aria-hidden", "true");
+    host.appendChild(this.renderer.domElement);
+    this.pmrem = new THREE.PMREMGenerator(this.renderer);
+    const o = opts.orbit;
+    Object.assign(this.orbit, { az: o.az, taz: o.az, el: o.el, tel: o.el, dist: o.dist, tdist: o.dist });
+    this.orbit.target.copy(o.target);
+    this.orbit.ttarget.copy(o.target);
+    this.resize = new ResizeObserver(() => this.size());
+    this.resize.observe(host);
+    this.size();
+    this.input();
+    this.placeOrbit();
+  }
+
+  zone(name: string, grain = 0.8) {
+    let z = this.zones.get(name);
+    if (!z) this.zones.set(name, (z = zone(this.opts.sun, grain)));
+    return z;
+  }
+
+  /** How far the lamps in a zone are turned up, reached gently. */
+  lamp(name: string, v: number, now = false) {
+    this.lampTo.set(name, v);
+    if (now) this.zone(name).lamp.value = v;
+    this.wake();
+  }
+  private lampTo = new Map<string, number>();
+  /** Day 0, after dark 1. */
+  dusk = 0;
+  duskTo = 0;
+  private light() {
+    day.value.setRGB(1, 1, 1).lerp(NIGHT, this.dusk);
+    this.setSky(this.skyGain.value);
+  }
+
+  /** Brightness of a zone, reached gently. */
+  gain(name: string, v: number, now = false) {
+    this.gains.set(name, v);
+    if (now) (name === "sky" ? this.skyGain : this.zone(name).gain).value = v;
+    this.wake();
+  }
+
+  tex(name: string, srgb: boolean) {
+    const key = name + (srgb ? "" : "~");
+    let t = this.texes.get(key);
+    if (!t) {
+      t = new THREE.TextureLoader().loadAsync(`${this.opts.base}${this.phone ? "half" : "tex"}/${name}.webp`).then((x) => {
+        x.flipY = false;
+        x.wrapS = x.wrapT = THREE.RepeatWrapping;
+        x.anisotropy = this.phone ? 4 : 8;
+        if (srgb) x.colorSpace = THREE.SRGBColorSpace;
+        return x;
+      });
+      this.texes.set(key, t);
+    }
+    return t;
+  }
+
+  async start(onProgress: (share: number) => void) {
+    this.file = await (await fetch(`${this.opts.base}scene.json`, { signal: this.gone.signal })).json();
+    const sky = await this.tex("sky", true);
+    const flat = sky.clone();
+    flat.flipY = true;
+    flat.wrapT = THREE.ClampToEdgeWrapping;
+    flat.mapping = THREE.EquirectangularReflectionMapping;
+    flat.needsUpdate = true;
+    this.env = this.pmrem.fromEquirectangular(flat).texture;
+    const dome = sky.clone();
+    dome.flipY = true;
+    dome.needsUpdate = true;
+    const s = new GroundedSkybox(dome, 13, this.opts.skyRadius, 96);
+    s.position.copy(this.opts.middle).setY(13 - 0.12 + (this.opts.ground ?? 0));
+    s.renderOrder = -10;
+    this.sky = s as unknown as Stage["sky"];
+    this.scene.add(s);
+    this.flatSky = flat;
+    onProgress(0.08);
+    day.value.setRGB(1, 1, 1);
+    const names = Object.keys(this.file.parts).filter((n) => !this.opts.first || this.opts.first(n));
+    let done = 0;
+    await Promise.all(
+      names.map(async (n) => {
+        await this.need(n);
+        onProgress(0.08 + (0.88 * ++done) / names.length);
+      }),
+    );
+    if (this.gone.signal.aborted) return;
+    this.last = performance.now();
+    this.wake();
+  }
+  flatSky!: THREE.Texture;
+  private loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  private asked = new Map<string, Promise<void>>();
+  /** Fetches a part, once. */
+  need(part: string) {
+    let p = this.asked.get(part);
+    if (!p) {
+      p = this.loader.loadAsync(`${this.opts.base}geo/${part}.glb`).then((g) => this.dress(part, g.scene));
+      p.catch(() => this.asked.delete(part));
+      this.asked.set(part, p);
+    }
+    return p;
+  }
+
+  private async dress(part: string, root: THREE.Object3D) {
+    const info = this.file.parts[part];
+    const z = this.zone(this.opts.zoneOf(part));
+    const light = info.max && !info.vertex ? await this.tex(`${part}_light`, true) : undefined;
+    const lm = light?.clone();
+    if (lm) {
+      lm.channel = 1;
+      lm.wrapS = lm.wrapT = THREE.ClampToEdgeWrapping;
+      lm.needsUpdate = true;
+    }
+    const lampMap = info.lamp && !info.vertex ? (await this.tex(`${part}_lamp`, true)).clone() : undefined;
+    if (lampMap) {
+      lampMap.wrapS = lampMap.wrapT = THREE.ClampToEdgeWrapping;
+      lampMap.needsUpdate = true;
+    }
+    const meshes: THREE.Mesh[] = [];
+    root.traverse((o) => (o as THREE.Mesh).isMesh && meshes.push(o as THREE.Mesh));
+    const made = new Map<string, Promise<THREE.Material>>();
+    await Promise.all(
+      meshes.map(async (m) => {
+        const melts = !!lifted(m);
+        const name = (m.material as THREE.Material).name;
+        const key = name + melts;
+        if (!made.has(key)) made.set(key, this.material(name, part, z, info, lm, melts, lampMap));
+        m.material = await made.get(key)!;
+        m.matrixAutoUpdate = true;
+        if (name === "glass") m.renderOrder = 5;
+      }),
+    );
+    const tops: THREE.Object3D[] = [];
+    root.traverse((o) => o.name.startsWith("lift") && !(o.parent && lifted(o.parent)) && tops.push(o));
+    this.scene.add(root);
+    root.updateMatrixWorld(true);
+    tops.forEach((o) => {
+      o.userData.y = o.position.y;
+      this.lifts.push(o);
+    });
+    this.parts.set(part, root);
+  }
+
+  /** One surface. `part` picks its light, so the same oak is a different material in each room. */
+  async material(name: string, part: string, z: Zone, info: { max?: number; vertex?: number; lamp?: number }, lm: THREE.Texture | undefined, melts: boolean, lampMap?: THREE.Texture): Promise<THREE.Material> {
+    const d = this.file.mats[name] ?? { color: [0.5, 0.5, 0.5], rough: 0.8, metal: 0 };
+    if (name === "glass") return glassMaterial(this.flatSky, this.file.sky.max, this.skyGain);
+    if (d.emit) return new THREE.MeshBasicMaterial({ name, color: new THREE.Color(3.2, 3.05, 2.8) });
+    const [map, nor, arm] = await Promise.all([d.map ? this.tex(d.map, true) : null, d.nor && !this.phone ? this.tex(d.nor, false) : null, d.arm ? this.tex(d.arm, false) : null]);
+    const m = new THREE.MeshStandardMaterial({ name, color: new THREE.Color(...(d.color as [number, number, number])), roughness: d.rough, metalness: d.metal, map, normalMap: nor, roughnessMap: arm, metalnessMap: d.armK === "gb" ? arm : null, envMap: this.env });
+    // Lightmap steel would have no light of its own, so metals keep a little paint.
+    if (d.metal > 0.9 && !arm) m.metalness = 0.85;
+    if (lm) {
+      m.lightMap = lm;
+      m.lightMapIntensity = (info.max ?? 1) * Math.PI;
+    }
+    if (d.alpha === 1) Object.assign(m, { alphaTest: 0.45, side: THREE.DoubleSide, alphaToCoverage: true });
+    if (d.alpha === 2) Object.assign(m, { transparent: true, depthWrite: false });
+    const lawn = name === "grass" ? this.opts.lawn : undefined;
+    if (lawn) Object.assign(m, { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: 1 });
+    baked(m, z, info.vertex ? (info.max ?? 1) : 0, { melts, fade: lawn, lamp: info.lamp, lampMap });
+    m.userData.zone = z;
+    m.userData.lampMap = lampMap;
+    const l = this.mats.get(name) ?? [];
+    l.push(m);
+    this.mats.set(name, l);
+    return m;
+  }
+
+  /** Trees too far off to walk up to, as pictures that turn to face you. */
+  async trees(list: { x: number; y: number; size: number; kind: number }[]) {
+    const t = this.file.tree;
+    if (!t) return;
+    for (const kind of [0, 1]) {
+      const mine = list.filter((q) => q.kind === kind);
+      if (!mine.length) continue;
+      const map = (await this.tex(`tree${kind}`, true)).clone();
+      map.wrapS = map.wrapT = THREE.ClampToEdgeWrapping;
+      map.needsUpdate = true;
+      const g = new THREE.InstancedBufferGeometry();
+      g.setAttribute("position", new THREE.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0], 3));
+      g.setIndex([0, 1, 2, 0, 2, 3]);
+      g.setAttribute("place", new THREE.InstancedBufferAttribute(new Float32Array(mine.flatMap((q) => [q.x, (this.opts.ground ?? 0) - 0.1 - t.base * q.size, -q.y, t.size * q.size])), 4));
+      const m = new THREE.Mesh(g, treeMaterial(map, t.max, this.zone("out").gain, this.clear));
+      m.frustumCulled = false;
+      m.renderOrder = 2;
+      this.scene.add(m);
+      this.parts.set(`trees${kind}`, m);
+    }
+  }
+
+  /** Grass beyond the lawn, out to where the sky picture takes over. `light` is what the sun and sky give open ground. */
+  async field(surface: string, light: number, tile: number, fade: [number, number]) {
+    const d = this.file.mats[surface];
+    const m = new THREE.Mesh(new THREE.CircleGeometry(fade[1], 72), fieldMaterial(await this.tex(d.map!, true), d.color, light, tile, this.zone("out").gain, fade));
+    m.rotation.x = -Math.PI / 2;
+    m.position.copy(this.opts.middle).setY((this.opts.ground ?? 0) - 0.09);
+    m.renderOrder = -5;
+    this.scene.add(m);
+    this.parts.set("field", m);
+  }
+
+  private probes = new Map<string, THREE.WebGLRenderTarget>();
+  /** Takes a picture all round a spot, for the shiny things in that zone to reflect. */
+  probe(name: string, pos: THREE.Vector3, lo: THREE.Vector3, hi: THREE.Vector3) {
+    const z = this.zone(name);
+    const rt = new THREE.WebGLCubeRenderTarget(this.phone ? 128 : 256, { type: THREE.HalfFloatType });
+    const cam = new THREE.CubeCamera(0.05, 500, rt);
+    cam.position.copy(pos);
+    const g = z.gain.value;
+    z.gain.value = 1;
+    const sky = this.skyGain.value;
+    this.setSky(0.8);
+    cam.update(this.renderer, this.scene);
+    z.gain.value = g;
+    this.setSky(sky);
+    const made = this.pmrem.fromCubemap(rt.texture);
+    const env = made.texture;
+    rt.dispose();
+    this.probes.get(name)?.dispose();
+    this.probes.set(name, made);
+    z.probe.value.copy(pos);
+    z.lo.value.copy(lo);
+    z.hi.value.copy(hi);
+    z.boxed.value = 1;
+    for (const l of this.mats.values()) for (const m of l) if (m.userData.zone === z) (m as THREE.MeshStandardMaterial).envMap = env;
+  }
+
+  private setSky(v: number) {
+    this.skyGain.value = v;
+    this.sky?.material.color.copy(day.value).multiplyScalar(v * this.file.sky.max);
+  }
+
+  // ---- moving about
+
+  /** Flies through some points and lands standing on the last one. */
+  flyTo(to: View, via: View[], secs: number, land: "stand" | "orbit", done?: () => void) {
+    const dir = this.camera.getWorldDirection(new THREE.Vector3());
+    const from = this.camera.position.clone();
+    const reach = this.mode === "orbit" ? from.distanceTo(this.orbit.target) : 4;
+    const all = [{ pos: from, look: from.clone().addScaledVector(dir, reach) }, ...via, to];
+    this.mode = "fly";
+    this.flight = {
+      pos: new THREE.CatmullRomCurve3(all.map((v) => v.pos), false, "centripetal"),
+      look: new THREE.CatmullRomCurve3(all.map((v) => v.look), false, "centripetal"),
+      fov: [this.camera.fov, land === "orbit" ? this.orbitFov() : this.fovFor(to.fov ?? 62)],
+      t: 0,
+      secs: this.still ? 0.01 : secs,
+      done: () => {
+        this.mode = land;
+        if (land === "stand") this.stand(to);
+        else {
+          const o = this.orbit;
+          const v = to.pos.clone().sub(to.look);
+          o.target.copy(to.look);
+          o.ttarget.copy(to.look);
+          o.dist = o.tdist = v.length();
+          o.az = o.taz = Math.atan2(v.x, v.z);
+          o.el = o.tel = Math.asin(v.y / v.length());
+        }
+        this.opts.onMode?.();
+        done?.();
+      },
+    };
+    this.wake();
+  }
+  /** A tall phone screen needs a wider view, or a room looks like a corridor. */
+  fovFor(f: number) {
+    const a = this.camera.aspect;
+    return a >= 1.2 ? f : Math.min(84, f * (1 + 0.32 * Math.min(1, (1.2 - a) / 0.75)));
+  }
+  private stand(v: View) {
+    const h = this.head;
+    const d = v.look.clone().sub(v.pos).normalize();
+    h.yaw = h.tyaw = Math.atan2(-d.x, -d.z);
+    h.pitch = h.tpitch = Math.asin(d.y);
+    h.pos.copy(v.pos);
+    h.tpos.copy(v.pos);
+    h.fov = v.fov ?? 62;
+  }
+  /** Walks in a straight line, still looking the way you were. */
+  walkTo(p: THREE.Vector3) {
+    if (this.mode !== "stand") return;
+    this.head.tpos.copy(p);
+    if (this.still) this.head.pos.copy(p);
+    this.wake();
+  }
+  get standing() {
+    return this.head.tpos;
+  }
+  get facing() {
+    return this.head.tyaw;
+  }
+  turn(yaw: number, pitch = 0) {
+    this.head.tyaw += yaw;
+    this.head.tpitch = THREE.MathUtils.clamp(this.head.tpitch + pitch, -1.2, 1.2);
+    this.wake();
+  }
+  orbitView(): View {
+    const o = this.opts.orbit;
+    const d = this.fitDist(o.dist);
+    return { look: o.target.clone(), pos: new THREE.Vector3(Math.sin(o.az) * Math.cos(o.el), Math.sin(o.el), Math.cos(o.az) * Math.cos(o.el)).multiplyScalar(d).add(o.target), fov: this.orbitFov() };
+  }
+  private fitDist(d: number) {
+    const a = this.camera.aspect;
+    const o = this.opts.orbit;
+    const back = a < 1.3 ? Math.max(1, Math.min(2.1, Math.pow(1.3 / a, 0.72)) * (Math.tan(0.349) / Math.tan(THREE.MathUtils.degToRad(this.orbitFov() / 2)))) : 1;
+    return Math.min(d * back, o.far ?? Infinity);
+  }
+  private orbitFov() {
+    const t = this.opts.orbit.tall;
+    return t ? THREE.MathUtils.lerp(t, 40, THREE.MathUtils.smoothstep(this.camera.aspect, 0.5, 1.3)) : 40;
+  }
+
+  /** Where a point is on the screen, in CSS pixels, or null when it is behind you. */
+  toScreen(p: THREE.Vector3) {
+    const v = p.clone().project(this.camera);
+    if (v.z > 1) return null;
+    return { x: ((v.x + 1) / 2) * this.host.clientWidth, y: ((1 - v.y) / 2) * this.host.clientHeight };
+  }
+
+  private input() {
+    const el = this.renderer.domElement;
+    const o = { signal: this.gone.signal };
+    const down = new Map<number, { x: number; y: number }>();
+    let moved = 0;
+    let pinch = 0;
+    let when = 0;
+    const ray = (e: PointerEvent) => {
+      const r = el.getBoundingClientRect();
+      const c = new THREE.Raycaster();
+      c.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2), this.camera);
+      return c.ray;
+    };
+    el.style.touchAction = "none";
+    el.addEventListener("pointerdown", (e) => {
+      el.setPointerCapture(e.pointerId);
+      down.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      this.touched = true;
+      if (down.size === 1) ((moved = 0), (when = e.timeStamp));
+      if (down.size === 2) pinch = 0;
+    }, o);
+    el.addEventListener("pointermove", (e) => {
+      const p = down.get(e.pointerId);
+      if (!p) {
+        if (e.pointerType === "mouse") this.opts.onHover?.(ray(e));
+        return;
+      }
+      const dx = e.clientX - p.x;
+      const dy = e.clientY - p.y;
+      p.x = e.clientX;
+      p.y = e.clientY;
+      moved += Math.abs(dx) + Math.abs(dy);
+      if (down.size === 2) {
+        const [a, b] = [...down.values()];
+        const d = Math.hypot(a.x - b.x, a.y - b.y);
+        if (pinch) this.zoom(pinch / d);
+        pinch = d;
+        return;
+      }
+      if (this.mode === "orbit") {
+        this.orbit.taz -= dx * 0.005;
+        this.orbit.tel = THREE.MathUtils.clamp(this.orbit.tel + dy * 0.004, this.opts.orbit.low ?? 0.1, this.opts.orbit.high ?? 1.35);
+      } else if (this.mode === "stand") {
+        const k = ((this.camera.fov * Math.PI) / 180 / this.host.clientHeight) * 1.05;
+        this.turn(dx * k, dy * k);
+      }
+      this.wake();
+    }, o);
+    const up = (e: PointerEvent) => {
+      if (!down.delete(e.pointerId)) return;
+      if (e.type === "pointerup" && !down.size && moved < 9 && e.timeStamp - when < 500) this.opts.onTap?.(ray(e));
+    };
+    el.addEventListener("pointerup", up, o);
+    el.addEventListener("pointercancel", up, o);
+    el.addEventListener("pointerleave", () => this.opts.onHover?.(null), o);
+    el.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      this.touched = true;
+      this.zoom(Math.exp(THREE.MathUtils.clamp(e.deltaY, -80, 80) * 0.0016));
+    }, { ...o, passive: false });
+    document.addEventListener("visibilitychange", () => this.wake(), o);
+  }
+  private zoom(k: number) {
+    if (this.mode === "orbit") this.orbit.tdist = THREE.MathUtils.clamp(this.orbit.tdist * k, this.opts.orbit.min, this.fitDist(this.opts.orbit.max));
+    else if (this.mode === "stand") this.head.fov = THREE.MathUtils.clamp(this.head.fov * k, 26, 74);
+    this.wake();
+  }
+
+  private size() {
+    const w = this.host.clientWidth || 1;
+    const h = this.host.clientHeight || 1;
+    this.renderer.setPixelRatio(this.ratio);
+    this.renderer.setSize(w, h, false);
+    this.camera.aspect = w / h;
+    if (!this.touched && this.mode === "orbit") this.orbit.dist = this.orbit.tdist = this.fitDist(this.opts.orbit.dist);
+    this.offset(w, h);
+    this.camera.updateProjectionMatrix();
+    this.wake();
+  }
+  /** How much of `shift` is on: all of it from outside, none when standing in a room. */
+  private slide = 0;
+  private offset(w: number, h: number) {
+    const [x, y] = this.opts.shift(this.camera.aspect);
+    this.camera.setViewOffset(w, h, -x * this.slide * w, -y * this.slide * h, w, h);
+  }
+  private placeOrbit() {
+    const o = this.orbit;
+    this.camera.position.set(Math.sin(o.az) * Math.cos(o.el), Math.sin(o.el), Math.cos(o.az) * Math.cos(o.el)).multiplyScalar(o.dist).add(o.target);
+    this.camera.lookAt(o.target);
+  }
+
+  wake() {
+    this.dirty = 3;
+    if (!this.raf && this.file && !this.gone.signal.aborted && !document.hidden && this.seen) {
+      this.last = performance.now();
+      this.raf = requestAnimationFrame(this.loop);
+    }
+  }
+  private loop = (now: number) => {
+    this.raf = 0;
+    const real = (now - this.last) / 1000;
+    this.last = now;
+    if (this.step(Math.min(0.05, Math.max(0.001, real)))) this.dirty = 3;
+    // Struggling for a while: draw fewer dots rather than fewer frames.
+    this.slow = real > 0.028 && real < 0.3 ? this.slow + 1 : Math.max(0, this.slow - 2);
+    if (this.slow > 24 && this.ratio > 1) {
+      this.ratio = Math.max(1, this.ratio - 0.25);
+      this.slow = 0;
+      this.size();
+    }
+    this.render();
+    if (this.dirty-- > 0 && !document.hidden && !this.gone.signal.aborted) this.raf = requestAnimationFrame(this.loop);
+  };
+  render() {
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  /** Moves everything on. True while there is more to come. */
+  step(dt: number) {
+    let busy = false;
+    const k = (r: number) => 1 - Math.exp(-dt * r);
+    const near = (a: number, b: number, e: number) => Math.abs(a - b) > e;
+    for (const [n, v] of this.gains) {
+      const g = n === "sky" ? this.skyGain : this.zone(n).gain;
+      if (near(g.value, v, 0.002)) ((g.value += (v - g.value) * k(2.6)), (busy = true));
+      if (n === "sky") this.setSky(g.value);
+    }
+    for (const [n, v] of this.lampTo) {
+      const g = this.zone(n).lamp;
+      if (near(g.value, v, 0.002)) ((g.value += (v - g.value) * k(3)), (busy = true));
+    }
+    if (near(this.dusk, this.duskTo, 0.0005)) {
+      this.dusk = this.still ? this.duskTo : THREE.MathUtils.clamp(this.dusk + Math.sign(this.duskTo - this.dusk) * (dt / 1.6), 0, 1);
+      this.light();
+      busy = true;
+    }
+    if (near(this.roof, this.roofTo, 0.0001)) {
+      const d = Math.sign(this.roofTo - this.roof) * (this.still ? 1 : dt / 1.5);
+      this.roof = THREE.MathUtils.clamp(this.roof + d, 0, 1);
+      const e = ease(this.roof);
+      melt.value = 1 - THREE.MathUtils.smoothstep(e, 0.35, 0.95);
+      for (const o of this.lifts) {
+        o.position.y = o.userData.y + e * this.roofRise;
+        o.visible = melt.value > 0.001;
+      }
+      busy = true;
+    }
+    if (this.mode === "fly" && this.flight) {
+      const f = this.flight;
+      f.t = Math.min(1, f.t + dt / f.secs);
+      const e = ease(f.t);
+      f.pos.getPoint(e, this.camera.position);
+      const look = f.look.getPoint(Math.min(1, e * 1.06));
+      this.camera.lookAt(look);
+      this.camera.fov = f.fov[0] + (f.fov[1] - f.fov[0]) * e;
+      this.camera.updateProjectionMatrix();
+      busy = true;
+      if (f.t >= 1) {
+        this.flight = undefined;
+        f.done?.();
+      }
+    } else if (this.mode === "orbit") {
+      const o = this.orbit;
+      if (!this.touched && !this.still) o.taz += dt * 0.035;
+      if (near(o.az, o.taz, 1e-4) || near(o.el, o.tel, 1e-4) || near(o.dist, o.tdist, 0.01)) busy = true;
+      o.az += (o.taz - o.az) * k(9);
+      o.el += (o.tel - o.el) * k(9);
+      o.dist += (o.tdist - o.dist) * k(7);
+      const fov = this.orbitFov();
+      if (this.camera.fov !== fov) ((this.camera.fov = fov), this.camera.updateProjectionMatrix());
+      this.placeOrbit();
+    } else if (this.mode === "stand") {
+      const h = this.head;
+      const fov = this.fovFor(h.fov);
+      if (near(h.yaw, h.tyaw, 1e-4) || near(h.pitch, h.tpitch, 1e-4) || h.pos.distanceTo(h.tpos) > 0.002 || near(this.camera.fov, fov, 0.02)) busy = true;
+      h.yaw += (h.tyaw - h.yaw) * k(16);
+      h.pitch += (h.tpitch - h.pitch) * k(16);
+      const gap = h.tpos.clone().sub(h.pos);
+      const far = gap.length();
+      if (far > 0.001) h.pos.addScaledVector(gap, Math.min(1, Math.min(far * k(4.5), dt * 4.2) / far));
+      this.camera.position.copy(h.pos);
+      this.camera.quaternion.setFromEuler(new THREE.Euler(h.pitch, h.yaw, 0, "YXZ"));
+      this.camera.fov += (fov - this.camera.fov) * k(10);
+      this.camera.updateProjectionMatrix();
+    }
+    const c = this.clear.value;
+    const clear = this.mode === "orbit" ? 1 : 0;
+    if (near(c.y, clear, 0.004)) ((c.y += (clear - c.y) * k(3)), (busy = true));
+    c.set(this.opts.orbit.target.x, c.y, this.opts.orbit.target.z, this.opts.wide);
+    // Far off, a nearer cut-off only wastes depth and makes flat things flicker.
+    const cut = this.camera.position.y > 6 ? 0.8 : 0.05;
+    if (this.camera.near !== cut) ((this.camera.near = cut), this.camera.updateProjectionMatrix());
+    const to = this.mode === "orbit" ? 1 : 0;
+    if (near(this.slide, to, 0.004)) {
+      this.slide += (to - this.slide) * k(3);
+      const w = this.host.clientWidth;
+      const h = this.host.clientHeight;
+      this.offset(w, h);
+      busy = true;
+    }
+    this.camera.updateMatrixWorld();
+    this.opts.onFrame?.(dt);
+    return busy;
+  }
+
+  dispose() {
+    this.gone.abort();
+    cancelAnimationFrame(this.raf);
+    this.resize.disconnect();
+    this.scene.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (m.isMesh) {
+        m.geometry.dispose();
+        (Array.isArray(m.material) ? m.material : [m.material]).forEach((q) => q.dispose());
+      }
+    });
+    for (const t of this.texes.values()) void t.then((x) => x.dispose(), () => {});
+    this.pmrem.dispose();
+    this.renderer.dispose();
+    this.renderer.domElement.remove();
+  }
+}
+
+function lifted(o: THREE.Object3D | null): THREE.Object3D | null {
+  for (; o; o = o.parent) if (o.name.startsWith("lift")) return o;
+  return null;
+}

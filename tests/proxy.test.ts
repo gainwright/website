@@ -84,3 +84,20 @@ test("the demos' old addresses on the public site go to Fieldhouse, and the real
     env.NODE_ENV = was;
   }
 });
+
+test("the live 3D demos answer on the demo's address, and the public site sends people there", () => {
+  const env = process.env as Record<string, string | undefined>;
+  const was = env.NODE_ENV;
+  env.NODE_ENV = "production";
+  try {
+    for (const p of ["/school", "/garden-rooms", "/scenes/school/scene.json", "/scenes/garden-rooms/geo/room.glb", "/icon.svg"]) assert.ok(passes(at("demo.gainwright.ai", p)), p);
+    assert.equal(at("demo.gainwright.ai", "/schools").headers.get("location"), "https://gainwright.ai/schools");
+    for (const p of ["/school", "/garden-rooms"]) {
+      const r = at("gainwright.ai", `${p}?x=1`);
+      assert.equal(r.status, 308, p);
+      assert.equal(r.headers.get("location"), `https://demo.gainwright.ai${p}?x=1`);
+    }
+  } finally {
+    env.NODE_ENV = was;
+  }
+});
