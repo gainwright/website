@@ -12,7 +12,7 @@ export const DEMO_HOST = new URL(DEMO_SITE).host.toLowerCase();
 export const FIELDHOUSE = `${DEMO_SITE}/fieldhouse`;
 
 /** The live 3D demos. This app serves them, on the demo's address only. */
-export const LIVE_3D = ["/school", "/garden-rooms", "/tower", "/site-jobs"];
+export const LIVE_3D = ["/school", "/garden-rooms", "/tower", "/site-jobs", "/loft"];
 export const demoUrl = (path: string) => `${DEMO_SITE}${path}`;
 /** What the demo's address serves from here: those pages, their scenes, and the icons a browser asks for. */
-export const servedOnDemo = (path: string) => LIVE_3D.includes(path.replace(/\/$/, "")) || /^\/scenes\/(school|garden-rooms|tower|site-jobs)\//.test(path) || /^\/(icon\.svg|favicon\.ico|apple-icon\.png)$/.test(path);
+export const servedOnDemo = (path: string) => LIVE_3D.includes(path.replace(/\/$/, "")) || /^\/scenes\/(school|garden-rooms|tower|site-jobs|loft)\//.test(path) || /^\/(icon\.svg|favicon\.ico|apple-icon\.png)$/.test(path);

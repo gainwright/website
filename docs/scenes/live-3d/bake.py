@@ -39,10 +39,10 @@ def lightmap(name, o):
         for q in nt.nodes: q.select = False
         n.select = True; nt.nodes.active = n
     sc.cycles.samples = int((M.SAMPLES(name) if callable(M.SAMPLES) else M.SAMPLES) * (1 if K == 1 else .4)); bk.target = "IMAGE_TEXTURES"
-    if hasattr(M, "lamps"): evening(name, o, size)
+    if hasattr(M, "lamps") and getattr(M, "LAMPY", lambda n: True)(name): evening(name, o, size)
     if os.environ.get("LAMPS_ONLY"): return  # when only the evening picture has to be done again
     bpy.ops.object.bake(type="DIFFUSE")
-    a = np.empty(size * size * 4, np.float32); im.pixels.foreach_get(a); a = a.reshape(size, size, 4)[::-1]; np.save(f"{OUT}/{name}_raw.npy", a.astype(np.float16)); cover = a[..., 3].copy(); a = a[..., :3]
+    a = np.empty(size * size * 4, np.float32); im.pixels.foreach_get(a); a = a.reshape(size, size, 4)[::-1].copy(); getattr(M, "tidy", lambda *q: 0)(name, o, a); np.save(f"{OUT}/{name}_raw.npy", a.astype(np.float16)); cover = a[..., 3].copy(); a = a[..., :3]
     print(name, size, "baked", round(time.time() - t), "s  covered", round(float((a.sum(2) > 0).mean()), 2), "median", np.median(a[a.sum(2) > 0], 0).round(3), "p99", np.percentile(a, 99).round(2), flush=True)
     a = calm(name, denoise(a, cover)); top = float(min(max(np.percentile(a, 99.9), .5), 4)); light.setdefault(name, {})["max"] = round(top, 4)
     x = srgb(np.clip(a / top, 0, 1)) * 255 + np.random.uniform(-.5, .5, a.shape); Image.fromarray(np.clip(x + .5, 0, 255).astype(np.uint8)).save(f"{OUT}/{name}_light.png")
@@ -51,9 +51,13 @@ def lightmap(name, o):
         bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="DESELECT"); bpy.ops.object.mode_set(mode="OBJECT"); s = np.zeros(len(lift), bool); s[idx] = True; o.data.polygons.foreach_set("select", s)
         bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.separate(type="SELECTED"); bpy.ops.object.mode_set(mode="OBJECT"); parts = list(bpy.context.selected_objects)
         for q in parts: q.name = "lift" if q is not o else name
-    elif idx: o.name = "lift"
+    elif idx:
+        o.name = "lift"
+        if getattr(M, "KEEP_LIFT", False): M.TAG[o.name] = M.tags(name)  # it goes by its name when parts are shown and hidden
     export(name, parts)
-    for q in parts[1:] if hasattr(M, "show") else []: q.hide_render = True  # a roof split off here would shade the next size
+    for q in parts[1:] if hasattr(M, "show") else []:
+        if getattr(M, "KEEP_LIFT", False): M.TAG[q.name] = M.tags(name)  # still a ceiling for the furniture under it
+        else: q.hide_render = True  # a roof split off here would shade the next size
 def evening(name, o, size):
     """A second, smaller picture: the light of the lamps alone, in one shade, for after dark."""
     M.lamps(True); M.show(name); z = int(size * M.LAMP_K); im = bpy.data.images.new("lamp_" + name, z, z, float_buffer=True, alpha=True); day = None
@@ -87,7 +91,7 @@ def vertex(name, o, corner, write=True):
     for q in list(o.data.color_attributes): o.data.color_attributes.remove(q)
     c = o.data.color_attributes.new("light", "FLOAT_COLOR", "CORNER" if corner else "POINT"); o.data.color_attributes.active_color = c; o.data.attributes.active_color_name = "light"; o.data.attributes.render_color_index = 0
     sc.cycles.samples = int(getattr(M, "VSAMPLES", lambda n: 160)(name) * (1 if K == 1 else .3)); bk.target = "VERTEX_COLORS"; dusk = None
-    if hasattr(M, "lamps"): M.lamps(True); M.show(name); bpy.ops.object.bake(type="DIFFUSE"); q = o.data.color_attributes["light"]; dusk = np.empty(len(q.data) * 4, np.float32); q.data.foreach_get("color", dusk); dusk = dusk.reshape(-1, 4)[:, :3].max(1); M.lamps(False); M.show(name)
+    if hasattr(M, "lamps") and getattr(M, "LAMPY", lambda n: True)(name): M.lamps(True); M.show(name); bpy.ops.object.bake(type="DIFFUSE"); q = o.data.color_attributes["light"]; dusk = np.empty(len(q.data) * 4, np.float32); q.data.foreach_get("color", dusk); dusk = dusk.reshape(-1, 4)[:, :3].max(1); M.lamps(False); M.show(name)
     bpy.ops.object.bake(type="DIFFUSE")
     c = o.data.color_attributes["light"]; a = np.empty(len(c.data) * 4, np.float32); c.data.foreach_get("color", a); a = a.reshape(-1, 4); a[:, :3] = calm(name, a[:, :3]); a[:, :3] = soften(o, a[:, :3], getattr(M, "SOFTEN", 0)) if not corner and getattr(M, "SOFTEN", 0) else a[:, :3]; top = float(min(max(np.percentile(a[:, :3], 99.7), .3), 4))
     print(name, len(o.data.vertices), "verts", round(time.time() - t), "s median", np.median(a[:, :3], 0).round(3), "top", round(top, 2), flush=True)
@@ -104,5 +108,5 @@ for n, o in [*obs.items(), *[(o.name, o) for o in pr.values()]]:
     else: lightmap(n, o)
     cur = json.load(open(meta)) if os.path.exists(meta) else {}; cur.update({n: light[n]}); json.dump(cur, open(meta, "w"), indent=1)  # another run may be writing too
 if not only or "glass" in only: 
-    for o in gl: export(o.name, [o])
+    for o in gl: export(o.get("part", o.name), [o])
     json.dump({k: getattr(M, k) for k in getattr(M, "PUBLISH", [])}, open(f"{OUT}/places.json", "w"))
