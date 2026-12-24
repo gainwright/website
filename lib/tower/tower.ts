@@ -5,24 +5,17 @@ import { building, trees, type Marks } from "./building";
 import { HOMES, STOREY, home, levelY } from "./homes";
 import { fireMesh, paneMaterial, poolMesh } from "./own";
 import { EAST, SOUTH, WEST, inRoom, inSuite, onTerrace } from "./plan";
+import { PLACES } from "./places";
+import { inside, route, type Solid } from "./route";
 import { Water, world, type Shared } from "./world";
 
 const BASE = "/scenes/tower/";
 const EYE = 1.6;
 const SWIPE = 9;
 const WHEEL = 0.018;
-type File = { SOLID: [number, number, number, number][] };
+type File = { SOLID: Solid[] };
 type Tell = { onStop: (i: number) => void; onLevel: (level: number) => void; onOver: (level: number | null) => void; onPlay: (on: boolean) => void; onTouch: () => void; onMoving: (on: boolean) => void };
 
-/** Where to stand in the home, and what to look at: x, y from the plan, height above the floor. */
-const PLACES: { name: string; pos: [number, number, number?]; look: [number, number, number]; fov: number }[] = [
-  { name: "Terrace", pos: [-10.6, -6.4], look: [-3.4, -1.6, 1.25], fov: 68 },
-  { name: "Living room", pos: [1.9, -8.3], look: [-4.6, -3.4, 1.15], fov: 70 },
-  { name: "Dining room", pos: [2.7, -2.6], look: [8.4, -7.0, 1.15], fov: 70 },
-  { name: "Kitchen", pos: [9.0, -7.9], look: [13.0, -2.6, 1.15], fov: 68 },
-  { name: "Bedroom", pos: [-7.5, 1.7], look: [-1.6, 5.9, 0.95], fov: 70 },
-  { name: "Poolside", pos: [-10.2, 7.6], look: [-15.2, -6.0, 0.2], fov: 70 },
-];
 export const STOPS = ["The tower", ...PLACES.map((p) => p.name), "From the water"];
 /** Rooms you can see from each place, with a spot on the floor to mark them by. */
 const DOORS: Record<string, [string, number, number][]> = {
@@ -62,7 +55,7 @@ export class Tower {
       skyRadius: 100,
       bare: true,
       ground: 5.4,
-      reach: { far: 9500, near: () => (this.stage.mode === "stand" || this.near < 45 ? 0.07 : 1.5) },
+      reach: { far: 9500, near: () => (this.stage.mode === "stand" || this.near < 45 ? 0.12 : 1.5) },
       wide: 20,
       shift: (a) => (a > 1.1 ? [0.06, 0] : [0, -0.125]),
       orbit: { target: at(0, 0, 74), dist: 262, min: 90, max: 420, far: 520, az: -0.80, el: 0.13, low: 0.02, high: 0.9 },
@@ -72,7 +65,7 @@ export class Tower {
       onDraw: () => this.water?.look(this.stage.renderer, this.stage.scene, this.stage.camera, this.hidden()),
       onPull: (share) => this.pull(share),
       onWheel: (px) => this.wheel(px),
-      onTouch: () => (this.play(false), this.tell.onTouch()),
+      onTouch: () => ((this.idle = 0), this.play(false), this.tell.onTouch()),
     });
     this.ring = new THREE.Mesh(new THREE.RingGeometry(0.17, 0.205, 48), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8, depthWrite: false }));
     this.ring.rotation.x = -Math.PI / 2;
@@ -118,7 +111,7 @@ export class Tower {
       t.material.uniforms.day = { value: new THREE.Color(0.2, 0.22, 0.27) };
       s.parts.delete(`trees${k}`);
     }
-    this.own.add(poolMesh(this.u), fireMesh(this.u));
+    this.own.add(poolMesh(this.u), fireMesh(this.u, s.phone));
     s.scene.add(this.own);
     const pane = paneMaterial(this.u, this.room);
     s.parts.get("glass_home")!.traverse((o) => {
@@ -127,8 +120,10 @@ export class Tower {
     });
     // The clear side of the pool that faces the water is drawn with the others on the tower.
     // Eyes get used to lamplight, so it looks less orange than it is.
-    for (const l of s.mats.values()) for (const m of l as THREE.MeshStandardMaterial[]) if (m.color) m.color.multiply(new THREE.Color(0.84, 1.0, 1.32));
-    for (const [z, v] of [["in", 1.55], ["suite", 1.8], ["out", 1.25]] as const) s.gain(z, v, true);
+    for (const l of s.mats.values()) for (const m of l as THREE.MeshStandardMaterial[]) if (m.color) m.color.multiply(new THREE.Color(0.97, 1.0, 1.32));
+    // Pale oak underfoot, so the rooms are light from the floor up.
+    for (const m of (s.mats.get("floor") ?? []) as THREE.MeshStandardMaterial[]) m.color.multiplyScalar(1.7);
+    for (const [z, v] of [["in", 3.7], ["suite", 4.4], ["out", 1.9]] as const) s.gain(z, v, true);
     this.put();
     await s.warm((p) => onProgress(0.8 + 0.18 * p));
     this.probe();
@@ -176,7 +171,7 @@ export class Tower {
     if (l === this.level) return;
     this.play(false);
     const s = this.stage;
-    if (s.mode === "rail") this.rail?.set(this.rail.s);
+    if (s.mode === "rail") s.rail?.set(s.rail.s);
     this.level = l;
     this.marks.pick.value = l;
     this.tell.onLevel(l);
@@ -184,7 +179,7 @@ export class Tower {
       this.now = l;
       this.put();
       this.stale = true;
-      this.rail = undefined;
+      this.rail = this.trip = undefined;
     } else this.riding = true;
     s.wake();
   }
@@ -200,7 +195,7 @@ export class Tower {
     if (s.mode === "fly") return;
     if (s.mode === "rail") {
       // Off the walk and on to your feet, then up.
-      this.rail?.set(this.rail.s);
+      s.rail?.set(s.rail.s);
       s.wake();
       return;
     }
@@ -218,6 +213,7 @@ export class Tower {
     if (this.now === this.level) {
       this.riding = false;
       this.speed = 0;
+      this.arrive(true);
       this.rail = undefined;
       this.probe();
     }
@@ -292,26 +288,104 @@ export class Tower {
     this.rail.set(fromEnd ? this.rail.length : this.rail.stops[this.at]);
     return this.rail;
   }
-  private aboard() {
+  /**
+   * A walk of its own for when you ask for a place by name: the shortest way there from where you are, not the whole
+   * tour in between. The tour takes over again once you have arrived.
+   */
+  private trip?: { rail: Rail; from: number; to: number };
+  private plan(n: number) {
     const s = this.stage;
-    if (s.mode === "fly" || this.riding) return null;
+    const y = levelY(this.now);
+    const c = s.camera.position.clone();
+    const dir = s.camera.getWorldDirection(new THREE.Vector3());
+    const home = s.orbitView();
+    const indoors = s.mode !== "orbit" && Math.abs(c.y - y - EYE) < 1.5 && inside(c.x, -c.z);
+    const place = PLACES[n - 1];
+    const keys: Key[] = [];
+    const floor = (x: number, z: number, look: THREE.Vector3): Key => ({ pos: at(x, z, y + EYE), look, fov: 68 });
+    let [x, z] = [c.x, -c.z];
+    if (indoors) keys.push({ pos: c, look: c.clone().addScaledVector(dir, 3), fov: 68 });
+    else {
+      // In over the rail at whichever end of the terrace is nearer to where you are going.
+      const north = place?.name === "Poolside" ? 1 : -1;
+      const far = Math.hypot(c.x, c.z);
+      const pace = 3.4 / Math.max(60, c.distanceTo(at(-62, -24, y + 13)));
+      const look = s.mode === "orbit" ? home.look : c.clone().addScaledVector(dir, 20);
+      keys.push({ pos: c, look, fov: 40, out: true, pace });
+      if (far > 75) {
+        const az = Math.atan2(c.x, c.z);
+        const turn = Math.atan2(Math.sin(-1.57 - north * 0.32 - az), Math.cos(-1.57 - north * 0.32 - az));
+        const m = Math.max(0, Math.ceil(Math.abs(turn) / 0.5) - 1);
+        for (let k = 1; k <= m; k++) {
+          const f = k / (m + 1);
+          const d = far * (1 - 0.35 * f);
+          keys.push({ pos: new THREE.Vector3(Math.sin(az + turn * f) * d, c.y + (y + 9 - c.y) * f * 0.7, Math.cos(az + turn * f) * d), look: home.look.clone().setY(home.look.y + (y - home.look.y) * f * 0.6), fov: 40, out: true, pace });
+        }
+        keys.push({ pos: at(-62, 24 * north, y + 13), look: at(-4, 3 * north, y + 1), fov: 46, out: true, pace: 0.045 });
+      }
+      if (far > 32) keys.push({ pos: at(-24, 12.6 * north, y + 2.5), look: at(-6, 3 * north, y + 1), fov: 60, out: true, pace: 0.2 });
+      [x, z] = north > 0 ? [-10.4, 7.7] : [-10.6, -6.4];
+      if (place.name !== "Poolside" && place.name !== "Terrace") keys.push(floor(x, z, at(-3, -4.6, y + 1.3)));
+    }
+    const last: Key = place ? { ...this.view(place), fov: place.fov, stop: true } : floor(-10.6, -6.4, at(-16, -10, y + 1.2));
+    const [tx, tz] = [last.pos.x, -last.pos.z];
+    const way = indoors || keys[keys.length - 1].fov === 68 ? route([x, z], [tx, tz], this.file.SOLID) : [];
+    // Looks where it is going, then round to the view as it gets there. A step or two needs no looking.
+    const total = way.length * 0.8;
+    way.slice(1, -1).forEach(([px, pz], i) => {
+      const left = (way.length - 2 - i) * 0.8;
+      if (total < 3.5 || left < 1.7) return;
+      const [ax, az] = way[Math.min(way.length - 1, i + 4)];
+      keys.push(floor(px, pz, at(px + (ax - px) * 1.5, pz + (az - pz) * 1.5, y + 1.4)));
+    });
+    keys.push(last);
+    if (!place) {
+      const end = home.pos.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), -0.75).setY(26);
+      const pace = 3.4 / Math.max(60, end.distanceTo(at(-62, -24, y + 13)));
+      keys.push(
+        { pos: at(-17.4, -11.6, y + 2.0), look: at(-10, 4, y + 0.6), fov: 60, pace: 0.35 },
+        { pos: at(-25, -19, y + 2.4), look: at(-8, 0, y + 0.8), fov: 56, out: true, pace: 0.12 },
+        { pos: at(-52, -44, y * 0.8 + 6), look: at(0, 0, y * 0.75 + 12), fov: 46, out: true, pace: 0.045 },
+        { pos: end, look: home.look, fov: 40, out: true, stop: true, pace },
+      );
+    }
+    return new Rail(keys);
+  }
+  /** Off the short way and back on the tour, at whichever end of it you are. */
+  private arrive(now = false) {
+    const t = this.trip;
+    if (!t) return;
+    const [start, end] = [t.rail.s < 0.01, t.rail.s > t.rail.length - 0.01];
+    if (!now && (this.stage.mode === "rail" || !(start || end))) return;
+    this.trip = this.rail = undefined;
+    const i = t.rail.s < t.rail.length / 2 ? t.from : t.to;
+    if (i !== this.at) this.tell.onStop((this.at = i));
+  }
+  private ready() {
     this.ring.visible = false;
     this.hoverAt(null);
     if (this.stale) ((this.stale = false), this.probe());
+  }
+  private aboard() {
+    const s = this.stage;
+    if (s.mode === "fly" || this.riding) return null;
+    this.ready();
+    this.arrive();
+    if (this.trip) return (s.board(this.trip.rail), this.trip.rail);
     if (s.mode === "orbit" || !this.rail) this.lay();
     s.board(this.rail!);
     return this.rail!;
   }
   private along() {
     const r = this.rail;
-    if (!r || this.stage.mode !== "rail") return;
+    if (!r || this.trip || this.stage.mode !== "rail") return;
     const gap = (i: number) => Math.abs(r.stops[i] - r.s);
     let best = this.at;
     r.stops.forEach((_, i) => gap(i) < gap(best) - 0.3 && (best = i));
     if (best !== this.at) this.tell.onStop((this.at = best));
   }
   private pull(share: number | null) {
-    if (share === null) return this.rail?.release();
+    if (share === null) return (this.trip?.rail ?? this.rail)?.release();
     this.aboard()?.push(share * SWIPE, true);
   }
   private wheel(px: number) {
@@ -320,13 +394,35 @@ export class Tower {
   go(i: number) {
     this.play(false);
     const n = THREE.MathUtils.clamp(i, 0, STOPS.length - 1);
-    const r = this.aboard();
+    const s = this.stage;
     // Asked for in the middle of a lift ride or a flight: next.
-    if (!r) return void (this.next = n);
+    if (s.mode === "fly" || this.riding) return void (this.next = n);
     this.next = undefined;
+    this.ready();
+    const last = STOPS.length - 1;
+    if (n === 0 && s.mode !== "orbit") return this.leave();
+    if (s.mode === "orbit" && (n === 0 || n === last)) {
+      // Round the outside, not in through one end of the home and out of the other.
+      const home = s.orbitView();
+      const to = n ? { ...home, pos: home.pos.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), -0.75).setY(26) } : home;
+      this.rail = this.trip = undefined;
+      this.tell.onStop((this.at = n));
+      return s.flyTo(to, [], 3, "orbit");
+    }
+    const place = PLACES[n - 1];
+    if (place && s.mode === "stand") {
+      const v = this.view(place);
+      const d = s.camera.getWorldDirection(new THREE.Vector3());
+      if (s.camera.position.distanceTo(v.pos) < 0.05 && d.dot(v.look.sub(v.pos).normalize()) > 0.9995) return void this.tell.onStop((this.at = n));
+    }
+    const from = s.mode === "rail" && this.trip ? this.trip.from : this.at;
+    const rail = this.plan(n);
+    this.rail = undefined;
+    this.trip = { rail, from, to: n };
     this.tell.onStop((this.at = n));
-    r.glide(r.stops[n], Math.max(4.5, Math.abs(r.stops[n] - r.s) / 4));
-    this.stage.wake();
+    s.board(rail);
+    rail.glide(rail.length, Math.max(5, rail.length / 3.2));
+    s.wake();
   }
   private next?: number;
   visit(name: string) {
@@ -351,6 +447,7 @@ export class Tower {
     const pos = s.camera.position;
     const via: View[] = [];
     if (inRoom(pos.x, -pos.z) || inSuite(pos.x, -pos.z)) via.push({ pos: at(-10.4, -pos.z > 0 ? 3 : -5.6, y + 2), look: at(-3, -4, y + 1.2) });
+    this.trip = this.rail = undefined;
     this.at = 0;
     this.tell.onStop(0);
     via.push({ pos: at(-21, -10, y + 2.2), look: at(-3, -4, y + 1) });
@@ -365,7 +462,7 @@ export class Tower {
     this.tell.onPlay(on);
     this.rest = 0;
     if (on) this.setOff();
-    else if (this.stage.mode === "rail") this.rail?.push(0, false);
+    else if (this.stage.mode === "rail") this.stage.rail?.push(0, false);
     this.stage.wake();
   }
   private setOff() {
@@ -392,10 +489,17 @@ export class Tower {
   /** Nobody stops halfway through the air: carries on the way you were going, unless you had hardly set off. */
   private settle(dt: number) {
     const s = this.stage;
-    if (s.mode !== "stand" || this.riding || this.playing || this.next !== undefined || this.near < 6) return void (this.hung = 0);
+    const c = s.camera.position;
+    const over = this.trip && !inside(c.x, -c.z);
+    if (s.mode !== "stand" || this.riding || this.playing || this.next !== undefined || (this.near < 6 && !over)) return void (this.hung = 0);
     s.wake();
     if ((this.hung += dt) < 0.5) return;
     this.hung = 0;
+    if (this.trip) {
+      const t = this.trip.rail;
+      s.board(t);
+      return t.glide(t.s < t.length * 0.2 ? 0 : t.length, 4);
+    }
     const r = this.rail;
     if (!r) return s.flyTo(s.orbitView(), [], 2.5, "orbit");
     const [first, last] = [r.stops[1], r.stops[r.stops.length - 2]];
@@ -503,10 +607,12 @@ export class Tower {
   }
 
   private moving = false;
+  private idle = 0;
   onLabels?: () => void;
   private frame(dt: number) {
     if (!this.water) return;
     const s = this.stage;
+    this.arrive();
     this.along();
     this.show(dt);
     this.ride(dt);
@@ -522,7 +628,8 @@ export class Tower {
     const moving = s.mode === "rail" || s.mode === "fly" || this.riding;
     if (moving !== this.moving) this.tell.onMoving((this.moving = moving));
     this.onLabels?.();
-    // Water, fire and pool keep moving on a computer. A phone rests when you do, to save its battery.
-    if (!s.still && !s.phone) s.wake();
+    // Water, fire and pool keep moving. A phone that nobody has touched for a minute rests, to save its battery.
+    this.idle = moving || this.playing ? 0 : this.idle + dt;
+    if (!s.still && (!s.phone || this.idle < 60)) s.wake();
   }
 }

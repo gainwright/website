@@ -7,7 +7,7 @@
 .tw-stage, .tw-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .tw-stage { opacity: 0; transition: opacity 1.4s; user-select: none; }
 .tw.ready .tw-stage { opacity: 1; }
-.tw-shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(#0d131fa0, #0d131f00 17%), linear-gradient(0deg, #0d131fb8, #0d131f00 36%); }
+.tw-shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(#0d131f66, #0d131f00 15%), linear-gradient(0deg, #0d131f99, #0d131f00 34%); }
 
 .tw-top { position: absolute; z-index: 4; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: max(18px, env(safe-area-inset-top)) max(32px, env(safe-area-inset-right)) 0 max(32px, env(safe-area-inset-left)); }
 .tw .tw-brand { font: 400 25px/1 var(--font-tenor), sans-serif; min-height: 44px; }

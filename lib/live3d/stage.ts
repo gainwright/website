@@ -491,7 +491,7 @@ export class Stage {
     this.camera.updateProjectionMatrix();
     if (going || Math.abs(o.tyaw - o.yaw) > 1e-4) return;
     // At rest: look about freely, or round the outside at either end.
-    const end = rail.s < 0.01 || rail.s > rail.length - 0.01;
+    const end = p[6] > 0.5 && (rail.s < 0.01 || rail.s > rail.length - 0.01);
     if (end) {
       const q = this.orbit;
       q.target.copy(this.opts.orbit.target);
