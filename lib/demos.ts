@@ -1,6 +1,6 @@
-// Gainwright's demo is Fieldhouse, its own app (gainwright/fieldhouse), at demo.gainwright.ai/fieldhouse:
-// the host's proxy sends that path to it. Everything else on the demo address reaches this app, which
-// sends it on (proxy.ts).
+// Gainwright's main demo is Fieldhouse, its own app (gainwright/fieldhouse), at demo.gainwright.ai/fieldhouse:
+// the host's proxy sends that path to it. Everything else on the demo address reaches this app, which serves
+// the live 3D demos below and sends the rest on (proxy.ts).
 
 const trim = (url: string) => url.replace(/\/+$/, "");
 
@@ -10,3 +10,9 @@ export const DEMO_HOST = new URL(DEMO_SITE).host.toLowerCase();
 
 /** The public Fieldhouse demo: a copy for each visitor, apart from the passcode demo used on client calls. */
 export const FIELDHOUSE = `${DEMO_SITE}/fieldhouse`;
+
+/** The live 3D demos. This app serves them, on the demo's address only. */
+export const LIVE_3D = ["/school", "/garden-rooms"];
+export const demoUrl = (path: string) => `${DEMO_SITE}${path}`;
+/** What the demo's address serves from here: those pages, their scenes, and the icons a browser asks for. */
+export const servedOnDemo = (path: string) => LIVE_3D.includes(path.replace(/\/$/, "")) || /^\/scenes\/(school|garden-rooms)\//.test(path) || /^\/(icon\.svg|favicon\.ico|apple-icon\.png)$/.test(path);

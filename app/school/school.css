@@ -1,0 +1,79 @@
+/* Tarnbeck, the made-up school. The page is the scene, and everything else floats on it. */
+.school { --navy: #16294a; --gold: #e8c26a; --paper: #fbfaf6; --ink: #14203a; --soft: #55607a; position: fixed; inset: 0; overflow: hidden; background: #a9bccb; color: var(--ink); font-family: var(--font-archivo), system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+.school * { box-sizing: border-box; }
+.school button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.school :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.school-stage, .school-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.school-stage { opacity: 0; transition: opacity 1.1s; user-select: none; }
+.school.ready .school-stage { opacity: 1; }
+/* Keeps white words readable over bright sky. */
+.school-shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(#0b1830a6, #0b183000 24%), linear-gradient(100deg, #0b1830a0, #0b183000 46%); transition: opacity .8s; }
+.school.in .school-shade { background: linear-gradient(#0b183080, #0b183000 18%); }
+
+.school-top { position: absolute; z-index: 4; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: max(18px, env(safe-area-inset-top)) max(28px, env(safe-area-inset-right)) 0 max(28px, env(safe-area-inset-left)); color: #fff; }
+.school .school-brand { display: flex; align-items: center; gap: 10px; font: 500 21px/1 var(--font-besley), serif; min-height: 44px; white-space: nowrap; }
+.school-brand svg { width: 34px; height: 34px; color: var(--gold); }
+.school-made { color: #fff; font-size: 14px; text-decoration: none; min-height: 44px; display: flex; align-items: center; gap: .4em; text-shadow: 0 1px 8px #0b183088; }
+.school-made b { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+
+.school-intro { position: absolute; z-index: 3; left: max(28px, env(safe-area-inset-left)); top: 50%; transform: translateY(-58%); width: min(400px, calc(100% - 56px)); color: #fff; pointer-events: none; transition: opacity .4s; }
+.school-intro h1 { font: 500 clamp(38px, 4.6vw, 66px)/1.02 var(--font-besley), serif; letter-spacing: -.022em; margin: 0 0 16px; text-wrap: balance; text-shadow: 0 2px 30px #0b183055; }
+.school-intro p { font-size: 17px; line-height: 1.5; margin: 0 0 22px; max-width: 30ch; text-shadow: 0 1px 12px #0b183088; }
+.school-load { width: 220px; height: 3px; background: #ffffff40; overflow: hidden; border-radius: 2px; }
+.school-load i { display: block; height: 100%; background: var(--gold); transform-origin: 0 50%; transition: transform .3s; }
+.school .school-main { pointer-events: auto; background: var(--gold); color: var(--ink); font-weight: 600; font-size: 16px; padding: 0 22px; min-height: 48px; border-radius: 6px; transition: background .2s; }
+.school .school-main:hover { background: #f3d284; }
+
+.school-pins { position: absolute; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; }
+.school .school-pin { position: absolute; left: 0; top: 0; opacity: 0; padding: 0 0 calc(16px + var(--up, 0px)); transition: opacity .35s; will-change: transform; }
+.school-pin span { display: block; background: var(--paper); color: var(--ink); font-size: 14px; font-weight: 600; line-height: 34px; padding: 0 13px; border-radius: 5px; white-space: nowrap; box-shadow: 0 4px 18px #0b183040; transition: background .2s, color .2s; }
+.school-pin::after { content: ""; position: absolute; left: 50%; bottom: 0; width: 2px; height: calc(16px + var(--up, 0px)); background: var(--paper); transform: translateX(-50%); }
+.school-pin:hover span, .school-pin:focus-visible span { background: var(--navy); color: #fff; }
+
+.school-card { position: absolute; z-index: 3; left: max(28px, env(safe-area-inset-left)); bottom: calc(92px + env(safe-area-inset-bottom)); width: min(380px, calc(100% - 56px)); background: var(--paper); padding: 20px 22px 20px; border-radius: 10px; box-shadow: 0 14px 50px #0b183040; animation: school-in .5s .1s both; }
+.school-card h2 { font: 500 27px/1.12 var(--font-besley), serif; letter-spacing: -.015em; margin: 0 0 6px; }
+.school-card p { margin: 0 0 14px; font-size: 15px; line-height: 1.45; color: var(--soft); }
+.school-card .school-main { width: 100%; margin-bottom: 14px; }
+.school-spots { display: flex; flex-wrap: wrap; gap: 6px; }
+.school .school-spots button, .school-seat { font-size: 14px; line-height: 36px; padding: 0 12px; border-radius: 5px; background: #e9e7de; }
+.school .school-spots button:hover { background: #dedbcf; }
+.school .school-spots button[aria-pressed="true"], .school-seat { background: var(--navy); color: #fff; }
+
+.school-rooms { position: absolute; z-index: 3; left: max(28px, env(safe-area-inset-left)); right: max(28px, env(safe-area-inset-right)); bottom: calc(22px + env(safe-area-inset-bottom)); display: flex; pointer-events: none; }
+.school-rooms > button { pointer-events: auto; }
+.school .school-rooms button { background: #0e1c36d9; color: #dfe5f0; font-size: 14.5px; font-weight: 500; min-height: 48px; padding: 0 17px; white-space: nowrap; transition: background .2s, color .2s; }
+.school .school-rooms button:first-child { border-radius: 8px 0 0 8px; }
+.school .school-rooms button:last-child { border-radius: 0 8px 8px 0; }
+.school .school-rooms button:hover { background: #1d335c; color: #fff; }
+.school .school-rooms button[aria-current="true"] { background: var(--gold); color: var(--ink); }
+@keyframes school-in { from { opacity: 0; transform: translateY(12px); } }
+
+@media (max-width: 760px) {
+  .school-shade { background: linear-gradient(#0b1830b8, #0b183000 46%); }
+  .school-top { padding-left: 18px; padding-right: 18px; }
+  .school .school-brand { font-size: 19px; gap: 8px; }
+  .school-brand svg { width: 29px; height: 29px; }
+  .school-made { white-space: nowrap; }
+  .school-made span { display: none; }
+  .school-intro { top: calc(78px + env(safe-area-inset-top)); left: 18px; width: calc(100% - 36px); transform: none; }
+  .school-intro h1 { font-size: clamp(34px, 10.4vw, 46px); margin-bottom: 10px; }
+  .school-intro p { font-size: 16px; margin-bottom: 16px; }
+  .school-card { left: 12px; right: 12px; width: auto; bottom: calc(76px + env(safe-area-inset-bottom)); padding: 15px 16px 15px; }
+  .school-card h2 { font-size: 22px; }
+  .school-card p { margin-bottom: 11px; }
+  .school-card .school-main { margin-bottom: 10px; }
+  .school-spots { flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px; padding: 0 16px; scrollbar-width: none; }
+  .school .school-spots > * { flex: none; }
+  .school-rooms { left: 0; right: 0; bottom: calc(14px + env(safe-area-inset-bottom)); padding: 0 12px; overflow-x: auto; scrollbar-width: none; pointer-events: auto; }
+  .school-pin span { font-size: 12.5px; line-height: 28px; padding: 0 9px; }
+}
+/* A tablet held upright: words above, school below, as on a phone. */
+@media (min-width: 761px) and (max-aspect-ratio: 29/20), (min-width: 600px) and (max-aspect-ratio: 8/10) {
+  .school-shade { background: linear-gradient(#0b1830b8, #0b183000 42%); }
+  .school-intro { top: calc(92px + env(safe-area-inset-top)); transform: none; width: 560px; }
+}
+@media (max-height: 520px) and (min-width: 600px) {
+  .school-intro { top: 54%; } .school-intro h1 { font-size: 32px; margin-bottom: 8px; } .school-intro p { margin-bottom: 12px; font-size: 15px; }
+  .school-card { bottom: 70px; width: 330px; padding: 13px 16px; } .school-rooms { bottom: 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .school * { animation: none !important; transition: none !important; } }

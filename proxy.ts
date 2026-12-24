@@ -7,7 +7,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { boardPage } from "@/lib/leads/page";
-import { DEMO_HOST, FIELDHOUSE } from "@/lib/demos";
+import { DEMO_HOST, FIELDHOUSE, LIVE_3D, demoUrl, servedOnDemo } from "@/lib/demos";
 
 const bare = (host: string) => host.toLowerCase().replace(/:\d+$/, "");
 const ADMIN_HOST = bare(process.env.ADMIN_HOST || "admin.gainwright.ai");
@@ -31,8 +31,10 @@ export function proxy(req: NextRequest) {
   // www is the same site: one address for people and for search engines.
   if (host === `www.${bare(new URL(SITE).host)}`) return NextResponse.redirect(`${SITE}${pathname}${search}`, 308);
   // The demo's address is Fieldhouse's. /fieldhouse never reaches this app (the host's proxy sends it to
-  // the Fieldhouse app), so what does is an old link to the demos home or the leads board, or a page of the site.
+  // the Fieldhouse app), so what does is one of the live 3D demos, an old link to the demos home or the leads
+  // board, or a page of the site.
   if (host === DEMO_HOST) {
+    if (servedOnDemo(pathname)) return NextResponse.next();
     const old = /^\/(leads\/?)?$/.test(pathname) || OLD_DEMOS.test(pathname);
     return NextResponse.redirect(old ? `${FIELDHOUSE}${search}` : `${SITE}${pathname}${search}`, 308);
   }
@@ -50,6 +52,7 @@ export function proxy(req: NextRequest) {
   if (process.env.NODE_ENV === "production") {
     if (pathname === "/leads") return NextResponse.redirect(`https://${ADMIN_HOST}/`, 307);
     if (OLD_DEMOS.test(pathname)) return NextResponse.redirect(`${FIELDHOUSE}${search}`, 308);
+    if (LIVE_3D.includes(pathname)) return NextResponse.redirect(`${demoUrl(pathname)}${search}`, 308);
     if (pathname === "/before/admin" || pathname === "/proposals/admin") return NextResponse.redirect(`https://${ADMIN_HOST}${pathname}${search}`, 307);
     if (/^\/api\/(leads|before)(\/|$)/.test(pathname) || SHOW_CONTENT.test(pathname) || MCP_PATHS.test(pathname)) return NextResponse.json({ ok: false, error: "Not found" }, { status: 404 });
   }
