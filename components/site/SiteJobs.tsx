@@ -84,15 +84,16 @@ export default function SiteJobs() {
 
   const crane = stop === JOBS.length;
   useEffect(() => {
-    const KEYS: Record<string, { slew: -1 | 1 } | { hook: -1 | 1 }> = { ArrowLeft: { slew: 1 }, ArrowRight: { slew: -1 }, ArrowUp: { hook: 1 }, ArrowDown: { hook: -1 } };
+    const KEYS: Record<string, { slew: -1 | 1 } | { hook: -1 | 1 }> = { ArrowLeft: { slew: 1 }, ArrowRight: { slew: -1 }, ArrowUp: { hook: 1 }, ArrowDown: { hook: -1 }, a: { slew: 1 }, d: { slew: -1 }, w: { hook: 1 }, s: { hook: -1 } };
     const down = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|SELECT/.test((e.target as HTMLElement).tagName)) return;
       if (e.key === "Escape" && form) return setForm(false);
-      if (crane && KEYS[e.key]) return (site.current?.hold(KEYS[e.key]), setDriven(true), e.preventDefault());
+      const k = KEYS[e.key.length === 1 ? e.key.toLowerCase() : e.key];
+      if (crane && k) return (site.current?.hold(k), setDriven(true), e.preventDefault());
       if (site.current?.key(e.key)) e.preventDefault();
     };
     const up = (e: KeyboardEvent) => {
-      const k = KEYS[e.key];
+      const k = KEYS[e.key.length === 1 ? e.key.toLowerCase() : e.key];
       if (k) site.current?.hold("slew" in k ? { slew: 0 } : { hook: 0 });
     };
     addEventListener("keydown", down);
