@@ -67,6 +67,18 @@ def small(name, o):
     g = bpy.data.meshes.new("in"); g.from_pydata(v, [], f); g.materials.append(M.mat("white")); q = bpy.data.objects.new("in", g); sc.collection.objects.link(q); q.visible_diffuse = q.visible_shadow = q.visible_glossy = False
     vertex(name, q, False, False); a = np.empty(len(v) * 4, np.float32); g.color_attributes["light"].data.foreach_get("color", a)
     c = me.color_attributes.new("light", "FLOAT_COLOR", "CORNER"); c.data.foreach_set("color", a); me.color_attributes.active_color = c; me.attributes.active_color_name = "light"; bpy.data.objects.remove(q); export(name, [o])
+def soften(o, a, times):
+    """Evens out light kept at corners with its neighbours', so furniture doesn't look like crumpled foil. Not across a sharp edge."""
+    me = o.data; n = len(me.vertices); no = np.empty(n * 3, np.float32); me.vertices.foreach_get("normal", no); no = no.reshape(-1, 3)
+    co = np.empty(n * 3, np.float32); me.vertices.foreach_get("co", co); e = np.empty(len(me.edges) * 2, np.int64); me.edges.foreach_get("vertices", e); e = e.reshape(-1, 2)
+    # Corners split for their pictures sit in the same place: give each the light of all that face the same way.
+    _, same = np.unique(np.c_[np.round(co.reshape(-1, 3) * 2000), np.round(no * 4)].astype(np.int64), axis=0, return_inverse=True); same = same.ravel(); m = same.max() + 1
+    count = np.bincount(same, minlength=m); group = lambda x: np.stack([np.bincount(same, x[:, k], m) / count for k in range(3)], 1); g = group(a); gn = group(no); i, j = same[e[:, 0]], same[e[:, 1]]; w = np.clip((gn[i] * gn[j]).sum(1), 0, 1) ** 2
+    for _ in range(times):
+        s = g.copy(); t = np.ones(m)
+        for k in range(3): s[:, k] += np.bincount(i, g[j, k] * w, m) + np.bincount(j, g[i, k] * w, m)
+        t += np.bincount(i, w, m) + np.bincount(j, w, m); g = s / t[:, None]
+    return g[same]
 def vertex(name, o, corner, write=True):
     t = time.time(); active(o); 
     for q in list(o.data.color_attributes): o.data.color_attributes.remove(q)
@@ -74,7 +86,7 @@ def vertex(name, o, corner, write=True):
     sc.cycles.samples = int(getattr(M, "VSAMPLES", lambda n: 160)(name) * (1 if K == 1 else .3)); bk.target = "VERTEX_COLORS"; dusk = None
     if hasattr(M, "lamps"): M.lamps(True); M.show(name); bpy.ops.object.bake(type="DIFFUSE"); q = o.data.color_attributes["light"]; dusk = np.empty(len(q.data) * 4, np.float32); q.data.foreach_get("color", dusk); dusk = dusk.reshape(-1, 4)[:, :3].max(1); M.lamps(False); M.show(name)
     bpy.ops.object.bake(type="DIFFUSE")
-    c = o.data.color_attributes["light"]; a = np.empty(len(c.data) * 4, np.float32); c.data.foreach_get("color", a); a = a.reshape(-1, 4); a[:, :3] = calm(name, a[:, :3]); top = float(min(max(np.percentile(a[:, :3], 99.7), .3), 4))
+    c = o.data.color_attributes["light"]; a = np.empty(len(c.data) * 4, np.float32); c.data.foreach_get("color", a); a = a.reshape(-1, 4); a[:, :3] = calm(name, a[:, :3]); a[:, :3] = soften(o, a[:, :3], getattr(M, "SOFTEN", 0)) if not corner and getattr(M, "SOFTEN", 0) else a[:, :3]; top = float(min(max(np.percentile(a[:, :3], 99.7), .3), 4))
     print(name, len(o.data.vertices), "verts", round(time.time() - t), "s median", np.median(a[:, :3], 0).round(3), "top", round(top, 2), flush=True)
     a[:, :3] = np.sqrt(np.clip(a[:, :3] / top, 0, 1)); a[:, 3] = 1; light[name] = {"max": round(top, 4), "vertex": 1}
     if dusk is not None: d = float(min(max(np.percentile(dusk, 99.7), .02), 6)); a[:, 3] = np.sqrt(np.clip(dusk / d, 0, 1)); light[name]["lamp"] = round(d, 4)

@@ -21,7 +21,7 @@ async function tex(file, size, q, key, half = true, op = x => x) {
   await op(sharp(file)).resize(w[0], w[1], { fit: 'fill' }).webp(o).toFile(`${dst}/tex/${name}.webp`); await op(sharp(file)).resize(w[0] >> 1, w[1] >> 1, { fit: 'fill' }).webp(o).toFile(`${dst}/half/${name}.webp`); return name;
 }
 for (const n of used) {
-  const m = MATS[n]; if (!m) { console.log('no material', n); continue; } const o = mats[n] = { color: m.color, rough: m.rough, metal: m.metal, alpha: m.alpha, emit: m.emit };
+  const m = MATS[n]; if (!m) { console.log('no material', n); continue; } const o = mats[n] = { color: m.color, rough: m.rough, metal: m.metal, alpha: m.alpha, emit: m.emit, opacity: m.opacity };
   for (const k in o) if (o[k] === undefined) delete o[k];
   if (m.map) o.map = await tex(m.map, m.size || 1024, 82); if (m.nor) o.nor = await tex(m.nor, m.nsize || 1024, 84); if (m.arm) { o.arm = await tex(m.arm, m.nsize ? m.nsize / 2 : 512, 80); o.armK = m.armK; }
 }
