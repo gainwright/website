@@ -3,6 +3,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { GroundedSkybox } from "three/examples/jsm/objects/GroundedSkybox.js";
 import { agxPunchy, baked, day, melt, zone, type Look, type Zone } from "./surface";
+import { Rail, type Pose } from "./rail";
 import { Ticker } from "./ticker";
 import { fieldMaterial, glassMaterial, treeMaterial } from "./extras";
 
@@ -17,7 +18,7 @@ export type SceneFile = {
 export const at = (x: number, y: number, z = 0) => new THREE.Vector3(x, z, -y);
 
 export type View = { pos: THREE.Vector3; look: THREE.Vector3; fov?: number };
-type Flight = { pos: THREE.CatmullRomCurve3; look: THREE.CatmullRomCurve3; fov: [number, number]; t: number; secs: number; done?: () => void; /** Yaw and pitch along the way, when it turns its head rather than following a point. */ turns?: THREE.CatmullRomCurve3; /** Where a finger is holding it. */ held?: number; /** -1 on its way back to where it started. */ way?: 1 | -1; pace?: number; back?: () => void; /** Ends outside. */ out?: boolean };
+type Flight = { pos: THREE.CatmullRomCurve3; look: THREE.CatmullRomCurve3; fov: [number, number]; t: number; secs: number; done?: () => void; /** Ends outside. */ out?: boolean };
 
 export type StageOptions = {
   base: string;
@@ -43,8 +44,8 @@ export type StageOptions = {
   onHover?: (ray: THREE.Ray | null) => void;
   onFrame?: (dt: number) => void;
   onMode?: () => void;
-  /** Takes over swipes up and down with one finger: how far, as a share of the height, then how fast it was let go. */
-  onPull?: (share: number, speed?: number) => void;
+  /** Takes over swipes up and down with one finger: how much further, as a share of the height, or null when it lets go. */
+  onPull?: (share: number | null) => void;
   /** Takes over the mouse wheel. Pinching still zooms. */
   onWheel?: (pixels: number) => void;
   onTouch?: () => void;
@@ -68,7 +69,7 @@ export class Stage {
   readonly zones = new Map<string, Zone>();
   readonly mats = new Map<string, THREE.Material[]>();
   file!: SceneFile;
-  mode: "orbit" | "stand" | "fly" = "orbit";
+  mode: "orbit" | "stand" | "fly" | "rail" = "orbit";
   still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   readonly phone = Math.min(innerWidth, innerHeight) < 700 || /Mobi|Android/.test(navigator.userAgent);
   /** 0 on, 1 off. Moves towards `roofTo`. */
@@ -433,50 +434,79 @@ export class Stage {
     };
     this.wake();
   }
-  /**
-   * Like `flyTo`, but it can be held and dragged back and forth on the way, and it turns its head like a person would.
-   * `back` is called if it ends up where it started.
-   */
-  ride(to: View, via: View[], secs: number, land: "stand" | "orbit", done: () => void, back: () => void) {
-    const was = this.mode === "orbit" ? "orbit" : "stand";
-    const from = { pos: this.camera.position.clone(), look: this.camera.position.clone().add(this.camera.getWorldDirection(new THREE.Vector3())) };
-    this.flyTo(to, via, secs, land, done);
-    const f = this.flight!;
-    let last: number | undefined;
-    f.turns = new THREE.CatmullRomCurve3(
-      [from, ...via, to].map((v) => {
-        const d = v.look.clone().sub(v.pos).normalize();
-        let yaw = Math.atan2(-d.x, -d.z);
-        if (last !== undefined) yaw = last + Math.atan2(Math.sin(yaw - last), Math.cos(yaw - last));
-        last = yaw;
-        return new THREE.Vector3(yaw, Math.asin(d.y), 0);
-      }),
-      false,
-      "catmullrom",
-      0.5,
-    );
-    f.way = 1;
-    f.pace = 0;
-    f.back = () => {
-      this.mode = was;
-      this.opts.onMode?.();
-      back();
-    };
-  }
-  /** How far along a ride is, or null when there isn't one. */
-  get riding() {
-    return this.flight?.turns ? this.flight.t : null;
-  }
-  hold(t: number) {
-    if (this.flight?.turns) this.flight.held = THREE.MathUtils.clamp(t, 0, 1);
+  rail?: Rail;
+  /** Away from the rail, for having walked or looked about. Walking on along it brings you back. */
+  private off = { pos: new THREE.Vector3(), yaw: 0, tyaw: 0, pitch: 0, fov: 0 };
+  /** Gets on a rail wherever it is, from wherever you are. */
+  board(rail: Rail) {
+    if (this.mode === "rail" && this.rail === rail) return;
+    this.rail = rail;
+    this.flight = undefined;
+    const p = rail.pose();
+    const d = this.camera.getWorldDirection(new THREE.Vector3());
+    const yaw = Math.atan2(-d.x, -d.z) - p[3];
+    this.off.pos.copy(this.camera.position).sub(new THREE.Vector3(p[0], p[1], p[2]));
+    this.off.yaw = this.off.tyaw = Math.atan2(Math.sin(yaw), Math.cos(yaw));
+    this.off.pitch = Math.asin(d.y) - p[4];
+    this.off.fov = this.camera.fov - this.railFov(p);
+    this.mode = "rail";
     this.wake();
   }
-  letGo(way: 1 | -1) {
-    const f = this.flight;
-    if (!f?.turns) return;
-    f.held = undefined;
-    f.way = way;
-    this.wake();
+  /** Puts you on a rail without the journey. */
+  place(rail: Rail) {
+    this.mode = "stand";
+    this.board(rail);
+    this.off.pos.set(0, 0, 0);
+    this.off.yaw = this.off.tyaw = this.off.pitch = this.off.fov = 0;
+  }
+  private railFov(p: Pose) {
+    return THREE.MathUtils.lerp(this.fovFor(p[5]), this.orbitFov(), p[6]);
+  }
+  private ride(dt: number) {
+    const rail = this.rail!;
+    const o = this.off;
+    const was = rail.s;
+    if (this.still) dt = 5;
+    const going = rail.step(dt);
+    const back = Math.exp(-Math.abs(rail.s - was) * 0.45);
+    o.pos.multiplyScalar(back);
+    o.tyaw *= back;
+    o.yaw = (o.yaw + (o.tyaw - o.yaw) * (1 - Math.exp(-dt * 16))) * back;
+    o.pitch *= back;
+    o.fov *= back;
+    const p = rail.pose();
+    this.camera.position.set(p[0], p[1], p[2]).add(o.pos);
+    const [yaw, pitch] = [p[3] + o.yaw, p[4] + o.pitch];
+    this.camera.quaternion.setFromEuler(new THREE.Euler(pitch, yaw, 0, "YXZ"));
+    this.camera.fov = this.railFov(p) + o.fov;
+    this.camera.updateProjectionMatrix();
+    if (going || Math.abs(o.tyaw - o.yaw) > 1e-4) return;
+    // At rest: look about freely, or round the outside at either end.
+    const end = rail.s < 0.01 || rail.s > rail.length - 0.01;
+    if (end) {
+      const q = this.orbit;
+      q.target.copy(this.opts.orbit.target);
+      q.ttarget.copy(q.target);
+      const v = this.camera.position.clone().sub(q.target);
+      q.dist = q.tdist = v.length();
+      q.az = q.taz = Math.atan2(v.x, v.z);
+      q.el = q.tel = Math.asin(v.y / v.length());
+      this.mode = "orbit";
+    } else {
+      const h = this.head;
+      h.yaw = h.tyaw = yaw;
+      h.pitch = h.tpitch = pitch;
+      h.pos.copy(this.camera.position);
+      h.tpos.copy(h.pos);
+      h.fov = this.lens(this.camera.fov);
+      this.mode = "stand";
+    }
+    this.opts.onMode?.();
+  }
+  /** The field of view that `fovFor` turns into this one. */
+  private lens(f: number) {
+    const k = this.fovFor(1);
+    return f / k;
   }
   /** Looks about slowly, for when nobody is steering. */
   drift(dt: number) {
@@ -549,10 +579,8 @@ export class Stage {
     /** A finger is either pulling the view along or looking about, whichever it set off doing. */
     let pull: boolean | null = null;
     let from = { x: 0, y: 0 };
-    let speed = 0;
-    let lately = 0;
     const drop = () => {
-      if (pull) this.opts.onPull!(0, speed);
+      if (pull) this.opts.onPull!(null);
       pull = null;
     };
     const ray = (e: PointerEvent) => {
@@ -567,7 +595,7 @@ export class Stage {
       down.set(e.pointerId, { x: e.clientX, y: e.clientY });
       this.touched = true;
       this.opts.onTouch?.();
-      if (down.size === 1) ((moved = 0), (when = lately = e.timeStamp), (from = { x: e.clientX, y: e.clientY }), (speed = 0), (pull = this.opts.onPull && e.pointerType !== "mouse" ? null : false));
+      if (down.size === 1) ((moved = 0), (when = e.timeStamp), (from = { x: e.clientX, y: e.clientY }), (pull = this.opts.onPull && e.pointerType !== "mouse" ? null : false));
       if (down.size === 2) (drop(), (pull = false), (pinch = 0));
     }, o);
     el.addEventListener("pointermove", (e) => {
@@ -591,27 +619,24 @@ export class Stage {
       if (pull === null) {
         const [x, y] = [Math.abs(e.clientX - from.x), Math.abs(e.clientY - from.y)];
         if (Math.max(x, y) < 8) return;
-        pull = y > x * 1.15;
+        // A thumb swings as it swipes, so it has to be clearly sideways to count as looking about.
+        pull = y > x * 0.7;
+        if (pull) return;
       }
-      if (pull) {
-        const h = this.host.clientHeight;
-        speed = speed * 0.6 + (0.4 * (-dy / h)) / Math.max(0.004, (e.timeStamp - lately) / 1000);
-        lately = e.timeStamp;
-        return this.opts.onPull!((from.y - e.clientY) / h);
-      }
+      if (pull) return this.opts.onPull!(-dy / this.host.clientHeight);
+      // Up and down is for walking, so a finger that is looking about only looks round.
+      const tilt = this.opts.onPull && e.pointerType !== "mouse" ? 0 : dy;
       if (this.mode === "orbit") {
         this.orbit.taz -= dx * 0.005;
-        this.orbit.tel = THREE.MathUtils.clamp(this.orbit.tel + dy * 0.004, this.opts.orbit.low ?? 0.1, this.opts.orbit.high ?? 1.35);
+        this.orbit.tel = THREE.MathUtils.clamp(this.orbit.tel + tilt * 0.004, this.opts.orbit.low ?? 0.1, this.opts.orbit.high ?? 1.35);
       } else if (this.mode === "stand") {
         const k = ((this.camera.fov * Math.PI) / 180 / this.host.clientHeight) * 1.05;
-        this.turn(dx * k, dy * k);
-      }
+        this.turn(dx * k, tilt * k);
+      } else if (this.mode === "rail") this.off.tyaw += ((dx * this.camera.fov * Math.PI) / 180 / this.host.clientHeight) * 1.05;
       this.wake();
     }, o);
     const up = (e: PointerEvent) => {
       if (!down.delete(e.pointerId)) return;
-      // Held still before letting go isn't a flick.
-      if (e.timeStamp - lately > 90) speed = 0;
       drop();
       if (e.type === "pointerup" && !down.size && moved < 9 && e.timeStamp - when < 500) this.opts.onTap?.(ray(e));
     };
@@ -713,25 +738,20 @@ export class Stage {
     }
     if (this.mode === "fly" && this.flight) {
       const f = this.flight;
-      if (f.held !== undefined) ((f.t += (f.held - f.t) * (this.still ? 1 : k(14))), (f.pace = 0));
-      else {
-        // Let go part way, it picks up speed rather than lurching.
-        f.pace = f.turns && !this.still ? f.pace! + (f.way! - f.pace!) * k(5) : (f.way ?? 1);
-        f.t = THREE.MathUtils.clamp(f.t + (f.pace * dt) / f.secs, 0, 1);
-      }
-      const e = f.turns ? THREE.MathUtils.smoothstep(f.t, 0, 1) : ease(f.t);
+      f.t = Math.min(1, f.t + dt / f.secs);
+      const e = ease(f.t);
       f.pos.getPoint(e, this.camera.position);
-      if (f.turns) {
-        const q = f.turns.getPoint(e);
-        this.camera.quaternion.setFromEuler(new THREE.Euler(q.y, q.x, 0, "YXZ"));
-      } else this.camera.lookAt(f.look.getPoint(Math.min(1, e * 1.06)));
+      this.camera.lookAt(f.look.getPoint(Math.min(1, e * 1.06)));
       this.camera.fov = f.fov[0] + (f.fov[1] - f.fov[0]) * e;
       this.camera.updateProjectionMatrix();
       busy = true;
-      if (f.held === undefined && (f.t >= 1 || (f.way === -1 && f.t <= 0))) {
+      if (f.t >= 1) {
         this.flight = undefined;
-        (f.t >= 1 ? f.done : f.back)?.();
+        f.done?.();
       }
+    } else if (this.mode === "rail" && this.rail) {
+      this.ride(dt);
+      busy = true;
     } else if (this.mode === "orbit") {
       const o = this.orbit;
       if (!this.touched && !this.still) o.taz += dt * 0.035;
@@ -757,7 +777,7 @@ export class Stage {
       this.camera.updateProjectionMatrix();
     }
     const c = this.clear.value;
-    const outside = this.mode === "orbit" || this.flight?.out;
+    const outside = this.mode === "orbit" || this.flight?.out || (this.mode === "rail" && this.rail!.pose()[6] > 0.5);
     const clear = outside ? 1 : 0;
     // All the way there: a tree not quite gone leaves specks over the building.
     if (near(c.y, clear, 0.004)) ((c.y += (clear - c.y) * k(3)), (busy = true));
