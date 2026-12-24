@@ -354,13 +354,15 @@ export class Loft {
     const k = `${h}_${t}`;
     const now = { terrace: [{ p: [3.3, 5.0], l: [1.2, 2.6, 0.7], fov: 74 }], semi: [{ p: [4.3, 5.3], l: [1.6, 2.9, 0.7], fov: 74 }], detached: [{ p: [6.6, 5.2], l: [3.2, 3.2, 0.7], fov: 74 }] } as Record<HouseId, { p: Pt; l: [number, number, number]; fov: number }[]>;
     if (t === "now") return now[h];
+    // A phone held upright sees too little of a small room to take in both sides, so it gets the window.
+    const thin = this.stage.camera.aspect < 0.8;
     const all: Record<string, { p: Pt; l: [number, number, number]; fov: number; way?: Pt[] }[]> = {
       terrace_light: [{ p: [3.5, 4.0], l: [1.3, 6.4, 0.9], fov: 74 }, { p: [3.7, 4.95], l: [1.5, 2.0, 0.8], fov: 74 }],
       terrace_dormer: [{ p: [3.7, 3.6], l: [2.3, 7.9, 1.15], fov: 76 }, { p: [3.7, 6.5], l: [1.8, 1.9, 0.75], fov: 76 }],
       terrace_mansard: [{ p: [3.7, 3.2], l: [2.0, 7.8, 1.0], fov: 76 }, { p: [3.9, 6.6], l: [1.7, 1.0, 0.95], fov: 76 }],
       semi_light: [{ p: [1.5, 4.0], l: [3.4, 6.8, 0.9], fov: 74 }, { p: [1.5, 4.75], l: [3.6, 2.0, 0.85], fov: 74 }],
       semi_dormer: [{ p: [1.55, 4.0], l: [1.7, 8.0, 1.2], fov: 76 }, { p: [1.0, 6.3], l: [3.3, 2.0, 0.85], fov: 76 }],
-      semi_hip: [{ p: [1.5, 3.4], l: [2.9, 8.0, 1.1], fov: 76 }, { p: [4.72, 5.35], l: [5.35, 7.4, 0.85], fov: 80, way: [[3.7, 5.4]] }, { p: [1.6, 6.6], l: [4.2, 1.8, 0.85], fov: 76, way: [[3.7, 5.4]] }],
+      semi_hip: [{ p: [1.5, 3.4], l: [2.9, 8.0, 1.1], fov: 76 }, { p: [4.72, 5.35], l: [thin ? 4.98 : 5.35, 7.4, 0.85], fov: 80, way: [[3.7, 5.4]] }, { p: [1.6, 6.6], l: [4.2, 1.8, 0.85], fov: 76, way: [[3.7, 5.4]] }],
       detached_light: [{ p: [6.0, 4.9], l: [2.9, 2.3, 0.8], fov: 74 }, { p: [4.2, 4.6], l: [7.6, 3.6, 0.85], fov: 74 }],
       detached_dormer: [{ p: [4.5, 4.55], l: [5.3, 8.0, 1.2], fov: 76 }, { p: [5.3, 6.4], l: [3.0, 2.0, 0.8], fov: 76 }],
       detached_hip: [{ p: [7.3, 4.9], l: [2.0, 2.6, 0.75], fov: 76 }, { p: [8.6, 5.15], l: [9.15, 7.4, 0.8], fov: 80, way: [[7.6, 4.2], [8.5, 4.25]] }, { p: [1.0, 5.0], l: [6.6, 3.0, 0.95], fov: 76, way: [[8.5, 4.25], [7.4, 4.25], [5.6, 4.95]] }],

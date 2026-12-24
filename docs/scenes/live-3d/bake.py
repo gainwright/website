@@ -42,7 +42,7 @@ def lightmap(name, o):
     if hasattr(M, "lamps") and getattr(M, "LAMPY", lambda n: True)(name): evening(name, o, size)
     if os.environ.get("LAMPS_ONLY"): return  # when only the evening picture has to be done again
     bpy.ops.object.bake(type="DIFFUSE")
-    a = np.empty(size * size * 4, np.float32); im.pixels.foreach_get(a); a = a.reshape(size, size, 4)[::-1]; np.save(f"{OUT}/{name}_raw.npy", a.astype(np.float16)); cover = a[..., 3].copy(); a = a[..., :3]
+    a = np.empty(size * size * 4, np.float32); im.pixels.foreach_get(a); a = a.reshape(size, size, 4)[::-1].copy(); getattr(M, "tidy", lambda *q: 0)(name, o, a); np.save(f"{OUT}/{name}_raw.npy", a.astype(np.float16)); cover = a[..., 3].copy(); a = a[..., :3]
     print(name, size, "baked", round(time.time() - t), "s  covered", round(float((a.sum(2) > 0).mean()), 2), "median", np.median(a[a.sum(2) > 0], 0).round(3), "p99", np.percentile(a, 99).round(2), flush=True)
     a = calm(name, denoise(a, cover)); top = float(min(max(np.percentile(a, 99.9), .5), 4)); light.setdefault(name, {})["max"] = round(top, 4)
     x = srgb(np.clip(a / top, 0, 1)) * 255 + np.random.uniform(-.5, .5, a.shape); Image.fromarray(np.clip(x + .5, 0, 255).astype(np.uint8)).save(f"{OUT}/{name}_light.png")

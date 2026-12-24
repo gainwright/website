@@ -13,7 +13,7 @@ const TABS = [
   { id: "you", name: "You" },
 ] as const;
 const small = () => matchMedia("(max-width: 900px), (max-aspect-ratio: 11/10)").matches;
-const m2 = (n: number) => `${Math.round(n)} m²`;
+const m2 = (n: number) => `${Math.round(n)}\u00a0m²`;
 
 /** A small drawing of each roof: the side of the house, or the front for a hip. */
 function Shape({ loft }: { loft: LoftId }) {
@@ -203,7 +203,7 @@ export default function LoftTour() {
         <section className="lf-panel" aria-busy={busy} aria-label="Your loft">
           <div className="lf-facts">
             <p className="lf-stand">
-              <b>{m2(area.stand)}</b> <span>to stand up in, out of {m2(area.all)}</span>
+              <b>{m2(area.stand)}</b> <span>to stand up in, of {m2(area.all)}</span>
             </p>
             <p className="lf-price">
               {raw ? (

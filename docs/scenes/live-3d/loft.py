@@ -376,7 +376,7 @@ def body(h, l, part, col=None, far=False, stairs=None):
         for z0, z1 in ((.8, 2.15), (3.35, 4.7)):
             l.box(g0 - .05, y - .05, z0 - .05, g1 + .05, 0, z0, "upvc", skip="bn"); casement(l, g0, g1, z0, z1, y, 4, part, top=z1 - .36, w=.055)
             for x, r in ((g0, 0), (g1, 1)):
-                sg = lambda ya, yb, za, zb: l.box(x - (.06 if r else 0), ya, za, x + (0 if r else .06), yb, zb, "upvc"); sg(y, 0, z0, z0 + .06); sg(y, 0, z1 - .06, z1); sg(-.06, 0, z0, z1); sg(y, 0, z1 - .39, z1 - .33); X = x - .03 if r else x + .03; l.glass(part, [(X, y, z0), (X, 0, z0), (X, 0, z1), (X, y, z1)])
+                sg = lambda ya, yb, za, zb: l.box(x - (.06 if r else .004), ya, za, x + (.004 if r else .06), yb, zb, "upvc"); sg(y + .004, -.06, z0, z0 + .06); sg(y + .004, -.06, z1 - .06, z1); sg(-.06, 0, z0, z1); sg(y + .004, -.06, z1 - .39, z1 - .33); X = x - .03 if r else x + .03; l.glass(part, [(X, y, z0), (X, 0, z0), (X, 0, z1), (X, y, z1)])
             l.flat((g0, .5, z0 - .1), (g1 - g0, 0, 0), (0, 0, z1 - z0 + .1), "dim"); l.flat((g0, y, z0 - .001), (g1 - g0, 0, 0), (0, .5 - y, 0), "dim"); l.flat((g0, .5, z1), (g1 - g0, 0, 0), (0, y - .5, 0), "dim"); l.flat((g0, 0, z0), (0, .5, 0), (0, 0, z1 - z0), "dim"); l.flat((g1, .5, z0), (0, -.5, 0), (0, 0, z1 - z0), "dim")
             for lo in (g0 + .08, g1 - .5): [l.face([(lo + .07 * i, y + .12 + .06 * (i % 2), z0), (lo + .07 * (i + 1), y + .12 + .06 * ((i + 1) % 2), z0), (lo + .07 * (i + 1), y + .12 + .06 * ((i + 1) % 2), z1), (lo + .07 * i, y + .12 + .06 * (i % 2), z1)], "curtain") for i in range(6)]
         bw = [(.8, 1.7, 3.5, 4.6), (3.6, 5.6, 3.3, 4.6), (4.6, 5.6, 1.0, 2.1), (.7, 3.5, 0, 2.15)]
@@ -398,9 +398,10 @@ def stack(l, x0, x1, y, z0, z1, m, pots=2):
     for i in range(pots): yy = y - d / 2 + d * (i + .5) / pots; l.cyl((x0 + x1) / 2, yy, z1 + .07, z1 + .5, .115, "pot", 16, .09); l.cyl((x0 + x1) / 2, yy, z1 + .44, z1 + .52, .125, "pot", 16)
 def baygable(l, g, cover="cover", ridge="ridge"):
     """The 1930s semi's front gable, over its bay."""
+    # Each slope stops where it meets the main roof. Square at the back, it would come through into the loft.
     a, b = 3.05, 6.25; y = -.98; E = g.E; c = (a + b) / 2; hw = (b - a) / 2; R = E - .1 + hw * 1.0; yb = (R - E) / g.t_ + .1; z = E - .1
     for s in (1, -1):
-        x = a if s > 0 else b; f = [(x, yb, z), (x, y, z), (c, y, R), (c, yb, R)]; k = 1 / MATS[cover][1]; uv = [(p[1] * k, (p[2] - z) * 1.414 * k) for p in f]; l.face(f if s > 0 else f[::-1], cover, uv if s > 0 else uv[::-1]); o = .12; f = [(x, y, z - .13), (c, y, R - .13), (c, y, R + .02), (x, y, z + .02)]; l.face(f if s > 0 else f[::-1], "upvc")
+        x = a if s > 0 else b; f = [(x, (z - E) / g.t_ + .1, z), (x, y, z), (c, y, R), (c, yb, R)]; k = 1 / MATS[cover][1]; uv = [(p[1] * k, (p[2] - z) * 1.414 * k) for p in f]; l.face(f if s > 0 else f[::-1], cover, uv if s > 0 else uv[::-1]); o = .12; f = [(x, y, z - .13), (c, y, R - .13), (c, y, R + .02), (x, y, z + .02)]; l.face(f if s > 0 else f[::-1], "upvc")
         f = [(x, y, z - .02), (x, 0.0, z - .02), (c, 0.0, R - .02), (c, y, R - .02)]; l.face(f if s > 0 else f[::-1], "upvc")
     f = -.7; l.face([(a + .12, f, z), (b - .12, f, z), (c, f, R - .12)], "render"); l.flat((a, y, z - .02), (b - a, 0, 0), (0, 0, .001), "upvc") if False else None; round_ridge(l, (c, y, R), (c, yb, R), ridge); l.flat((a, .0, z - .06), (b - a, 0, 0), (0, f - .03, 0), "upvc")
     for x in (c - .75, c, c + .75): hh = (1 - abs(x - c) / hw) * (R - z) - .2; l.box(x - .06, f - .02, z, x + .06, f, z + hh, "black", skip="bn")
@@ -531,6 +532,22 @@ def show(name):
         q = TAG.get(o.name) or ((o["tag"][0], o["tag"][1]) if o.get("tag") else None)
         if q and q[0]: o.hide_render = on[q[0]] != q[1] or (OPEN[0] and q[0] == h and (o.type == "LIGHT" or o.name[:4] in ("lift", "roof")))
 AZ, EL = math.radians(238), math.radians(47); SUNDIR = (math.sin(AZ) * math.cos(EL), math.cos(AZ) * math.cos(EL), math.sin(EL))
+def tidy(name, o, a):
+    """The top of a wall is lit boxed in by its eaves, so it bakes black, and shows once the roof is off or a gable takes the eaves' place. Give it the light from just under them."""
+    if name[:5] != "body_": return
+    q = HOUSES[name[5:]]; zb = q["eaves"] - OV * tan(q["pitch"]) - .17; me = o.data; me.calc_loop_triangles(); uv = me.uv_layers["light"].data; S = a.shape[0]; at = []; pos = []; nor = []
+    for t in me.loop_triangles:
+        n = t.normal; P = np.array([me.vertices[v].co for v in t.vertices])
+        if abs(n.z) > .1 or P[:, 2].max() < zb - .08 or P[:, 1].max() < -.3: continue
+        U = np.array([uv[i].uv for i in t.loops]) * S - .5; lo = np.floor(U.min(0) - 1).astype(int).clip(0, S - 1); hi = np.ceil(U.max(0) + 1).astype(int).clip(0, S - 1); X, Y = np.meshgrid(np.arange(lo[0], hi[0] + 1), np.arange(lo[1], hi[1] + 1)); A = np.c_[U, np.ones(3)].T
+        if abs(np.linalg.det(A)) < 1e-6: continue
+        w = np.linalg.solve(A, np.stack([X.ravel(), Y.ravel(), np.ones(X.size)])).T; e = 1.2 / max(np.ptp(U, 0).min(), 1); k = w.min(1) > -min(e, .5); at.append(np.c_[S - 1 - Y.ravel()[k], X.ravel()[k]]); pos.append(w[k] @ P); nor.append(np.tile(np.array(n), (k.sum(), 1)))
+    at, pos, nor = map(np.concatenate, (at, pos, nor)); c = a[at[:, 0], at[:, 1], :3]; src = (pos[:, 2] > zb - .08) & (pos[:, 2] < zb - .01) & (c.max(1) > .02); done = 0
+    for n in np.unique(np.round(nor, 1), axis=0):
+        same = np.abs(nor - n).max(1) < .1; i = np.nonzero(same & (pos[:, 2] >= zb - .01))[0]; j = np.nonzero(same & src)[0]
+        if not len(i) or not len(j): continue
+        for b in np.array_split(i, len(i) // 2000 + 1): d = ((pos[b][:, None, :2] - pos[j][None, :, :2]) ** 2).sum(2); near = np.argpartition(d, min(8, len(j) - 1), 1)[:, :8]; a[at[b, 0], at[b, 1], :3] = c[j][near].mean(1); done += len(b)
+    print(name, "wall tops lit from below the eaves:", done, flush=True)
 def light(trees=True):
     import school as S
     S.LAMPS = []; keep = S.TREES, S.SUNDIR, S.SUN; S.TREES = TREES; S.SUNDIR = SUNDIR; S.SUN = 7.4; S.light(trees); bpy.context.scene.world.node_tree.nodes["Environment Texture"].image = bpy.data.images.load(f"{ART}/{SKYFILE}.hdr"); S.TREES, S.SUNDIR, S.SUN = keep; bpy.data.objects["sun"].data.color = (1, .945, .87)
