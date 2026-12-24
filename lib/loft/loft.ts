@@ -13,7 +13,7 @@ const EL = THREE.MathUtils.degToRad(47);
 /** The photographs on the roofs and the dormers, the metres each covers, and the colour of the ridge that goes with it. */
 const SKIN: Record<Cover | "zinc" | "cedar", [string, number, number[]?]> = { slate: ["slate", 1.5, [0.17, 0.175, 0.185]], clay: ["clay", 1.7, [0.33, 0.115, 0.06]], concrete: ["concrete", 2.3, [0.22, 0.2, 0.185]], zinc: ["zinc_seam", 0.43], cedar: ["cedar", 1.5] };
 /** How far to turn up the daylight in each loft, as an eye would: the smaller its windows, the more. */
-const LIT: Record<string, number> = { terrace_light: 3.5, terrace_dormer: 4.2, terrace_mansard: 6.4, semi_light: 3.8, semi_dormer: 5.4, semi_hip: 4, detached_light: 4, detached_dormer: 5, detached_hip: 3.4 };
+const LIT: Record<string, number> = { terrace_light: 4.1, terrace_dormer: 5.0, terrace_mansard: 7.6, semi_light: 4.5, semi_dormer: 6.4, semi_hip: 4.7, detached_light: 4.7, detached_dormer: 5.9, detached_hip: 4.0 };
 /** The model gives roofs and dormers one tile every this many metres. */
 const TILE = 1.5;
 const ALWAYS = ["ground", "row", "far", "street_props", "body_terrace", "body_semi", "body_detached", "glass_row", "glass_body"];

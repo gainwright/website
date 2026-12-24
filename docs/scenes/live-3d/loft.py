@@ -234,7 +234,7 @@ SPOTS = {}; SOLID = {}
 def furnish(g, b, put, x0, x1, y0, y1):
     """A bed with its head at the low front wall, looking at the back windows. Drawers under the slope, where nobody can stand anyway."""
     h, t, F, D = g.h, g.t, g.F, g.D; dm = g.c.get("dormer"); man = g.c.get("mansard"); K = f"{h}_{t}"; full = dm and h != "detached" and not (h == "semi" and t == "dormer"); yi = D - BU["setback"] - BU["wall"] if dm else y1
-    bx = {"terrace": 2.0, "semi": 3.0, "detached": 3.15 if t != "hip" else 2.3}[h]; w = 1.5; yb = y0 + .03; put(bed(w), bx, yb); solid = [(bx - w / 2 - .1, yb, bx + w / 2 + .1, yb + 2.15)]
+    bx = {"terrace": 2.0, "semi": 3.0, "detached": 3.15 if t != "hip" else 2.3}[h]; w = 1.5; yb = y0 + (.38 if man else .03); put(bed(w), bx, yb); solid = [(bx - w / 2 - .1, yb, bx + w / 2 + .1, yb + 2.15)]
     b.box(bx - 1.35, yb + .9, F, bx + 1.35, yb + 2.75, F + .012, "rug2", skip="b")
     for s in (-1, 1):
         xx = bx + s * (w / 2 + .32)
