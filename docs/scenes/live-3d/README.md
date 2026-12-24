@@ -12,7 +12,7 @@ Source for demo.gainwright.ai/school, /garden-rooms and /tower. Blender works ou
 
 The page code is in `lib/live3d` (shared), `lib/school`, `lib/garden` and `lib/tower`.
 
-The tower (`tower.py`) is one home, lit here, in a building, bay, hills and town that the page draws itself (`lib/tower/building.ts` and `world.ts`). Before baking, run `make_dusk.py` for its sky and `make_prints.py` for its pictures. After `pack.mjs`, run `python3 tower_trees.py <website>/public/scenes`. The walls in `tower.py` and `lib/tower/plan.ts` have to match.
+The tower (`tower.py`) is one home, lit here, in a building, bay, hills and town that the page draws itself (`lib/tower/building.ts` and `world.ts`). Before baking, run `make_day.py` for its sky and `make_prints.py` for its pictures. The terrace looks flat in the light that suits the rooms, so bake it again by itself with less sky and more sun: `SKY=.85 SUN=12 python3 bake.py tower terrace,terrace_props`, then `python3 mend.py tower terrace_props`. After `pack.mjs`, run `python3 tower_trees.py <website>/public/scenes`. The walls in `tower.py` and `lib/tower/plan.ts` have to match.
 
 Things that go wrong:
 - Metal has no diffuse light, so it bakes black. `bake.py` turns it to paint first; the page adds the shine.

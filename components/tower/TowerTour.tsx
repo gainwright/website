@@ -89,7 +89,7 @@ export default function TowerTour() {
 
       {!ready && (
         <section className="tw-wait">
-          <p>{state === "failed" ? "Your browser couldn't open the tower. Try it in an up-to-date Chrome, Safari or Edge." : "Lighting the lamps"}</p>
+          <p>{state === "failed" ? "Your browser couldn't open the tower. Try it in an up-to-date Chrome, Safari or Edge." : "Opening the blinds"}</p>
           {state === "loading" && (
             <div role="progressbar" aria-label="Opening the tower" aria-valuenow={Math.round(load * 100)} aria-valuemin={0} aria-valuemax={100}>
               <i style={{ transform: `scaleX(${load})` }} />
