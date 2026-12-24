@@ -1,6 +1,6 @@
-# Live 3D: the school, the garden rooms and the tower
+# Live 3D: the school, the garden rooms, the tower and the building site
 
-Source for demo.gainwright.ai/school, /garden-rooms and /tower. Blender works out the light, Three.js shows it, so a phone gets soft light and shadows without computing any.
+Source for demo.gainwright.ai/school, /garden-rooms, /tower and /site-jobs. Blender works out the light, Three.js shows it, so a phone gets soft light and shadows without computing any.
 
 1. `pip install bpy pillow numpy`, then `python3 fetch_assets.py`: furniture, trees, surfaces and skies from Poly Haven and ambientCG, all CC0. They go in `../assets`, which is not kept here.
 2. `node make_art.js` draws whiteboards, posters and prints into `../art`. `python3 make_sky.py` makes the sky.
@@ -10,9 +10,11 @@ Source for demo.gainwright.ai/school, /garden-rooms and /tower. Blender works ou
 6. `python3 mend.py garden` gives light to corners of the furniture that got none. Run it once after each bake of a part ending `_props`. `python3 redo.py garden in_m_snug` cleans the grain again without baking, if you change how that is done.
 7. `TOOLS=<folder with @gltf-transform/*, meshoptimizer, sharp> node pack.mjs out/garden public/scenes/garden-rooms` makes the files the page loads.
 
-The page code is in `lib/live3d` (shared), `lib/school`, `lib/garden` and `lib/tower`.
+The page code is in `lib/live3d` (shared), `lib/school`, `lib/garden`, `lib/tower` and `lib/site`.
 
 The tower (`tower.py`) is one home, lit here, in a building, bay, hills and town that the page draws itself (`lib/tower/building.ts` and `world.ts`). Before baking, run `make_dusk.py` for its sky and `make_prints.py` for its pictures. After `pack.mjs`, run `python3 tower_trees.py <website>/public/scenes`. The walls in `tower.py` and `lib/tower/plan.ts` have to match.
+
+The building site (`yard.py`) is Brace & Ledger's, the recruiter demo. It wants its own downloads (`fetch_site.py`) and its sky and drawings (`yard_art.py`), then: bake, `mend.py yard`, `mats.py yard`, `yard_extra.py`, `pack.mjs`, `tower_trees.py <website>/public/scenes site-jobs`. The page draws the sky, streets, town and cars (`lib/site/world.ts`) and turns the crane, so the crane's top, its cab glass and its load are saved from the point they turn on (`MOVED`). The sum for the blue of the sky is in `yard_art.py` and `lib/site/glsl.ts`: change both. Where the jobs stand is in `lib/site/jobs.ts`, and what a flight has to go round is in `lib/site/path.ts`: move something in the model and those want checking (`tests/site.test.ts`).
 
 Things that go wrong:
 - Metal has no diffuse light, so it bakes black. `bake.py` turns it to paint first; the page adds the shine.
@@ -24,6 +26,7 @@ Things that go wrong:
 - In a dim room many texels are black by chance. Count them as light of nought, not as gaps, or the wall comes out blotchy.
 - A tree that fades out of the way leaves a black patch where its trunk stood. `redo.py` fills it on the ground.
 - Light kept at the corners of furniture is grainy with few samples, and a sofa looks like crumpled foil. The tower uses 400 and then `SOFTEN`.
+- Scaffold, reinforcing bar and a crane's lattice are thinner than a dot on the screen, and twinkle. Materials named in `THIN` are never drawn thinner than a dot, and fade instead (`lib/site/thin.ts`). Use them for rods only: on a flat thing the edges swell.
 
 ## Keeping a phone smooth
 

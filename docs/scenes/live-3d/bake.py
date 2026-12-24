@@ -18,9 +18,12 @@ def active(o):
 def srgb(x): return np.where(x <= .0031308, x * 12.92, 1.055 * np.power(np.maximum(x, 1e-9), 1 / 2.4) - .055)
 meta = f"{OUT}/light.json"; light = json.load(open(meta)) if os.path.exists(meta) else {}
 def export(name, objs):
+    put = {o: o.matrix_world.copy() for o in objs if o.name in getattr(M, "MOVED", {})}  # lit where it stands, saved where it turns from
+    for o in put: o.matrix_world.identity()
     bpy.ops.object.select_all(action="DESELECT")
     for o in objs: o.select_set(True)
     bpy.ops.export_scene.gltf(filepath=f"{OUT}/{name}.glb", use_selection=True, export_image_format="NONE", export_animations=False, export_vertex_color="ACTIVE", export_all_vertex_colors=False, export_tangents=False, export_apply=False, export_yup=True)
+    for o, w in put.items(): o.matrix_world = w
 def denoise(a, cover=None):
     """Blender's own denoiser, run on the baked picture."""
     import oidn_run; return oidn_run.run(a, cover)
