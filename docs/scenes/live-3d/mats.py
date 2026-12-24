@@ -10,7 +10,7 @@ for n, (t, s, c, ro, me) in MATS.items():
     if t == "@art": e["size"] = [4096, 2048]
     if t in ("@net", "@ceil", "@ball"): e["size"] = Image.open(e["map"]).size
     if n == "net": e["alpha"] = 1
-    if n.startswith("panel"): e["emit"] = 1
+    if n.startswith("panel") or n == "lampdisc": e["emit"] = 1
     r[n] = e
 for g in glob.glob(f"{ASSETS}/models/*/*.gltf"):
     d = json.load(open(g)); b = os.path.dirname(g); im = lambda i: os.path.abspath(f"{b}/{d['images'][d['textures'][i['index']].get('source', 0)]['uri']}")

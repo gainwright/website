@@ -381,7 +381,7 @@ def leafy(me):
         mx = nt.nodes.new("ShaderNodeMixShader"); mx.inputs[0].default_value = .45; tr = nt.nodes.new("ShaderNodeBsdfTransparent"); am = nt.nodes.new("ShaderNodeMixShader"); out = next(n for n in nt.nodes if n.type == "OUTPUT_MATERIAL")
         a = b.inputs["Alpha"].links[0].from_socket; nt.links.new(b.outputs[0], mx.inputs[1]); nt.links.new(t.outputs[0], mx.inputs[2]); nt.links.new(a, am.inputs[0]); nt.links.new(tr.outputs[0], am.inputs[1]); nt.links.new(mx.outputs[0], am.inputs[2]); nt.links.new(am.outputs[0], out.inputs[0]); nt.links.remove(b.inputs["Alpha"].links[0]); b.inputs["Alpha"].default_value = 1
     return me
-SIZE = {"library": 3072, "ext": 3072, "roof": 1024, "ground": 3072}; SAMPLES = 64; PUBLISH = ["SEATS", "HOOPS", "TREES", "TURN", "ROOMS"]
+SIZE = {"library": 3072, "ext": 3072, "roof": 1024, "ground": 3072}; SAMPLES = lambda n: 28 if n in ("ext", "ground", "roof") else 64; VSAMPLES = lambda n: 48 if n == "ext_props" else 110; PUBLISH = ["SEATS", "HOOPS", "TREES", "TURN", "ROOMS"]
 AZ, EL = math.radians(238), math.radians(36)  # sun from the south west: 180 is south, 270 is west
 SUNDIR = (math.sin(AZ) * math.cos(EL), math.cos(AZ) * math.cos(EL), math.sin(EL)); SUN = 7.0
 def cycles(samples, w=1280, h=720):

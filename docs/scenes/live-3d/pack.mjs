@@ -9,6 +9,7 @@ const used = new Set(), parts = {}; const light = JSON.parse(fs.readFileSync(src
 for (const f of fs.readdirSync(src).filter(f => f.endsWith('.glb'))) {
   const d = await io.read(path.join(src, f)); d.setLogger(quiet); const n = f.slice(0, -4);
   for (const m of d.getRoot().listMaterials()) { m.setName(m.getName().replace(/\.\d{3}$/, '')); used.add(m.getName()); }
+  for (const m of d.getRoot().listMeshes()) for (const p of m.listPrimitives()) if (p.getMaterial()?.getName() === 'wall_clock_glass') p.dispose();
   const flat = /glass|rooflights/.test(n); for (const m of d.getRoot().listMeshes()) for (const p of m.listPrimitives()) for (const s of p.listSemantics()) if (/TEXCOORD_[2-9]|TANGENT|COLOR_[1-9]/.test(s) || (/COLOR/.test(s) && !light[n]?.vertex) || (flat && !/POSITION|NORMAL/.test(s))) p.setAttribute(s, null);
   await d.transform(F.dedup({ propertyTypes: ["Accessor", "Mesh"] }), F.join({ keepNamed: true }), F.weld(), F.prune({ keepAttributes: true }), F.reorder({ encoder: MeshoptEncoder }), F.quantize({ quantizePosition: 16, quantizeNormal: 8, quantizeTexcoord: 16, quantizeColor: 8, cleanup: false }), F.meshopt({ encoder: MeshoptEncoder, level: 'medium', quantizePosition: 16, quantizeNormal: 8, quantizeTexcoord: 16 }));
   const out = `${dst}/geo/${n}.glb`; await io.write(out, d); const s = fs.statSync(out).size; bytes += s; let tris = 0; for (const m of d.getRoot().listMeshes()) for (const p of m.listPrimitives()) tris += p.getIndices().getCount() / 3; parts[n] = { ...light[n], tris }; console.log(n, (s / 1024 | 0) + ' KB', tris + ' tris');
@@ -24,8 +25,8 @@ for (const n of used) {
   for (const k in o) if (o[k] === undefined) delete o[k];
   if (m.map) o.map = await tex(m.map, m.size || 1024, 82); if (m.nor) o.nor = await tex(m.nor, m.nsize || 1024, 84); if (m.arm) { o.arm = await tex(m.arm, m.nsize ? m.nsize / 2 : 512, 80); o.armK = m.armK; }
 }
-for (const f of fs.readdirSync(src).filter(f => f.endsWith('_light.png'))) { const s = (await sharp(path.join(src, f)).metadata()).width; await tex(path.join(src, f), s, 90); }
-for (const f of fs.readdirSync(src).filter(f => f.endsWith('_lamp.png'))) { const s = (await sharp(path.join(src, f)).metadata()).width; await tex(path.join(src, f), s, 84); }
+// Light on a plain wall is one long fade. WebP turns that into squares; AVIF keeps it smooth.
+await Promise.all(fs.readdirSync(src).filter(f => /_(light|lamp)\.png$/.test(f)).map(async f => { const s = (await sharp(path.join(src, f)).metadata()).width; for (const [d, w] of [['tex', s], ['half', s >> 1]]) await sharp(path.join(src, f)).resize(w, w).removeAlpha().avif({ quality: 90, chromaSubsampling: '4:4:4', effort: 3 }).toFile(`${dst}/${d}/${f.replace('.png', '.avif')}`); }));
 for (const [f, w, h, q] of JSON.parse(fs.readFileSync(src + '/extra.json'))) await tex(f, [w, h], q);
 const places = fs.existsSync(src + '/places.json') ? JSON.parse(fs.readFileSync(src + '/places.json')) : {}; fs.writeFileSync(dst + '/scene.json', JSON.stringify({ parts, mats, ...places, ...JSON.parse(fs.readFileSync(src + '/more.json')) }));
 const du = d => fs.readdirSync(d).reduce((a, f) => a + fs.statSync(d + '/' + f).size, 0); console.log('geometry', (bytes / 1e6).toFixed(1), 'MB, pictures', (du(dst + '/tex') / 1e6).toFixed(1), 'MB, phone pictures', (du(dst + '/half') / 1e6).toFixed(1), 'MB');

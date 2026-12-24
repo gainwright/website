@@ -68,7 +68,7 @@
   .school-pin span { font-size: 12.5px; line-height: 28px; padding: 0 9px; }
 }
 /* A tablet held upright: words above, school below, as on a phone. */
-@media (min-width: 761px) and (max-aspect-ratio: 1/1), (min-width: 600px) and (max-aspect-ratio: 8/10) {
+@media (min-width: 761px) and (max-aspect-ratio: 29/20), (min-width: 600px) and (max-aspect-ratio: 8/10) {
   .school-shade { background: linear-gradient(#0b1830b8, #0b183000 42%); }
   .school-intro { top: calc(92px + env(safe-area-inset-top)); transform: none; width: 560px; }
 }

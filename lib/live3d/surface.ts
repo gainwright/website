@@ -101,7 +101,9 @@ export function baked(m: THREE.MeshStandardMaterial, z: Zone, perVertex: number,
             )
             // Under a desk there is little light, so there is little to reflect.
             .replace("radiance += iblRadiance;", "radiance += iblRadiance * lit * uGain * uDay;"),
-        );
+        )
+        // One stray hot pixel in a room's reflection picture would tint a whole wall.
+        .replace("#include <opaque_fragment>", "outgoingLight = any( isnan( outgoingLight ) ) ? vec3( 0.0 ) : clamp( outgoingLight, 0.0, 8.0 );\n#include <opaque_fragment>");
   };
   m.customProgramCacheKey = () => `baked${perVertex > 0 ? "v" : "l"}${opts.melts ? "m" : ""}${lamp ? "e" : ""}${opts.fade?.join() ?? ""}`;
 }

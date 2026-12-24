@@ -146,7 +146,7 @@ export class Stage {
     const key = name + (srgb ? "" : "~");
     let t = this.texes.get(key);
     if (!t) {
-      t = new THREE.TextureLoader().loadAsync(`${this.opts.base}${this.phone ? "half" : "tex"}/${name}.webp`).then((x) => {
+      t = new THREE.TextureLoader().loadAsync(`${this.opts.base}${this.phone ? "half" : "tex"}/${name}.${/_(light|lamp)$/.test(name) ? "avif" : "webp"}`).then((x) => {
         x.flipY = false;
         x.wrapS = x.wrapT = THREE.RepeatWrapping;
         x.anisotropy = this.phone ? 4 : 8;

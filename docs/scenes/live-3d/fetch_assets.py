@@ -37,3 +37,7 @@ with cf.ThreadPoolExecutor(8) as ex:
     fs = {ex.submit(f, n): n for f, l in ((model, MODELS), (tex, TEXTURES), (hdri, HDRIS), (acg, ACG)) for n in l}
     for f in cf.as_completed(fs):
         if f.exception(): print(fs[f], repr(f.exception()))
+# The cedar cladding: the planks above, less orange and a little lighter.
+from PIL import Image, ImageEnhance; import shutil
+i = Image.open(f"{OUT}/tex/japanese_cedar_planks_col.jpg").convert("RGB"); ImageEnhance.Brightness(ImageEnhance.Color(i).enhance(.42)).enhance(1.25).save(f"{OUT}/tex/cedar_col.jpg", quality=92)
+for q in ("nor", "rough"): shutil.copy(f"{OUT}/tex/japanese_cedar_planks_{q}.jpg", f"{OUT}/tex/cedar_{q}.jpg")

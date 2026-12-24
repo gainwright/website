@@ -1,4 +1,4 @@
-"""Pictures of the tree from eight sides, lit by the same sun, for the far-off trees in the live scene."""
+"""Pictures of the tree from eight sides, lit by the same sun, for the far-off trees in the live scene. usage: trees.py [size] [only this one]"""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy, math, numpy as np; from mathutils import Vector, Matrix; from PIL import Image; import school as S
 from kit import *
@@ -9,6 +9,7 @@ W = max(2 * R, H * 1.05); cam = bpy.data.cameras.new("c"); cam.type = "ORTHO"; c
 gm = bpy.data.meshes.new("g"); gm.from_pydata([(-60, -60, 0), (60, -60, 0), (60, 60, 0), (-60, 60, 0)], [], [(0, 1, 2, 3)]); gm.materials.append(mat("grass")); go = bpy.data.objects.new("g", gm); sc.collection.objects.link(go); go.visible_camera = False
 o = bpy.data.objects.new("t", me); sc.collection.objects.link(o)
 for k, turn in enumerate(S.TURN):
+    if len(sys.argv) > 2 and k != int(sys.argv[2]): continue
     o.matrix_world = Matrix.Rotation(turn, 4, "Z"); sheet = np.zeros((2 * T, 4 * T, 4), np.float32)
     for i in range(8):
         a = i / 8 * 2 * math.pi; e = math.radians(14); d = Vector((math.cos(a) * math.cos(e), math.sin(a) * math.cos(e), math.sin(e))); mid = Vector((0, 0, W / 2 - .2)); co.location = mid + d * 80; co.rotation_euler = d.to_track_quat("Z", "Y").to_euler(); cam.clip_end = 300

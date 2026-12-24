@@ -7,7 +7,8 @@ Source for demo.gainwright.ai/school and demo.gainwright.ai/garden-rooms. Blende
 3. `school.py` and `garden.py` are the models, made from the blocks in `kit.py`. Run one with a view's name (`python3 garden.py out,snug`) for a quick picture.
 4. `python3 bake.py garden "" .25` is a rough bake in minutes. Without the last number it is the real one: about an hour each on four cores. Name parts in the second place to redo only those.
 5. `python3 trees.py 1024` takes the far-off trees' pictures. `python3 mats.py garden` lists the surfaces.
-6. `TOOLS=<folder with @gltf-transform/*, meshoptimizer, sharp> node pack.mjs out/garden public/scenes/garden-rooms` makes the files the page loads.
+6. `python3 mend.py garden` gives light to corners of the furniture that got none. Run it once after each bake of a part ending `_props`. `python3 redo.py garden in_m_snug` cleans the grain again without baking, if you change how that is done.
+7. `TOOLS=<folder with @gltf-transform/*, meshoptimizer, sharp> node pack.mjs out/garden public/scenes/garden-rooms` makes the files the page loads.
 
 The page code is in `lib/live3d` (shared), `lib/school` and `lib/garden`.
 
@@ -17,3 +18,6 @@ Things that go wrong:
 - gltf-transform's `dedup` treats two surfaces as one when only their names differ. Leave materials out of it.
 - The light doesn't depend on the colour of a wall much, so cladding swaps without another bake. Size and furniture do need their own.
 - Garden rooms have two bakes: the sun and sky, and the lamps alone. Evening is the second plus a little of the first, turned blue.
+- Blender darkens a texel by how much of it a wall covers, which leaves dark or speckled lines along every edge. `oidn_run.py` divides that out.
+- In a dim room many texels are black by chance. Count them as light of nought, not as gaps, or the wall comes out blotchy.
+- A tree that fades out of the way leaves a black patch where its trunk stood. `redo.py` fills it on the ground.

@@ -55,7 +55,7 @@ export class Tour {
       middle: at(18, 8),
       skyRadius: 150,
       wide: 34,
-      shift: (a) => (a > 1.2 ? [0.1, 0] : a < 0.8 ? [0, 0.07] : [0, 0]),
+      shift: (a) => (a > 1.45 ? [0.1, 0] : a > 1 ? [0, 0.1] : a < 0.8 ? [0, 0.07] : [0, 0]),
       lawn: [19, -8, 52, 72],
       orbit: { target: at(18.5, 8, 1.2), dist: 56, min: 16, max: 74, az: 0.62, el: 0.36 },
       onTap: (r) => this.tap(r),

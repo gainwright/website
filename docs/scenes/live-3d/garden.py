@@ -4,9 +4,9 @@ import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *; import kit
 import numpy as np, json
 MATS.update({
-  "clad": ("cedar", 1.5, (1, 1, 1), 1, 0), "clad_black": ("weathered_plank_siding", 1.3, (.30, .31, .33), 1, 0), "clad_sage": ("white_planks_clean", 1.35, (.34, .42, .35), .9, 0), "clad_silver": ("wood_planks_grey", 1.5, (1.75, 1.62, 1.45), 1, 0),
+  "clad": ("cedar", 1.5, (1.2, 1.18, 1.15), 1, 0), "clad_black": ("weathered_plank_siding", 1.3, (.30, .31, .33), 1, 0), "clad_sage": ("white_planks_clean", 1.35, (.34, .42, .35), .9, 0), "clad_silver": ("wood_planks_grey", 1.5, (1.75, 1.62, 1.45), 1, 0),
   "soffit": ("cedar", 1.5, (1.1, 1.1, 1.1), 1, 0), "deck": ("wood_planks_grey", 1.0, (1.0, 1.0, 1.04), 1, 0), "fence": ("wood_planks_grey", 1.25, (1.35, 1.0, .68), 1, 0), "post": ("hinoki_planks", 1.6, (1.1, .95, .74), 1, 0),
-  "tiles": ("grey_roof_tiles_02", 2.6, (.9, .8, .75), 1, 0), "floor": ("laminate_floor_02", 2.0, (1.32, 1.28, 1.2), .7, 0), "oakv": ("white_oak_veneer", 1.4, (1.35, 1.2, 1.0), .8, 0), "rope": (None, 1, (.045, .042, .04), .9, 0), "slate": (None, 1, (.11, .105, .125), .9, 0),
+  "tiles": ("grey_roof_tiles_02", 2.6, (.9, .8, .75), 1, 0), "floor": ("laminate_floor_02", 2.0, (1.32, 1.28, 1.2), .7, 0), "oakv": ("white_oak_veneer", 1.4, (1.35, 1.2, 1.0), .8, 0), "rope": (None, 1, (.045, .042, .04), .9, 0), "slate": ("asphalt_04", .9, (.95, .92, 1.05), 1, 0),
   "teal": ("Fabric030", .5, (.20, .95, 1.55), 1, 0), "oat": ("Fabric030", .5, (3.4, 3.0, 2.9), 1, 0), "rust": ("Fabric030", .5, (2.6, .75, .35), 1, 0), "rug": ("Carpet016", 1.2, (1.7, 1.6, 1.45), 1, 0), "rubber": ("Carpet016", 1.2, (.16, .17, .18), 1, 0),
   "wall_sage": (None, 1, (.20, .27, .22), .8, 0), "wall_clay": (None, 1, (.50, .24, .15), .8, 0), "screen": (None, 1, (.008, .009, .011), .12, 0), "alu": (None, 1, (.55, .56, .58), .35, .9), "iron": (None, 1, (.03, .03, .033), .45, .5), "mirror": (None, 1, (.86, .88, .88), .02, 1),
   "epdm": (None, 1, (.13, .135, .14), .85, 0), "leaf2": (None, 1, (.085, .15, .07), .7, 0), "leaf3": (None, 1, (.20, .25, .08), .8, 0),
@@ -56,7 +56,7 @@ def tube(pts, r, m, n=8):
     for i in range(len(pts) - 1): f += [(i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j) for j in range(n)]
     f += [tuple(range(n))[::-1], tuple(range((len(pts) - 1) * n, len(pts) * n))]
     me = bpy.data.meshes.new("tube"); me.from_pydata([tuple(q) for q in v], [], f); me.uv_layers.new(name="UVMap"); me.materials.append(mat(m)); me.polygons.foreach_set("use_smooth", [True] * len(f)); return me
-def lavender(seed, h=.5, n=95, spread=.24):
+def lavender(seed, h=.5, n=78, spread=.24):
     """A clump of lavender: grey-green stems leaning out, a purple spike on most of them, and a low skirt of leaves."""
     g = random.Random(seed); v = []; f = []; mi = []
     def spike(a, b, r0, r1, m, k=3):
@@ -67,7 +67,7 @@ def lavender(seed, h=.5, n=95, spread=.24):
         a = g.random() * 6.283; r = spread * .35 * math.sqrt(g.random()); lean = g.random() ** .7 * .62; H = h * g.uniform(.72, 1.05) * (1 - .25 * lean); b = Vector((math.cos(a) * r, math.sin(a) * r, 0)); a += g.uniform(-.5, .5)
         m = b + Vector((math.cos(a) * lean * H * .35, math.sin(a) * lean * H * .35, H * .55)); e = b + Vector((math.cos(a) * lean * H * .95, math.sin(a) * lean * H * .95, H)); spike(b, m, .0022, .002, 0); spike(m, e, .002, .0016, 0)
         d = (e - m).normalized(); L = g.uniform(.05, .085); w = g.uniform(.0065, .0095)
-        for q in range(3): c = e - d * (L * (1 - q * .34)); spike(c, c + d * L * .2, w * .55, w * (1.05 - q * .18), 1, 5); spike(c + d * L * .2, c + d * L * .34, w * (1.05 - q * .18), w * .45, 1, 5)
+        for q in range(2): c = e - d * (L * (1 - q * .5)); spike(c, c + d * L * .3, w * .5, w * (1.15 - q * .25), 1, 4); spike(c + d * L * .3, c + d * L * .52, w * (1.15 - q * .25), w * .35, 1, 4)
     for i in range(n):
         a = g.random() * 6.283; r = spread * .5 * math.sqrt(g.random()); b = Vector((math.cos(a) * r, math.sin(a) * r, 0)); e = b + Vector((math.cos(a) * g.uniform(.02, .12), math.sin(a) * g.uniform(.02, .12), g.uniform(.10, .24))); spike(b, e, .0045, .001, 0)
     me = bpy.data.meshes.new("lav"); me.from_pydata([tuple(q) for q in v], [], f); me.uv_layers.new(name="UVMap"); me.materials.append(mat("stem")); me.materials.append(mat("lav")); me.polygons.foreach_set("material_index", mi); return me
@@ -278,7 +278,7 @@ def garden():
         for z in (z0, z1 - .06): b.box(a, y1 - .08, z, c, y1 - .01, z + .06, "upvc")
         b.box(a - .04, y1, z0 - .07, c + .04, y1 + .05, z0, "cut")
     # planting along the fences
-    bs = [bush(1), bush(2, .42, .62, 1300, .045, "leaf2"), bush(3, .55, 1.05, 1900, .06, "leaf"), bush(4, .4, .5, 1100, .05, "leaf3"), bush(5, .5, .9, 1700, .055, "leaf2")]
+    bs = [bush(1, n=1100, leaf=.06), bush(2, .42, .62, 950, .054, "leaf2"), bush(3, .55, 1.05, 1350, .07, "leaf"), bush(4, .4, .5, 850, .058, "leaf3"), bush(5, .5, .9, 1200, .065, "leaf2")]
     for x in (-6.02, 6.02):
         y = -12.2
         while y < 4.7: k.add(rnd.choice(bs), x + rnd.uniform(-.1, .1), y, G, rnd.random() * 6.28, rnd.uniform(.72, 1.15)); y += rnd.uniform(.55, .95)
@@ -303,7 +303,7 @@ def show(name):
     s, u = tags(name); s = s or "m"; u = u or "office"
     for o in bpy.data.objects:
         t = TAG.get(o.name) or o.get("tag") and (o["tag"][0] or None, o["tag"][1] or None)
-        if t: o.hide_render = not ((t[0] in (None, s)) and (t[1] in (None, u))) or (o.type == "LIGHT" and not ON)
+        if t: o.hide_render = not ((t[0] in (None, s)) and (t[1] in (None, u))) or (o.type == "LIGHT" and not ON and not o.get("always"))
 ON = False
 def lamps(on):
     """Day is the sun and the sky. Evening is the lamps alone; the page adds a little of the day, turned blue, for the last of the light."""
@@ -317,9 +317,12 @@ def light(trees=True):
         l = bpy.data.lights.new("lamp", "POINT" if kind == "bulb" else "SPOT"); l.energy = e; l.color = (1, .74, .46); l.shadow_soft_size = .03
         if kind != "bulb": l.spot_size = 1.75 if kind == "down" and e > 10 else 1.1; l.spot_blend = .8
         o = bpy.data.objects.new("lamp", l); o.location = (x, y, z); o.rotation_euler = (math.pi if kind == "up" else 0, 0, 0); o["tag"] = [s, u or ""]; bpy.context.scene.collection.objects.link(o)
+    for s in SIZES:  # tells Cycles where the daylight gets in, which takes most of the grain off the walls
+        for a, c, z0, z1 in ((*opening(s), 0, DOOR), (*slim(s), .28, DOOR)):
+            l = bpy.data.lights.new("portal", "AREA"); l.shape = "RECTANGLE"; l.size = c - a; l.size_y = z1 - z0; l.cycles.is_portal = True; o = bpy.data.objects.new("portal", l); o.location = ((a + c) / 2, .09, (z0 + z1) / 2); o.rotation_euler = (math.pi / 2, 0, math.pi); o["tag"] = [s, ""]; o["always"] = 1; bpy.context.scene.collection.objects.link(o)
     lamps(False); show("out_m")
 from school import cycles
-SIZE = {"garden": 3072, "lawn_s": 2048, "lawn_m": 2048, "lawn_l": 2048, **{f"in_{s}_{u}": 1024 for s in SIZES for u in USES}}; SAMPLES = 64; LAMP_K = .5; VSAMPLES = lambda n: 28 if n[:4] in ("deck", "gard") else 110
+SIZE = {"garden": 2048, "lawn_s": 2048, "lawn_m": 2048, "lawn_l": 2048, **{f"in_{s}_{u}": 1024 for s in SIZES for u in USES}}; SAMPLES = lambda n: 48 if n[:3] == "in_" else 24; LAMP_K = .5; CALM = lambda n: .6 if n[:3] == "in_" else 0; VSAMPLES = lambda n: 28 if n[:4] in ("deck", "gard") else 110
 DIMS = {s: {"w": w, "d": d, "open": opening(s), "slim": slim(s)} for s, (w, d, o) in SIZES.items()}; PUBLISH = ["TREES", "SEATS_OUT", "SOLID", "DIMS"]
 if __name__ == "__main__":
     bpy.ops.wm.read_factory_settings(use_empty=True); obs, pr, gl = build(); light(); me = sys.modules["__main__"]
