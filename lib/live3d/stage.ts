@@ -550,6 +550,15 @@ export class Stage {
     this.head.tpos.y += by;
     this.wake();
   }
+  /** Carries whoever is standing somewhere along with it, turning them as it goes, as a crane does its cab. */
+  carry(by: THREE.Vector3, yaw: number) {
+    const h = this.head;
+    h.pos.add(by);
+    h.tpos.add(by);
+    h.yaw += yaw;
+    h.tyaw += yaw;
+    this.wake();
+  }
   /** Walks in a straight line, still looking the way you were. */
   walkTo(p: THREE.Vector3) {
     if (this.mode !== "stand") return;
