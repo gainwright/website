@@ -262,7 +262,7 @@ export class Tower {
       { ...out(first), stop: true },
       ...round(first, -1.25),
       { pos: at(-62, -24, y + 13), look: at(-4, -3, y + 1), fov: 46, out: true, pace: 0.045 },
-      { pos: at(-24, -12.6, y + 4.2), look: at(-4, -4, y + 1), fov: 60, out: true, pace: 0.2 },
+      { pos: at(-24, -12.6, y + 2.5), look: at(-4, -4, y + 1), fov: 60, out: true, pace: 0.2 },
       terrace,
       k(-8.9, -5.4, [0, -4.6, 1.2], 69),
       k(-6.4, -6.0, [1, -5, 1.2], 70),
@@ -282,7 +282,9 @@ export class Tower {
       bedroom,
       k(-7.4, 6.2, [-14, 5.4, 0.8]),
       pool,
-      { pos: at(-15.4, -10.6, y + 3.2), look: at(-10, 4, y + 0.6), fov: 60, pace: 0.35 },
+      // Out over the rail, under the floor above, and only then up.
+      { pos: at(-17.4, -11.6, y + 2.0), look: at(-10, 4, y + 0.6), fov: 60, pace: 0.35 },
+      { pos: at(-25, -19, y + 2.4), look: at(-8, 0, y + 0.8), fov: 56, out: true, pace: 0.12 },
       { pos: at(-52, -44, y * 0.8 + 6), look: at(0, 0, y * 0.75 + 12), fov: 46, out: true, pace: 0.045 },
       ...round(end, -0.95).reverse(),
       { ...out(end), stop: true },
@@ -351,6 +353,7 @@ export class Tower {
     if (inRoom(pos.x, -pos.z) || inSuite(pos.x, -pos.z)) via.push({ pos: at(-10.4, -pos.z > 0 ? 3 : -5.6, y + 2), look: at(-3, -4, y + 1.2) });
     this.at = 0;
     this.tell.onStop(0);
+    via.push({ pos: at(-21, -10, y + 2.2), look: at(-3, -4, y + 1) });
     s.flyTo(s.orbitView(), [...via, { pos: away, look: at(0, -2, y) }], 4.2, "orbit");
   }
 
