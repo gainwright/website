@@ -70,11 +70,10 @@ function stack(g: THREE.BufferGeometry, m: THREE.Material, levels: number[]) {
 }
 // While the home rides between floors, the one it is passing through steps out of the way.
 const VERT = "attribute float level; uniform float own; varying vec3 vP; varying vec3 vL; varying vec3 vN; varying float vF; void main(){ vL = position; vN = normal; vF = level; vec4 p = instanceMatrix * vec4( position, 1.0 ); vP = p.xyz; float gap = abs( level - own ); gl_Position = gap > 0.02 && gap < 0.98 ? vec4( 2.0, 2.0, 2.0, 1.0 ) : projectionMatrix * viewMatrix * p; }";
-/** Which level is picked out, and where the sun gets in under the floor above. */
+/** Who is in: how brightly each level is lit, and whether this is the one picked out. */
 const LIT = `uniform float own, pick, bright;
-  float picked( float f ){ return bright * ( 1.0 - step( 0.5, abs( f - pick ) ) ); }
-  // Follows the light back towards the sun, up to the floor above. It gets here if it comes out past the edge.
-  float sunny( vec3 l, float f ){ if ( f > ${HOMES}.5 || ( f > ${HOMES - 1}.5 && l.x < -9.6 ) ) return 1.0; vec2 q = l.xz + SUN.xz / SUN.y * max( 3.0 - l.y, 0.0 ); float d = length( max( abs( q ) - vec2( 11.0, 5.5 ), 0.0 ) ) - 6.0; return smoothstep( -0.05, 0.05, d ); }`;
+  float lamps( float f ){ float h = hash( vec2( f * 3.1, 7.7 ) ); return max( mix( 0.10, 1.0, smoothstep( 0.16, 0.30, h ) ) * ( 0.62 + 0.5 * hash( vec2( f, 2.3 ) ) ), 1.0 - step( 0.5, abs( f - own ) ) ); }
+  float picked( float f ){ return bright * ( 1.0 - step( 0.5, abs( f - pick ) ) ); }`;
 
 /** The whole tower but for the one home that was lit in Blender. */
 export function building(u: Shared, k: Marks, phone: boolean) {
@@ -98,11 +97,13 @@ export function building(u: Shared, k: Marks, phone: boolean) {
         if ( vN.y < -0.5 && abs( vF - 1.0 - own ) < 0.02 ) { vec2 mid = vec2( ${((WEST + EAST) / 2).toFixed(2)}, 0.0 ); vec2 h = vec2( ${((EAST - WEST) / 2 - 0.04).toFixed(2)}, ${(NORTH - 0.04).toFixed(2)} ); vec2 a = abs( vL.xz - mid ); float r = vL.z > 0.0 ? 5.0 : 0.0; if ( length( max( a - h + r, 0.0 ) ) - r <= 0.0 && a.x < h.x && a.y < h.y ) discard; }
 
         // Slabs stop short of the home that is in place: it brought its own.
-        vec3 n = normalize( vN ); if ( abs( n.y ) < 0.5 && vF < 34.5 ) { vec2 q = sign( vL.xz ) * max( abs( vL.xz ) - vec2( 11.0, 5.5 ), 0.0 ); n = normalize( vec3( q.x, 0.0, q.y ) ); } float d = max( gap( vL.xz ), 0.0 ); vec3 c = vec3( 0.80, 0.785, 0.755 ); vec3 l = daylight( n, n.y > 0.5 ? sunny( vL, vF ) : 1.0 );
-        // Under a floor it is darker the further in you go.
-        if ( n.y > 0.5 && vF < ${HOMES}.5 ) { l *= 0.55 + 0.45 * smoothstep( 0.0, 3.0, d ); c = vec3( 0.62, 0.60, 0.56 ); }
-        if ( n.y < -0.5 ) { c = vec3( 0.58, 0.41, 0.26 ) * ( 0.88 + 0.12 * step( 0.05, fract( vL.x * 7.0 ) ) ); l = vec3( 0.78, 0.76, 0.72 ) * ( 0.62 + 0.38 * smoothstep( 0.0, 4.0, d ) ); }
-        if ( abs( n.y ) < 0.5 ) l += vec3( 2.4, 1.25, 0.30 ) * ( picked( vF ) + picked( vF - 1.0 ) );
+        vec3 n = normalize( vN ); float d = max( gap( vL.xz ), 0.0 ); vec3 c = vec3( 0.36, 0.34, 0.31 );
+        vec3 sky3 = vec3( 0.30, 0.44, 0.74 ) * ( n.y > 0.5 ? 0.42 : n.y < -0.5 ? 0.10 : 0.62 ) + vec3( 1.0, 0.55, 0.32 ) * 0.55 * max( dot( n, normalize( vec3( -0.86, 0.1, 0.44 ) ) ), 0.0 );
+        float f = n.y < -0.5 ? vF - 1.0 : vF; vec3 warm = vec3( 1.0, 0.66, 0.38 );
+        vec3 l = sky3;
+        if ( n.y > 0.5 ) l += warm * lamps( vF ) * 0.85 * exp( -d * 0.75 );
+        if ( n.y < -0.5 ) { vec2 g = fract( vL.xz / vec2( 3.1, 2.9 ) ) - 0.5; l += warm * lamps( f ) * ( 0.95 * exp( -d * 0.55 ) + 0.10 ); c = vec3( 0.30, 0.19, 0.115 ) * ( 0.86 + 0.14 * step( 0.05, fract( vL.x * 7.0 ) ) ); float s = 1.0 - smoothstep( 0.05, 0.062, length( g * vec2( 3.1, 2.9 ) ) ); l += vec3( 14.0, 9.5, 5.0 ) * s * step( 0.6, d ) * lamps( f ); }
+        if ( abs( n.y ) < 0.5 ) { float y = ( vL.y + 0.70 ) / 0.67; l *= 0.75 + 0.25 * y; l += warm * ( picked( vF ) + picked( vF - 1.0 ) ) * 2.2 * ( vF == pick ? smoothstep( 0.6, 1.0, y ) : smoothstep( 0.4, 0.0, y ) ); }
         gl_FragColor = vec4( haze( c * l, vP, 9000.0 ), 1.0 ); ${END}
       }`,
   });
@@ -148,13 +149,13 @@ export function building(u: Shared, k: Marks, phone: boolean) {
           if ( h.y < 0.75 && x < 1.7 ) { c = mix( vec3( 0.34, 0.30, 0.25 ), vec3( 0.03, 0.09, 0.06 ), step( 0.55, fract( room * 5.0 ) ) ); l = 0.42; } }
         else if ( k == far.y ) { if ( r.y > 0.0 ) { c = plaster; vec2 q = abs( vec2( h.x - wide * 0.5, h.z - deep * 0.5 ) ); float e = max( q.x - 1.9, q.y - 1.6 ); l = 0.55 + 1.1 * exp( -5.0 * abs( e ) ); if ( abs( e ) < 0.05 ) l = 4.2; } else { c = wood * 1.15; l = 0.5; if ( abs( h.x - wide * 0.5 ) < 1.8 && abs( h.z - 2.6 ) < 1.2 ) c = vec3( 0.40, 0.33, 0.24 ); } }
         else { c = plaster * 0.8; l = 0.42; }
-        // Daylight, fading as it goes in, with the sun on the floor by the glass.
-        vec3 col = c * ( 0.45 + 0.35 * l ) * vec3( 0.95, 0.97, 1.0 ) * ( 0.42 + 0.55 * exp( -h.z * 0.45 ) ); float sun = sunny( vL, vF ) * max( dot( n, SUN ), 0.0 ); if ( k == far.y && r.y < 0.0 ) col += c * vec3( 2.2, 2.0, 1.7 ) * sun * smoothstep( 3.4, 2.6, h.z );
+        float on = lamps( vF ) * ( hash( vec2( cell * 2.3, vF ) ) < 0.16 ? 0.16 : 1.0 );
+        vec3 col = c * l * on * vec3( 1.0, 0.655, 0.36 ) * 1.55 + c * vec3( 0.03, 0.05, 0.09 );
         // Linen across some of the windows.
-        float drawn = step( 0.70, hash( vec2( cell + 3.0, vF * 2.9 ) ) ) * step( mod( vR.x, wide ), wide * 0.42 ); col = mix( col, vec3( 0.80, 0.79, 0.76 ) * ( 0.62 + 0.12 * sin( vR.x * 34.0 ) + 1.3 * sun ), drawn * 0.85 );
-        float g = 0.05 + 0.95 * pow( 1.0 - max( -dot( v, n ), 0.0 ), 5.0 ); col = mix( col, skyAt( reflect( v, n ), 2.0 ), min( g * 1.3 + 0.10, 0.9 ) );
+        float drawn = step( 0.70, hash( vec2( cell + 3.0, vF * 2.9 ) ) ) * step( mod( vR.x, wide ), wide * 0.42 ); col = mix( col, vec3( 0.95, 0.60, 0.34 ) * ( 0.42 + 0.14 * sin( vR.x * 34.0 ) ) * ( 0.2 + on ), drawn * 0.8 );
+        float g = 0.05 + 0.95 * pow( 1.0 - max( -dot( v, n ), 0.0 ), 5.0 ); col = mix( col, skyAt( reflect( v, n ), 2.0 ), min( g * 1.3, 0.9 ) );
         float m = abs( fract( vR.x / 2.35 ) - 0.5 ) * 2.35; float fw = fwidth( vR.x ); float bar = smoothstep( 1.175 - 0.045 - fw, 1.175 - 0.045 + fw * 0.2, m ) * min( 1.0, 0.09 / max( fw, 0.001 ) ); bar = max( bar, step( vL.y, 0.06 ) + step( 2.88, vL.y ) );
-        col = mix( col, vec3( 0.045, 0.047, 0.052 ), min( bar, 1.0 ) ) + vec3( 1.0, 0.58, 0.18 ) * picked( vF ) * 0.35;
+        col = mix( col, vec3( 0.018, 0.021, 0.027 ), min( bar, 1.0 ) ) + vec3( 1.0, 0.62, 0.30 ) * picked( vF ) * 0.28;
         gl_FragColor = vec4( haze( col, vP, 9000.0 ), 1.0 ); ${END}
       }`,
   });
@@ -170,8 +171,8 @@ export function building(u: Shared, k: Marks, phone: boolean) {
     fragmentShader: `uniform float time; varying vec3 vP; varying vec3 vL; varying vec3 vN; varying float vF; ${SKY}${NOISE}${LIT}
       void main(){
         bool wet = vN.y > 0.5 && vL.y < ${(p.top - 0.02).toFixed(3)}; bool clear = vN.x < -0.5; if ( abs( vF - own ) < 0.02 && !clear ) discard;
-        vec3 n1 = normalize( vN ); float sun = sunny( vL, vF ); vec3 c = vec3( 0.80, 0.785, 0.755 ) * daylight( n1, sun );
-        if ( wet || clear ) { float n = noise( vL.xz * 3.0 + time * 0.4 ) + noise( vL.zx * 6.0 - time * 0.3 ) * 0.5; c = mix( vec3( 0.03, 0.44, 0.56 ), vec3( 0.16, 0.86, 0.94 ), 0.30 + 0.45 * n ) * ( 0.75 + 0.55 * sun ); vec3 v = normalize( vP - cameraPosition ); if ( wet ) c = mix( c, skyAt( reflect( v, vec3( 0.0, 1.0, 0.0 ) ), 2.0 ), 0.04 + 0.9 * pow( 1.0 - max( -v.y, 0.0 ), 5.0 ) ); }
+        vec3 c = vec3( 0.36, 0.34, 0.31 ) * vec3( 0.32, 0.44, 0.70 ) * 0.7;
+        if ( wet || clear ) { float n = noise( vL.xz * 3.0 + time * 0.4 ) + noise( vL.zx * 6.0 - time * 0.3 ) * 0.5; c = mix( vec3( 0.03, 0.42, 0.52 ), vec3( 0.16, 0.95, 1.0 ), 0.35 + 0.45 * n ) * ( clear ? 0.95 : 0.75 ); vec3 v = normalize( vP - cameraPosition ); if ( wet ) c = mix( c, skyAt( reflect( v, vec3( 0.0, 1.0, 0.0 ) ), 2.0 ), 0.04 + 0.9 * pow( 1.0 - max( -v.y, 0.0 ), 5.0 ) ); }
         gl_FragColor = vec4( haze( c, vP, 9000.0 ), 1.0 ); ${END}
       }`,
   });
@@ -179,13 +180,13 @@ export function building(u: Shared, k: Marks, phone: boolean) {
 
   // ---- balustrades: a bronze rail over clear glass
   const rail = join([band(inset(0.1), 1.06, 1.1), ring(inset(0.1), [inset(0.16)], 1.1, true), band(inset(0.16).reverse(), 1.06, 1.1), band(inset(0.1), -0.03, 0.05)]);
-  const plain = (color: number[]) =>
+  const plain = (color: number[], warm: number) =>
     new THREE.ShaderMaterial({
-      uniforms: { ...shared, color: { value: new THREE.Vector3(...(color as [number, number, number])) } },
+      uniforms: { ...shared, color: { value: new THREE.Vector3(...(color as [number, number, number])) }, warm: { value: warm } },
       vertexShader: VERT,
-      fragmentShader: `varying vec3 vP; varying vec3 vN; varying float vF; uniform vec3 color; ${SKY}${NOISE}${LIT} void main(){ vec3 n = normalize( vN ); gl_FragColor = vec4( haze( color * daylight( n, 0.8 ), vP, 9000.0 ), 1.0 ); ${END} }`,
+      fragmentShader: `varying vec3 vP; varying vec3 vN; varying float vF; uniform vec3 color; uniform float warm; ${SKY}${NOISE}${LIT} void main(){ vec3 n = normalize( vN ); gl_FragColor = vec4( haze( color * ( vec3( 0.32, 0.44, 0.70 ) * ( 0.6 + 0.4 * n.y ) + vec3( 1.0, 0.6, 0.3 ) * warm * lamps( vF ) ), vP, 9000.0 ), 1.0 ); ${END} }`,
     });
-  group.add(stack(rail, plain([0.36, 0.29, 0.21]), all));
+  group.add(stack(rail, plain([0.30, 0.22, 0.15], 0.35), all));
   const pane = new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
@@ -212,12 +213,12 @@ export function building(u: Shared, k: Marks, phone: boolean) {
     new THREE.ShaderMaterial({
       uniforms: shared,
       vertexShader: "varying vec3 vP; varying vec3 vN; void main(){ vP = position; vN = normal; gl_Position = projectionMatrix * viewMatrix * vec4( position, 1.0 ); }",
-      fragmentShader: `varying vec3 vP; varying vec3 vN; ${SKY} void main(){ float y = ( vP.y - ${top.toFixed(2)} ) / 6.4; float s = abs( vN.x ) > 0.5 ? vP.z : vP.x; float fw = fwidth( s ); float fin = mix( smoothstep( 0.28, 0.36, abs( fract( s / 0.9 ) - 0.5 ) ), 0.35, smoothstep( 0.15, 0.6, fw ) ); vec3 c = vN.y > 0.5 ? vec3( 0.62, 0.61, 0.58 ) * daylight( vN, 1.0 ) : mix( vec3( 0.30, 0.26, 0.21 ) * mix( 0.8, 1.2, y ), vec3( 0.66, 0.48, 0.31 ) * daylight( vN, 1.0 ), fin ); gl_FragColor = vec4( haze( c, vP, 9000.0 ), 1.0 ); ${END} }`,
+      fragmentShader: `varying vec3 vP; varying vec3 vN; ${SKY} void main(){ float y = ( vP.y - ${top.toFixed(2)} ) / 6.4; float s = abs( vN.x ) > 0.5 ? vP.z : vP.x; float fw = fwidth( s ); float fin = mix( smoothstep( 0.28, 0.36, abs( fract( s / 0.9 ) - 0.5 ) ), 0.35, smoothstep( 0.15, 0.6, fw ) ); vec3 c = vN.y > 0.5 ? vec3( 0.05, 0.065, 0.10 ) : mix( vec3( 1.0, 0.60, 0.27 ) * mix( 2.0, 0.55, y ), vec3( 0.10, 0.085, 0.08 ), fin ); gl_FragColor = vec4( haze( c, vP, 9000.0 ), 1.0 ); ${END} }`,
     }),
   );
   group.add(lantern);
 
-  // ---- the ground: a round-cornered quay, a glass lobby, and trees
+  // ---- the ground: a round-cornered quay, a glowing lobby, and trees
   const quay: Pt[] = [...arc(-34, -26, 12, 180, 270, 8), ...arc(30, -26, 12, 270, 360, 8), ...arc(30, 24, 12, 0, 90, 8), ...arc(-34, 24, 12, 90, 180, 8)];
   const base = join([ring(quay, [], 5.4, true), band(quay, -4, 5.4)]);
   const land = new THREE.Mesh(
@@ -227,11 +228,9 @@ export function building(u: Shared, k: Marks, phone: boolean) {
       vertexShader: "varying vec3 vP; varying vec3 vN; void main(){ vP = position; vN = normal; gl_Position = projectionMatrix * viewMatrix * vec4( position, 1.0 ); }",
       fragmentShader: `varying vec3 vP; varying vec3 vN; ${SKY}${NOISE}
         float round4( vec2 p, vec2 h, float r ){ return length( max( abs( p ) - h + r, 0.0 ) ) - r; }
-        void main(){ vec3 n = normalize( vN ); vec3 c = vec3( 0.66, 0.64, 0.60 );
-          // The tower's own shadow, thrown across the quay.
-          vec2 w = SUN.xz; vec2 a = ( vec2( -15.5, -10.0 ) - vP.xz ) / w, b = ( vec2( 15.5, 10.0 ) - vP.xz ) / w; vec2 lo = min( a, b ), hi = max( a, b ); float t0 = max( lo.x, lo.y ), t1 = min( hi.x, hi.y ); float dark = smoothstep( 0.0, 1.5, t1 - max( t0, 4.0 ) );
-          vec3 l = daylight( n, n.y > 0.5 ? 1.0 - dark : 1.0 );
-          if ( n.y > 0.5 ) { float d = max( round4( vP.xz - vec2( 0.0, 0.0 ), vec2( 17.0, 11.5 ), 6.0 ), 0.0 ); l *= 0.62 + 0.38 * smoothstep( 0.0, 5.0, d ); vec2 q = fract( vP.xz / 2.0 ); c *= 0.8 + 0.2 * step( 0.03, q.x ) * step( 0.03, q.y ); float bed = round4( abs( vP.xz ) - vec2( 28.5, 17.0 ), vec2( 6.0, 9.0 ), 3.0 ); if ( bed < 0.0 ) c = vec3( 0.13, 0.25, 0.07 ) * ( 0.6 + 0.8 * noise( vP.xz * 2.0 ) ); }
+        void main(){ vec3 n = normalize( vN ); vec3 c = vec3( 0.20, 0.195, 0.19 ); vec3 l = vec3( 0.30, 0.44, 0.74 ) * ( 0.25 + 0.4 * n.y );
+          if ( n.y > 0.5 ) { float d = max( round4( vP.xz - vec2( 0.0, 0.0 ), vec2( 17.0, 11.5 ), 6.0 ), 0.0 ); l += vec3( 1.0, 0.58, 0.27 ) * 3.0 * exp( -d * 0.20 ); vec2 q = fract( vP.xz / 2.0 ); c *= 0.8 + 0.2 * step( 0.03, q.x ) * step( 0.03, q.y ); float bed = round4( abs( vP.xz ) - vec2( 28.5, 17.0 ), vec2( 6.0, 9.0 ), 3.0 ); if ( bed < 0.0 ) c = vec3( 0.035, 0.07, 0.03 ) * ( 0.6 + 0.8 * noise( vP.xz * 2.0 ) ); }
+          else l += vec3( 1.0, 0.58, 0.27 ) * 1.1 * smoothstep( 3.6, 5.2, vP.y );
           gl_FragColor = vec4( haze( c * l, vP, 9000.0 ), 1.0 ); ${END} }`,
     }),
   );
@@ -243,12 +242,12 @@ export function building(u: Shared, k: Marks, phone: boolean) {
       new THREE.ShaderMaterial({
         uniforms: shared,
         vertexShader: "varying vec3 vP; varying vec3 vN; void main(){ vP = position; vN = normal; gl_Position = projectionMatrix * viewMatrix * vec4( position, 1.0 ); }",
-        fragmentShader: `varying vec3 vP; varying vec3 vN; ${SKY} void main(){ float a = dot( vP.xz, vec2( vN.z, -vN.x ) ); float bar = step( 0.93, abs( fract( a / 2.4 ) - 0.5 ) * 2.0 ); float y = ( vP.y - 5.4 ) / 8.0; vec3 v = normalize( vP - cameraPosition ); vec3 c = mix( vec3( 0.42, 0.36, 0.29 ) * mix( 0.7, 1.2, y ), skyAt( reflect( v, normalize( vN ) ), 2.0 ), 0.22 ); gl_FragColor = vec4( mix( c, vec3( 0.06 ), bar ), 1.0 ); ${END} }`,
+        fragmentShader: `varying vec3 vP; varying vec3 vN; ${SKY} void main(){ float a = dot( vP.xz, vec2( vN.z, -vN.x ) ); float bar = step( 0.93, abs( fract( a / 2.4 ) - 0.5 ) * 2.0 ); float y = ( vP.y - 5.4 ) / 8.0; vec3 c = vec3( 1.0, 0.62, 0.30 ) * mix( 0.75, 1.75, smoothstep( 0.1, 1.0, y ) ); gl_FragColor = vec4( mix( c, vec3( 0.03 ), bar ), 1.0 ); ${END} }`,
       }),
     ),
   );
   // Columns that carry the first floor out over the quay.
-  const legs = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.42, 0.42, GROUND + STOREY - 6.1, 14), new THREE.ShaderMaterial({ uniforms: shared, vertexShader: "varying vec3 vN; varying vec3 vP; void main(){ vN = normal; vec4 p = instanceMatrix * vec4( position, 1.0 ); vP = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }", fragmentShader: `varying vec3 vN; varying vec3 vP; ${SKY} void main(){ gl_FragColor = vec4( vec3( 0.80, 0.785, 0.755 ) * daylight( normalize( vN ), 0.35 ) * 0.8, 1.0 ); ${END} }` }), 14);
+  const legs = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.42, 0.42, GROUND + STOREY - 6.1, 14), new THREE.ShaderMaterial({ uniforms: shared, vertexShader: "varying vec3 vN; varying vec3 vP; void main(){ vN = normal; vec4 p = instanceMatrix * vec4( position, 1.0 ); vP = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }", fragmentShader: `varying vec3 vN; varying vec3 vP; ${SKY} void main(){ vec2 to = normalize( -vP.xz ); gl_FragColor = vec4( vec3( 0.36, 0.34, 0.31 ) * ( vec3( 0.20, 0.30, 0.50 ) + vec3( 1.0, 0.58, 0.27 ) * 2.4 * max( dot( normalize( vN ).xz, to ), 0.0 ) ), 1.0 ); ${END} }` }), 14);
   const o = new THREE.Object3D();
   const posts: Pt[] = [-13, -8, -3, 3, 8, 13].flatMap((x): Pt[] => [[x, -10], [x, 10]]).concat([[-15.6, 0], [15.6, 0]]);
   posts.forEach(([x, y], i) => {
@@ -259,7 +258,12 @@ export function building(u: Shared, k: Marks, phone: boolean) {
   legs.frustumCulled = false;
   group.add(legs);
 
-  return group;
+  /** Lamps for the points of light: x, height, z, size, warm or cool. */
+  const lamps: number[][] = [];
+  for (const [x, y] of quay.filter((_, i) => i % 4 === 0)) lamps.push([x * 0.97, 9.4, -y * 0.97, 1.6, 0]);
+  for (let x = -30; x <= 28; x += 9.6) for (const y of [-37, 35]) lamps.push([x, 9.4, -y, 1.6, 0]);
+  lamps.push([3.5, top + 9.6, 0, 1.5, 0]);
+  return { group, lamps };
 }
 
 /** Trees on the quay, two sorts, each with its size next to a full grown one. */

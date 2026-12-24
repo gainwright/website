@@ -87,10 +87,9 @@ function hills(u: Shared) {
     fragmentShader: `varying vec3 vP; varying vec3 vN; ${SKY}${NOISE}
       void main(){
         if ( vP.y < -0.5 ) discard; vec3 n = normalize( vN ); if ( n.y < 0.0 ) n = -n; float rough = noise( vP.xz * 0.022 ) * 0.6 + noise( vP.xz * 0.09 ) * 0.4;
-        // Woods low down, then rough grass, then bare rock on the tops and the steep parts.
-        float high = vP.y + rough * 170.0; vec3 wood = mix( vec3( 0.012, 0.062, 0.014 ), vec3( 0.085, 0.175, 0.022 ), smoothstep( 110.0, 300.0, high ) ); wood = mix( wood, vec3( 0.21, 0.185, 0.145 ), max( smoothstep( 420.0, 640.0, high ), 0.7 * smoothstep( 0.80, 0.62, n.y ) ) );
-        vec3 lit = daylight( n, 1.0 );
-        gl_FragColor = vec4( haze( wood * lit * ( 0.6 + 0.8 * rough ), vP, 9000.0 ), 1.0 ); ${END}
+        vec3 wood = mix( vec3( 0.020, 0.034, 0.030 ), vec3( 0.060, 0.062, 0.050 ), smoothstep( 60.0, 420.0, vP.y + rough * 160.0 ) );
+        vec3 lit = vec3( 0.42, 0.62, 1.05 ) * ( 0.35 + 0.65 * n.y ) + vec3( 0.9, 0.55, 0.42 ) * max( dot( n, normalize( vec3( -0.86, 0.24, 0.44 ) ) ), 0.0 );
+        gl_FragColor = vec4( haze( wood * lit * ( 0.6 + 0.8 * rough ), vP, 4300.0 ), 1.0 ); ${END}
       }`,
   });
   return new THREE.Mesh(g, m);
@@ -133,17 +132,40 @@ function town(u: Shared, dense: number) {
         vW = vec2( abs( normal.x ) > 0.5 ? position.z * length( instanceMatrix[2].xyz ) : position.x * length( instanceMatrix[0].xyz ), position.y * length( instanceMatrix[1].xyz ) ); if ( abs( normal.y ) > 0.5 ) vW = vec2( -1000.0 ); gl_Position = projectionMatrix * viewMatrix * p; }`,
     fragmentShader: `varying vec3 vP; varying vec3 vN; varying vec2 vW; varying float vS; ${SKY}${NOISE}
       void main(){
-        vec3 base = mix( vec3( 0.74, 0.72, 0.68 ), vec3( 0.62, 0.52, 0.42 ), step( 0.6, fract( vS * 7.3 ) ) ); base = mix( base, vec3( 0.42, 0.50, 0.56 ), step( 0.82, fract( vS * 3.1 ) ) );
-        vec3 l = daylight( normalize( vN ), 1.0 ); if ( vN.y > 0.5 ) base *= 0.75;
-        vec2 cell = vec2( 3.4, 3.6 ); vec2 q = vW / cell; vec2 f = fract( q ); vec2 fw = max( fwidth( q ), vec2( 0.0001 ) );
-        // Edges as soft as one dot is wide, or the windows twinkle as you pass. Far off they turn into one even tone.
-        vec2 e = max( fw, vec2( 0.04 ) ); vec2 lo = smoothstep( vec2( 0.16, 0.22 ) - e, vec2( 0.16, 0.22 ) + e, f ), hi = 1.0 - smoothstep( vec2( 0.84, 0.78 ) - e, vec2( 0.84, 0.78 ) + e, f ); float pane = mix( 0.38, lo.x * hi.x * lo.y * hi.y, 1.0 - smoothstep( 0.12, 0.42, max( fw.x, fw.y ) ) );
-        vec3 c = mix( base * l, vec3( 0.13, 0.22, 0.32 ), vW.y < -10.0 ? 0.0 : pane * 0.8 );
-        gl_FragColor = vec4( haze( c, vP, 9000.0 ), 1.0 ); ${END}
+        vec3 base = mix( vec3( 0.03, 0.055, 0.10 ), vec3( 0.07, 0.09, 0.13 ), fract( vS * 7.3 ) );
+        vec3 c = base * ( vec3( 0.42, 0.62, 1.0 ) * ( 0.6 + 0.4 * vN.y ) + vec3( 0.7, 0.45, 0.36 ) * max( dot( vN, vec3( -0.88, 0.1, 0.45 ) ), 0.0 ) );
+        vec2 cell = vec2( 3.4, 3.6 ); vec2 q = vW / cell; vec2 id = floor( q ); vec2 f = fract( q ); vec2 fw = max( fwidth( q ), vec2( 0.0001 ) );
+        float on = step( 0.56 + 0.2 * fract( vS * 3.7 ), hash( id + vS * 91.0 ) );
+        // Edges as soft as one dot is wide, or the windows twinkle as you pass.
+        vec2 e = max( fw, vec2( 0.04 ) ); vec2 lo = smoothstep( vec2( 0.16, 0.22 ) - e, vec2( 0.16, 0.22 ) + e, f ), hi = 1.0 - smoothstep( vec2( 0.84, 0.78 ) - e, vec2( 0.84, 0.78 ) + e, f ); float pane = lo.x * hi.x * lo.y * hi.y;
+        // Far off, single windows would twinkle, so they turn into an even glow.
+        float near = 1.0 - smoothstep( 0.12, 0.42, max( fw.x, fw.y ) );
+        float glow = vW.y < -10.0 ? 0.0 : mix( 0.085, on * pane, near ) * ( 0.55 + 0.9 * hash( id.yy + vS ) );
+        vec3 warm = mix( vec3( 1.0, 0.62, 0.30 ), vec3( 0.82, 0.90, 1.0 ), step( 0.8, fract( vS * 13.7 ) ) );
+        gl_FragColor = vec4( haze( c + warm * glow * 1.5, vP, 5200.0 ), 1.0 ); ${END}
       }`,
   });
   mesh.frustumCulled = false;
   return mesh;
+}
+
+/** Points of light: along the shore, up the hillsides, over the bridge and round the quay. */
+function lights(places: number[][]) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(places.flatMap((p) => p.slice(0, 3)), 3));
+  g.setAttribute("tint", new THREE.Float32BufferAttribute(places.flatMap((p) => [p[3], p[4]]), 2));
+  const m = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    uniforms: { tall: { value: 1500 } },
+    vertexShader: "attribute vec2 tint; uniform float tall; varying float vT; varying float vA; void main(){ vec4 p = viewMatrix * vec4( position, 1.0 ); float s = tint.x * tall / -p.z; vA = min( 1.0, s / 2.2 ); vA *= vA; gl_PointSize = clamp( s, 2.2, 40.0 ); vT = tint.y; gl_Position = projectionMatrix * p; }",
+    fragmentShader: `varying float vT; varying float vA; void main(){ float d = length( gl_PointCoord - 0.5 ) * 2.0; float a = pow( max( 1.0 - d, 0.0 ), 2.0 ) + 1.4 * smoothstep( 0.34, 0.12, d ); gl_FragColor = vec4( mix( vec3( 1.0, 0.60, 0.26 ), vec3( 0.80, 0.90, 1.0 ), vT ) * 1.7, 1.0 ); ${END} gl_FragColor *= a * ( 0.25 + 0.75 * vA ); }`,
+  });
+  const p = new THREE.Points(g, m);
+  p.frustumCulled = false;
+  p.renderOrder = 3;
+  return p;
 }
 
 const FROM = new THREE.Vector3(24, 6.5, -15);
@@ -154,26 +176,28 @@ function bridge(u: Shared) {
   const n = 90;
   const pos: number[] = [];
   const idx: number[] = [];
+  const lamps: number[][] = [];
   for (let i = 0; i <= n; i++) {
     const p = line.getPoint(i / n);
     const d = line.getTangent(i / n);
     const [sx, sz] = [-d.z, d.x].map((q) => (q / Math.hypot(d.x, d.z)) * 5.5);
     pos.push(p.x - sx, p.y, p.z - sz, p.x + sx, p.y, p.z + sz, p.x - sx, p.y - 1.7, p.z - sz, p.x + sx, p.y - 1.7, p.z + sz);
     if (i < n) for (const [q, w] of [[0, 1], [3, 2], [2, 0], [1, 3]]) idx.push(i * 4 + q, i * 4 + w, i * 4 + 4 + q, i * 4 + w, i * 4 + 4 + w, i * 4 + 4 + q);
+    if (i % 2 === 0) for (const s of [-0.92, 0.92]) lamps.push([p.x + sx * s, p.y + 5.5, p.z + sz * s, 1.5, 0]);
   }
   const deck = new THREE.BufferGeometry();
   deck.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
   deck.setIndex(idx);
   const group = new THREE.Group();
-  const flat = () =>
+  const flat = (glow: number) =>
     new THREE.ShaderMaterial({
       side: THREE.DoubleSide,
-      uniforms: { sky: u.sky, skyTop: u.skyTop },
+      uniforms: { sky: u.sky, skyTop: u.skyTop, glow: { value: glow } },
       vertexShader: "varying vec3 vP; void main(){ vec4 p = modelMatrix * ( \n#ifdef USE_INSTANCING\n instanceMatrix * \n#endif\n vec4( position, 1.0 ) ); vP = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }",
-      fragmentShader: `varying vec3 vP; ${SKY} void main(){ vec3 n = normalize( cross( dFdx( vP ), dFdy( vP ) ) ); gl_FragColor = vec4( haze( vec3( 0.60, 0.59, 0.56 ) * daylight( n, 1.0 ), vP, 9000.0 ), 1.0 ); ${END} }`,
+      fragmentShader: `varying vec3 vP; uniform float glow; ${SKY} void main(){ vec3 n = normalize( cross( dFdx( vP ), dFdy( vP ) ) ); gl_FragColor = vec4( haze( vec3( 0.09, 0.11, 0.15 ) * ( 0.7 + 0.5 * abs( n.y ) ) + vec3( 0.30, 0.17, 0.075 ) * glow * abs( n.y ), vP, 5200.0 ), 1.0 ); ${END} }`,
     });
-  group.add(new THREE.Mesh(deck, flat()));
-  const legs = new THREE.InstancedMesh(new THREE.BoxGeometry(6, 14, 2.2), flat(), 28);
+  group.add(new THREE.Mesh(deck, flat(1)));
+  const legs = new THREE.InstancedMesh(new THREE.BoxGeometry(6, 14, 2.2), flat(0), 28);
   const o = new THREE.Object3D();
   for (let i = 0; i < 28; i++) {
     const t = (i + 1) / 29;
@@ -186,12 +210,12 @@ function bridge(u: Shared) {
   }
   legs.frustumCulled = false;
   group.add(legs);
-  return group;
+  return { group, lamps };
 }
 
 /**
- * The loch. It shows a picture of everything else taken from below the surface, broken up by ripples: long smears
- * towards you, as sheltered water has.
+ * The loch. It shows a picture of everything else taken from below the surface, broken up by ripples: long smears of
+ * light towards you, as still water has at dusk.
  */
 export class Water {
   readonly mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
@@ -224,10 +248,8 @@ export class Water {
             float amp = mix( 0.028, 0.075, calm ); vec2 uv = vQ.xy / vQ.w * 0.5 + 0.5; float up = 0.35 + 0.65 * v.y;
             vec3 r = vec3( 0.0 ); float total = 0.0; float reach = mix( 0.018, 0.060, calm ) * ( 1.0 - 0.5 * v.y );
             for ( int i = -3; i <= 3; i++ ) { float f = float( i ) / 3.0; float w = 1.0 - 0.75 * abs( f ); vec2 q = uv + vec2( s.x * amp * up, s.y * amp * 1.6 + f * reach + 0.006 * calm ); r += w * textureLod( seen, clamp( q, 0.002, 0.998 ), 1.6 + 1.2 * calm ).rgb; total += w; } r /= total;
-            float f = 0.03 + 0.97 * pow( 1.0 - max( dot( v, normalize( vec3( -s.x * 0.22, 1.0, -s.y * 0.22 ) ) ), 0.0 ), 5.0 ); f = clamp( f * 0.75 + 0.02, 0.0, 0.62 );
-            // Clear and shallow round the quay and along the shore, deep blue between.
-            float rim = length( max( abs( vP.xz - vec2( -2.0, 1.0 ) ) - vec2( 38.0, 32.0 ), 0.0 ) ); float shallow = 0.75 * exp( -rim / 38.0 ) + 0.6 * smoothstep( 420.0, 20.0, shore( atan( -vP.z, vP.x ) ) - length( vP.xz ) );
-            vec3 deep = mix( vec3( 0.001, 0.085, 0.34 ), vec3( 0.005, 0.40, 0.52 ), min( shallow, 0.85 ) ) * ( 0.92 + 0.16 * calm );
+            float f = 0.03 + 0.97 * pow( 1.0 - max( dot( v, normalize( vec3( -s.x * 0.22, 1.0, -s.y * 0.22 ) ) ), 0.0 ), 5.0 ); f = clamp( f * 1.15 + 0.06, 0.0, 0.94 );
+            vec3 deep = vec3( 0.001, 0.016, 0.085 ) * ( 1.0 + 0.6 * calm );
             gl_FragColor = vec4( haze( mix( deep, r, f ), vP, 9000.0 ), 1.0 ); ${END} gl_FragColor.rgb += ( hash( gl_FragCoord.xy ) - 0.5 ) / 180.0;
           }`,
       }),
@@ -276,9 +298,21 @@ export class Water {
   }
 }
 
-export function world(u: Shared, phone: boolean) {
+export function world(u: Shared, phone: boolean, more: number[][]) {
   const g = new THREE.Group();
-  g.add(dome(u), hills(u), town(u, phone ? 0.6 : 1), bridge(u));
-  return g;
+  const r = rand(12);
+  const spots: number[][] = [...more];
+  for (let i = 0; i < 620; i++) {
+    const a = r() * Math.PI * 2;
+    const gap = apart(a, -2.55) < 0.55;
+    if (gap && r() < 0.85) continue;
+    const near = apart(a, TOWN) < 0.75;
+    const d = shore(a) + (near ? 12 + r() * 60 : 20 + r() ** 3 * 500);
+    spots.push([Math.cos(a) * d, 9 + (d - shore(a)) * 0.10, -Math.sin(a) * d, 2.4 + r() * 2.6, r() < 0.12 ? 1 : 0]);
+  }
+  const b = bridge(u);
+  const pts = lights([...spots, ...b.lamps]);
+  g.add(dome(u), hills(u), town(u, phone ? 0.6 : 1), b.group, pts);
+  return { group: g, lights: pts };
 }
 export { bearing };

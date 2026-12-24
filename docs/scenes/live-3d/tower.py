@@ -1,4 +1,4 @@
-"""Skerryvane: one home in a made-up tower on a sea loch, on a sunny afternoon. The tower itself, the water, the hills and the town are made in the page
+"""Skerryvane: one home in a made-up tower on a sea loch, at dusk. The tower itself, the water, the hills and the town are made in the page
 (lib/tower), so every floor has its own view. This is the home that slides into whichever floor was picked.
 Metres. x east, y north, the finished floor is z = 0. The living room is south west, the terrace is all of the west end."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -7,17 +7,17 @@ import garden as GA; from garden import soft, ball, tube, bush, merge; import nu
 from school import cycles
 MATS.clear() if False else None
 MATS.update({
-  "floor": ("laminate_floor_02", 2.6, (1.92, 2.06, 2.30), .55, 0), "plaster": (None, 1, (.86, .845, .81), .85, 0), "ceiling": (None, 1, (.90, .89, .87), .9, 0), "stone_t": ("marble_01", 3.0, (1.32, 1.29, 1.24), .5, 0),
-  "walnut": ("black_walnut_veneer_01", 1.5, (1.22, 1.10, .95), .55, 0), "walnut_d": ("black_walnut_veneer_01", 1.5, (.62, .46, .34), .5, 0), "green_m": (None, 1, (.022, .060, .050), .16, 0), "frame": (None, 1, (.022, .023, .025), .4, .4),
-  "deckstone": ("concrete_tiles_02", 2.4, (2.1, 1.98, 1.8), .8, 0), "coping": (None, 1, (.60, .56, .50), .6, 0), "poolt": ("concrete_tiles_02", .8, (.55, 2.3, 2.5), .4, 0), "soffit": ("black_walnut_veneer_01", 1.5, (.62, .44, .30), .6, 0),
-  "oat": ("Fabric030", .5, (3.7, 3.6, 3.45), 1, 0), "moss": ("Fabric030", .5, (.42, .95, .60), 1, 0), "amber": ("Fabric030", .5, (3.0, 1.25, .33), 1, 0), "slateb": ("Fabric030", .5, (.42, .70, .98), 1, 0), "linen": ("Fabric030", .5, (4.0, 3.75, 3.4), 1, 0),
-  "rugw": ("Carpet016", 1.3, (2.3, 2.38, 2.50), 1, 0), "rugd": ("Carpet016", 1.3, (.30, .46, .44), 1, 0), "brass": (None, 1, (.62, .41, .17), .28, .9), "iron": (None, 1, (.03, .03, .033), .4, .5), "sheer": (None, 1, (.92, .91, .89), 1, 0),
+  "floor": ("laminate_floor_02", 2.6, (1.28, 1.16, 1.0), .55, 0), "plaster": (None, 1, (.74, .67, .575), .85, 0), "ceiling": (None, 1, (.80, .745, .66), .9, 0), "stone_t": ("marble_01", 3.0, (1.15, 1.08, 1.0), .5, 0),
+  "walnut": ("black_walnut_veneer_01", 1.5, (.52, .36, .245), .55, 0), "walnut_d": ("black_walnut_veneer_01", 1.5, (.30, .195, .13), .5, 0), "green_m": (None, 1, (.022, .060, .050), .16, 0), "frame": (None, 1, (.022, .023, .025), .4, .4),
+  "deckstone": ("concrete_tiles_02", 2.4, (1.75, 1.66, 1.52), .8, 0), "coping": (None, 1, (.60, .56, .50), .6, 0), "poolt": ("concrete_tiles_02", .8, (.55, 2.3, 2.5), .4, 0), "soffit": ("black_walnut_veneer_01", 1.5, (.62, .44, .30), .6, 0),
+  "oat": ("Fabric030", .5, (3.3, 2.95, 2.6), 1, 0), "moss": ("Fabric030", .5, (.42, .95, .60), 1, 0), "amber": ("Fabric030", .5, (3.0, 1.25, .33), 1, 0), "slateb": ("Fabric030", .5, (.42, .70, .98), 1, 0), "linen": ("Fabric030", .5, (4.0, 3.75, 3.4), 1, 0),
+  "rugw": ("Carpet016", 1.3, (1.55, 1.38, 1.12), 1, 0), "rugd": ("Carpet016", 1.3, (.30, .46, .44), 1, 0), "brass": (None, 1, (.62, .41, .17), .28, .9), "iron": (None, 1, (.03, .03, .033), .4, .5), "sheer": (None, 1, (.86, .79, .70), 1, 0),
   "shade": (None, 1, (.9, .8, .64), .9, 0), "cream_c": (None, 1, (.80, .73, .62), .35, 0), "inky": (None, 1, (.02, .034, .042), .3, 0), "terra": (None, 1, (.46, .20, .095), .7, 0), "hob": (None, 1, (.008, .008, .009), .08, 0), "steel_b": (None, 1, (.60, .55, .48), .3, .9),
   "leaf": (None, 1, (.085, .15, .055), .7, 0), "leaf2": (None, 1, (.12, .18, .09), .75, 0), "soil": (None, 1, (.05, .036, .026), 1, 0), "slot": (None, 1, (.012, .012, .012), .8, 0),
   "e_cove": (None, 1, (1, .8, .55), 1, 0), "e_lamp": (None, 1, (1, .8, .55), 1, 0), "e_fire": (None, 1, (1, .5, .15), 1, 0), "e_down": (None, 1, (1, .85, .6), 1, 0), "e_pool": (None, 1, (.5, .95, 1), 1, 0), "glass": (None, 1, (.8, .9, .9), .03, 0),
 })
 # What the lit things look like on the page. The light they give comes from lamps below, which bake with less grain.
-EMIT = {"e_cove": (2.1, 1.95, 1.7), "e_lamp": (1.5, 1.35, 1.15), "e_fire": (4.2, 1.7, .42), "e_down": (3.0, 2.8, 2.4), "e_pool": (1.6, 3.2, 3.4)}
+EMIT = {"e_cove": (3.6, 2.55, 1.45), "e_lamp": (2.6, 1.75, .95), "e_fire": (4.2, 1.7, .42), "e_down": (5, 3.9, 2.6), "e_pool": (1.6, 3.2, 3.4)}
 ALPHA = {"sheer": (2, .42)}
 H = 3.0; TRAY = .28; WX, EX, SY = -8.5, 15.6, -10.1; R = 5.0; HEAD = 2.88
 def arc(cx, cy, r, a0, a1, n): return [(cx + r * math.cos(math.radians(a0 + (a1 - a0) * i / n)), cy + r * math.sin(math.radians(a0 + (a1 - a0) * i / n))) for i in range(n + 1)]
@@ -305,11 +305,10 @@ def build(only=None):
     if "sheer" in bpy.data.materials:  # lets half the light through
         m = bpy.data.materials["sheer"]; bs = m.node_tree.nodes["Principled BSDF"]; bs.inputs["Alpha"].default_value = .55
     return obs, pr, [o]
-WARM = (1, .88, .74)
+WARM = (1, .765, .52)
 def light(trees=True):
-    w = bpy.data.worlds.new("w"); bpy.context.scene.world = w; w.use_nodes = True; nt = w.node_tree; bg = nt.nodes["Background"]; e = nt.nodes.new("ShaderNodeTexEnvironment"); e.image = bpy.data.images.load(f"{ART}/day.hdr"); nt.links.new(e.outputs[0], bg.inputs[0]); bg.inputs[1].default_value = SKY
+    w = bpy.data.worlds.new("w"); bpy.context.scene.world = w; w.use_nodes = True; nt = w.node_tree; bg = nt.nodes["Background"]; e = nt.nodes.new("ShaderNodeTexEnvironment"); e.image = bpy.data.images.load(f"{ART}/dusk.hdr"); nt.links.new(e.outputs[0], bg.inputs[0]); bg.inputs[1].default_value = SKY
     def add(kind, name="lamp"): l = bpy.data.lights.new(name, kind); o = bpy.data.objects.new(name, l); bpy.context.scene.collection.objects.link(o); l.color = WARM; return l, o
-    l, o = add("SUN"); l.color = (1, .95, .87); l.energy = SUN_W; l.angle = .012; o.rotation_euler = Vector(SUN).to_track_quat("-Z", "Y").to_euler()
     for q in LAMPS:
         k = q[0]
         if k == "strip": _, x, y, z, L, a, W = q; l, o = add("AREA"); l.shape = "RECTANGLE"; l.size = L; l.size_y = .05; l.energy = W; o.location = (x, y, z); o.rotation_euler = (math.pi, 0, a)
@@ -322,13 +321,11 @@ def light(trees=True):
         if k == "spotw": _, x, y, z, W = q; l, o = add("SPOT"); l.energy = W * 2; l.spot_size = 1.9; l.spot_blend = .5; l.shadow_soft_size = .06; o.location = (x, y, z)
         if k == "bulb": _, x, y, z, W = q; l, o = add("POINT"); l.energy = W; l.shadow_soft_size = .09; o.location = (x, y, z)
         if k == "pool": _, x, y, z, W = q; l, o = add("POINT"); l.energy = W; l.color = (.35, .92, 1); l.shadow_soft_size = .1; o.location = (x, y, z)
-    for l in bpy.data.lights:  # by day the lamps are only a glow
-        if l.type != "SUN" and tuple(round(q, 2) for q in l.color) != (.35, .92, 1): l.energy *= LAMP_W
     for o in bpy.data.objects:  # shades glow, so the bulb inside has to get out
         if o.type == "MESH":
             for s in o.material_slots: pass
-SKY = float(os.environ.get("SKY", 1.35)); SUN = (.76, .65, -.70); SUN_W = float(os.environ.get("SUN", 5.5)); LAMP_W = .14; SIZE = {"home": 2048, "suite": 1024, "terrace": 1024}; SAMPLES = lambda n: 64; CALM = lambda n: .45; VSAMPLES = lambda n: 400; SOFTEN = 3
-HOMES = 34; SKYFILE = "day"; SKYPIC = "day.png"; SKYTOP = 4.0; PUBLISH = ["SOLID"]
+SKY = .55; SIZE = {"home": 2048, "suite": 1024, "terrace": 1024}; SAMPLES = lambda n: 64; CALM = lambda n: 0; VSAMPLES = lambda n: 400; SOFTEN = 3
+HOMES = 34; SKYFILE = "dusk"; SKYTOP = 2.0; PUBLISH = ["SOLID"]
 if __name__ == "__main__":
     bpy.ops.wm.read_factory_settings(use_empty=True); obs, pr, gl = build(); light()
     for n, o in [*obs.items(), *pr.items()]: print("PART", o.name, len(o.data.polygons), len(o.data.vertices))

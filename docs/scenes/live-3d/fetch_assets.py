@@ -8,7 +8,7 @@ vintage_microscope bunsen_burner wooden_picnic_table coffee_table_round_01 moder
 modular_street_seating desk_lamp_arm_01 fire_alarm marble_bust_01 painted_wooden_bench
 mid_century_lounge_chair modern_coffee_table_01 modern_wooden_cabinet throw_pillows_01 wicker_basket_01 outdoor_table_chair_set_01 ceramic_vase_01 watering_can_metal_01 pachira_aquatica_01 calathea_orbifolia_01 planter_pot_clay grass_medium_01 potted_plant_04""".split()
 TEXTURES = "black_walnut_veneer_01 marble_01 red_brick laminate_floor_02 laminate_floor_03 wood_floor oak_veneer_01 plywood linoleum_brown granite_tile large_floor_tiles_02 painted_plaster_wall asphalt_04 concrete_tiles_02 rectangular_parquet herringbone_parquet japanese_cedar_planks weathered_plank_siding white_planks_clean wood_planks_grey grey_roof_tiles_02 white_oak_veneer hinoki_planks".split()
-HDRIS = {"noon_grass": "4k", "meadow_2": "4k", "kloofendal_38d_partly_cloudy_puresky": "4k"}
+HDRIS = {"noon_grass": "4k", "meadow_2": "4k", "industrial_sunset_02_puresky": "4k"}
 ACG = ["Grass004", "Grass001", "Carpet016", "Carpet013", "Fabric030", "PavingStones138"]
 def get(url):
     return urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "curl/8"}), timeout=180).read()

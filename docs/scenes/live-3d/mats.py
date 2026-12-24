@@ -26,7 +26,6 @@ json.dump(r, open(f"{OUT}/mats.json", "w"))
 # the sky, once for looking at and once small for reflections; brights are kept up to 4
 i = bpy.data.images.load(f"{ART}/{getattr(MOD, 'SKYFILE', 'sky')}.hdr"); w, h = i.size; a = np.empty(w * h * 4, np.float32); i.pixels.foreach_get(a); a = a.reshape(h, w, 4)[::-1, :, :3]; TOP = getattr(MOD, "SKYTOP", 4)
 Image.fromarray((np.clip(a / TOP, 0, 1) ** (1 / 2.2) * 255 + np.random.uniform(0, 1, a.shape)).clip(0, 255).astype(np.uint8)).save(f"{OUT}/../sky.png")
-if getattr(MOD, "SKYPIC", None): Image.open(f"{ART}/{MOD.SKYPIC}").save(f"{OUT}/../sky.png")  # one painted for looking at
 O = os.path.abspath(f"{OUT}/.."); ex = [[f"{O}/sky.png", 4096, 2048, 86]]; more = {"sky": {"max": TOP}}
 if os.path.exists(f"{O}/tree0.png"): s = Image.open(f"{O}/tree0.png").size; ex += [[f"{O}/tree{k}.png", *s, 84] for k in (0, 1)]; more["tree"] = json.load(open(f"{O}/tree.json"))
 if name == "school": ex.append([os.path.abspath(f"{ART}/ball.png"), 512, 256, 85])
