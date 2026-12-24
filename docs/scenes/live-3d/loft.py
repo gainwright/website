@@ -379,6 +379,7 @@ def body(h, l, part, col=None, far=False, stairs=None):
                 sg = lambda ya, yb, za, zb: l.box(x - (.06 if r else .004), ya, za, x + (.004 if r else .06), yb, zb, "upvc"); sg(y + .004, -.06, z0, z0 + .06); sg(y + .004, -.06, z1 - .06, z1); sg(-.06, 0, z0, z1); sg(y + .004, -.06, z1 - .39, z1 - .33); X = x - .03 if r else x + .03; l.glass(part, [(X, y, z0), (X, 0, z0), (X, 0, z1), (X, y, z1)])
             l.flat((g0, .5, z0 - .1), (g1 - g0, 0, 0), (0, 0, z1 - z0 + .1), "dim"); l.flat((g0, y, z0 - .001), (g1 - g0, 0, 0), (0, .5 - y, 0), "dim"); l.flat((g0, .5, z1), (g1 - g0, 0, 0), (0, y - .5, 0), "dim"); l.flat((g0, 0, z0), (0, .5, 0), (0, 0, z1 - z0), "dim"); l.flat((g1, .5, z0), (0, -.5, 0), (0, 0, z1 - z0), "dim")
             for lo in (g0 + .08, g1 - .5): [l.face([(lo + .07 * i, y + .12 + .06 * (i % 2), z0), (lo + .07 * (i + 1), y + .12 + .06 * ((i + 1) % 2), z0), (lo + .07 * (i + 1), y + .12 + .06 * ((i + 1) % 2), z1), (lo + .07 * i, y + .12 + .06 * (i % 2), z1)], "curtain") for i in range(6)]
+        l.flat((g0, y + .01, E), (g1 - g0, 0, 0), (0, -y + .2, 0), "cut")  # its top, seen when the roof is off
         bw = [(.8, 1.7, 3.5, 4.6), (3.6, 5.6, 3.3, 4.6), (4.6, 5.6, 1.0, 2.1), (.7, 3.5, 0, 2.15)]
     else:
         ups = [(1.2, 2.9, 3.3, 4.6), (4.45, 5.55, 3.3, 4.6), (7.1, 8.8, 3.3, 4.6)]; dn = [(1.1, 3.0, .7, 2.2), (7.0, 8.9, .7, 2.2)]; wall(l, [*ups, *dn, (4.45, 5.55, 0, 2.15)])
@@ -538,12 +539,16 @@ def tidy(name, o, a):
     q = HOUSES[name[5:]]; zb = q["eaves"] - OV * tan(q["pitch"]) - .17; me = o.data; me.calc_loop_triangles(); uv = me.uv_layers["light"].data; S = a.shape[0]; at = []; pos = []; nor = []
     for t in me.loop_triangles:
         n = t.normal; P = np.array([me.vertices[v].co for v in t.vertices])
-        if abs(n.z) > .1 or P[:, 2].max() < zb - .08 or P[:, 1].max() < -.3: continue
+        lid = n.z > .9 and P[:, 2].min() > q["eaves"] - .01
+        if (abs(n.z) > .1 and not lid) or P[:, 2].max() < zb - .08 or (P[:, 1].max() < -.3 and not lid): continue
         U = np.array([uv[i].uv for i in t.loops]) * S - .5; lo = np.floor(U.min(0) - 1).astype(int).clip(0, S - 1); hi = np.ceil(U.max(0) + 1).astype(int).clip(0, S - 1); X, Y = np.meshgrid(np.arange(lo[0], hi[0] + 1), np.arange(lo[1], hi[1] + 1)); A = np.c_[U, np.ones(3)].T
         if abs(np.linalg.det(A)) < 1e-6: continue
         w = np.linalg.solve(A, np.stack([X.ravel(), Y.ravel(), np.ones(X.size)])).T; e = 1.2 / max(np.ptp(U, 0).min(), 1); k = w.min(1) > -min(e, .5); at.append(np.c_[S - 1 - Y.ravel()[k], X.ravel()[k]]); pos.append(w[k] @ P); nor.append(np.tile(np.array(n), (k.sum(), 1)))
     at, pos, nor = map(np.concatenate, (at, pos, nor)); c = a[at[:, 0], at[:, 1], :3]; src = (pos[:, 2] > zb - .08) & (pos[:, 2] < zb - .01) & (c.max(1) > .02); done = 0
+    # What faces up at that height only ever shows in open sun, so it gets the light of the brightest walls.
+    lid = nor[:, 2] > .9; lum = a[..., :3].max(2); a[at[lid, 0], at[lid, 1], :3] = np.median(a[lum > np.percentile(lum[lum > 0], 95)], 0)[:3]
     for n in np.unique(np.round(nor, 1), axis=0):
+        if n[2] > .5: continue
         same = np.abs(nor - n).max(1) < .1; i = np.nonzero(same & (pos[:, 2] >= zb - .01))[0]; j = np.nonzero(same & src)[0]
         if not len(i) or not len(j): continue
         for b in np.array_split(i, len(i) // 2000 + 1): d = ((pos[b][:, None, :2] - pos[j][None, :, :2]) ** 2).sum(2); near = np.argpartition(d, min(8, len(j) - 1), 1)[:, :8]; a[at[b, 0], at[b, 1], :3] = c[j][near].mean(1); done += len(b)
