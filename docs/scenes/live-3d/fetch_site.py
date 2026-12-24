@@ -5,6 +5,8 @@ MODELS = "cement_bag concrete_road_barrier concrete_road_barrier_02 metal_toolbo
 TEXTURES = "concrete_floor_worn_001 concrete_wall_007 concrete_wall_008 brushed_concrete brown_mud_02 muddy_tracks gravel_floor_02 plywood weathered_planks wood_planks_dirt box_profile_metal_sheet concrete_layers_02 red_brick laminate_floor_02 worn_asphalt gravelly_sand".split()
 HDRIS = {"kloofendal_48d_partly_cloudy_puresky": "4k"}
 ACG = ["Carpet016","Fabric030"]
+# From Sketchfab, by way of the Objaverse set, all CC BY 4.0: who made each is in ATTRIBUTION.md, and that has to stay with them.
+EXTRA = {"generic_passenger_cars": "20f9af9b8a404d5cb022ac6fe87f21f5", "generic_service_vehicles": "8ff2a13f30914932a70c7950cfa58465", "tower_crane": "49851dc7a51b43bda6aea06856c26a85", "excavator": "84cd8adb9d104010b10f3fa89e5f6a70"}
 def get(url):
     return urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "curl/8"}), timeout=180).read()
 def save(url, path):
@@ -33,3 +35,10 @@ with cf.ThreadPoolExecutor(8) as ex:
     fs = {ex.submit(f, n): n for f, l in ((model, MODELS), (tex, TEXTURES), (hdri, HDRIS), (acg, ACG)) for n in l}
     for f in cf.as_completed(fs):
         if f.exception(): print(fs[f], repr(f.exception()))
+import gzip, struct; from PIL import Image
+O = "https://huggingface.co/datasets/allenai/objaverse/resolve/main/"; where = json.loads(gzip.decompress(get(O + "object-paths.json.gz"))) if not all(os.path.exists(f"{OUT}/ext/{n}.glb") for n in EXTRA) else {}
+for n, u in EXTRA.items(): save(O + where[u], f"{OUT}/ext/{n}.glb") if where else None
+# the crane's own pictures, laid out the way the other surfaces are
+b = open(f"{OUT}/ext/tower_crane.glb", "rb").read(); L = struct.unpack("<I", b[12:16])[0]; j = json.loads(b[20:20 + L]); m = next(q for q in j["materials"] if q["name"] == "material"); p = m["pbrMetallicRoughness"]
+def picture(t): v = j["bufferViews"][j["images"][j["textures"][t["index"]]["source"]]["bufferView"]]; q = 28 + L + v.get("byteOffset", 0); return Image.open(io.BytesIO(b[q:q + v["byteLength"]])).convert("RGB")
+picture(p["baseColorTexture"]).save(f"{OUT}/tex/crane_skin_col.jpg", quality=95); picture(m["normalTexture"]).save(f"{OUT}/tex/crane_skin_nor.jpg", quality=95); picture(p["metallicRoughnessTexture"]).save(f"{OUT}/tex/crane_skin_rough.jpg", quality=95)

@@ -4,12 +4,13 @@ import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *; import kit
 from garden import soft, tube, merge; from school import cycles; import numpy as np
 from mathutils import noise
+import heavy
 MATS.update({
   "conc": ("concrete_wall_008", 3.6, (1.28, 1.36, 1.66), .9, 0), "conc_f": ("brushed_concrete", 3.2, (1.62, 1.72, 1.86), .85, 0), "conc_c": ("concrete_layers_02", 2.4, (1.02, 1.0, .98), .9, 0), "screed": ("concrete_floor_worn_001", 3.0, (2.2, 2.15, 2.05), .8, 0),
   "mud": ("brown_mud_02", 4.2, (1.75, 1.58, 1.38), 1, 0), "gravel": ("gravel_floor_02", 2.4, (.80, .76, .70), 1, 0), "road": ("brushed_concrete", 4.0, (1.35, 1.40, 1.48), .9, 0), "brick": ("red_brick", 1.7, (.95, .92, .9), 1, 0), "block": (None, 1, (.40, .41, .41), .95, 0),
   "ply": ("plywood", 1.8, (1.15, 1.15, 1.1), .9, 0), "phen": ("plywood", 2.4, (1.0, .84, .70), .5, 0), "board": ("weathered_planks", 1.5, (6.6, 5.7, 4.5), 1, 0), "timber": ("plywood", 1.2, (1.5, 1.45, 1.35), 1, 0),
   "galv": (None, 1, (.50, .52, .54), .5, .3), "galv8": (None, 1, (.46, .48, .50), .5, .3), "rust": (None, 1, (.33, .155, .08), .9, 0), "crane": (None, 1, (.88, .50, .035), .45, 0), "crane3": (None, 1, (.88, .50, .035), .45, 0), "crane_w": (None, 1, (.72, .73, .72), .45, 0), "wire": (None, 1, (.05, .05, .055), .6, 0),
-  "cat": (None, 1, (.86, .47, .03), .4, 0), "iron": (None, 1, (.035, .036, .04), .5, .2), "rubberk": (None, 1, (.03, .03, .032), .9, 0), "steelw": (None, 1, (.32, .31, .30), .4, .6), "blue": (None, 1, (.012, .055, .30), .5, 0), "bluem": (None, 1, (.02, .09, .42), .45, 0),
+  "cat": ("brushed_concrete", 1.6, (2.05, 1.16, .075), .42, 0), "tc": ("crane_skin", 1, (1.30, 1.42, 1.0), .8, 0), "tcbar": ("crane_skin", 1, (1.30, 1.42, 1.0), .8, 0), "cabin": (None, 1, (.17, .18, .19), .7, 0), "deskw": (None, 1, (.42, .44, .45), .55, 0), "track": (None, 1, (.20, .175, .15), .65, .35), "chrome": (None, 1, (.62, .64, .66), .2, .8), "frame_d": (None, 1, (.075, .066, .056), .8, 0), "iron": (None, 1, (.035, .036, .04), .5, .2), "rubberk": (None, 1, (.03, .03, .032), .9, 0), "steelw": (None, 1, (.32, .31, .30), .4, .6), "blue": (None, 1, (.012, .055, .30), .5, 0), "bluem": (None, 1, (.02, .09, .42), .45, 0),
   "hoard": (None, 1, (.012, .052, .27), .6, 0), "hoardw": (None, 1, (.80, .80, .78), .6, 0), "cabin": ("cabin", 2.6, (1.0, 1.02, 1.04), .7, 0), "cabin_w": (None, 1, (.02, .075, .33), .6, 0), "pboard": (None, 1, (.66, .64, .60), .95, 0), "stud": (None, 1, (.60, .62, .64), .4, .5), "wall_o": (None, 1, (.80, .79, .75), .85, 0), "floor_o": ("laminate_floor_02", 2.4, (.72, .70, .68), .7, 0), "white": (None, 1, (.82, .82, .80), .5, 0),
   "hiviz": (None, 1, (.62, .92, .03), .8, 0), "hivizo": (None, 1, (.95, .24, .02), .8, 0), "hatw": (None, 1, (.85, .85, .83), .35, 0), "haty": (None, 1, (.90, .62, .03), .35, 0), "hatb": (None, 1, (.02, .13, .50), .35, 0), "cone": (None, 1, (.90, .17, .02), .5, 0), "yel": (None, 1, (.90, .66, .03), .5, 0), "red": (None, 1, (.60, .04, .03), .5, 0), "green": (None, 1, (.03, .28, .12), .5, 0), "cable": (None, 1, (.75, .30, .02), .6, 0), "copper": (None, 1, (.55, .24, .10), .35, .6), "mug": (None, 1, (.70, .71, .70), .3, 0),
   "meshp": (None, 1, (.90, .30, .03), .8, 0), "netb": (None, 1, (.05, .20, .55), .9, 0), "seatk": ("Fabric030", .5, (.35, .36, .40), 1, 0), "yart": ("@yard", 0, (1, 1, 1), .7, 0), "screen_e": (None, 1, (.3, .6, 1), .4, 0), "slotk": (None, 1, (.02, .02, .022), .8, 0),
@@ -18,7 +19,7 @@ MATS.update({
 EMIT = {"e_bulb": (2.2, 1.9, 1.4), "e_led": (2.4, 2.35, 2.2), "e_tube": (3.4, 3.25, 2.95), "e_red": (5, .35, .16), "e_flood": (.8, .84, .88), "screen_e": (.5, 1.0, 1.7)}
 ALPHA = {"meshp": (2, .34), "netb": (2, .42)}
 # Things thinner than a dot on the screen. The page thickens and fades them, so they stay steady (radius in metres).
-THIN = {"galv": .024, "galv8": .010, "rust": .009, "crane": .075, "crane3": .032, "wire": .009, "cable": .008}
+THIN = {"galv": .024, "galv8": .010, "rust": .009, "crane": .075, "crane3": .032, "tcbar": .035, "wire": .009, "cable": .008}
 TOP = [0, 3.6, 6.9, 10.2, 13.5, 16.8, 20.1]; T = .25; BX, BY = 15.0, 9.0; COLX = (-14.5, -9, -3, 3, 9, 14.5); COLY = (-8.5, -3, 3, 8.5); CORE = (-4.0, 3.4, 4.0, 8.4); CORETOP = 24.2
 CR = (20.0, -2.0); MAST = 36.0; REACH = 19.4; START = math.radians(206); TRENCH = (4.0, -17.4, 23.0, -13.8); DIG = (12.5, -22.6, math.radians(10)); OFF = (-14.0, -29.0, -2.0, -23.0, 3.05); YARD = (-34, -36, 34, 18)
 TARGET = (CR[0] + REACH * math.cos(math.radians(184)), CR[1] + REACH * math.sin(math.radians(184)))
@@ -297,49 +298,22 @@ def lattice(r, a, b, w, n, m="crane", d="crane3", rc=.075, rd=.032):
         for j in range(4):
             p, q = c[j], c[(j + 1) % 4]; r.add((a[0] + p[0], a[1] + p[1], z), (a[0] + q[0], a[1] + q[1], z), rd, d); s, t = (p, q) if (i + j) % 2 else (q, p); r.add((a[0] + s[0], a[1] + s[1], z), (a[0] + t[0], a[1] + t[1], z + h), rd, d)
 def crane():
-    k = props("mast"); r = Rods(6, 2.0); x, y = CR; lattice(r, (x, y, .5), (x, y, MAST), .95, 19); k.add(r.mesh(), 0, 0); k.add(soft([(-2.6, -2.6, -.05, 2.6, 2.6, .5, .03, "conc_f")]), x, y, 0)
-    lad = Rods(5, 2.0); [lad.add((sx, .3, .5), (sx, .3, MAST), .018, "galv") for sx in (-.2, .2)]; [lad.add((-.2, .3, z), (.2, .3, z), .011, "galv8") for z in np.arange(.8, MAST, .3)]; k.add(lad.mesh(), x, y, 0)
-    for z in np.arange(6.2, MAST, 5.6): k.add(soft([(-.85, -.85, 0, .85, .1, .04, .005, "steelw")]), x, y, z)
-    s = props("slew"); r = Rods(6, 2.2); z = MAST; J = 44.0; C = -13.5; zj = z + 1.9
-    s.add(lathe([(1.25, z - .1), (1.35, z + .1), (1.35, z + .55), (1.2, z + .7)], "crane_w", 40), 0, 0); s.add(soft([(-1.4, -1.25, z + .7, 1.5, 1.25, z + 1.1, .05, "crane")]), 0, 0)
-    # the tower head, the jib (three-cornered), the back jib with its blocks, and the ties
-    ap = Vector((-.2, 0, z + 8.6)); [r.add((a, b, z + 1.1), ap + Vector((a * .12, b * .12, 0)), .075, "crane") for a in (-1.1, 1.1) for b in (-1.0, 1.0)]
-    for q in (.25, .5, .75):
-        c = [Vector((a, b, z + 1.1)).lerp(ap + Vector((a * .12, b * .12, 0)), q) for a, b in ((-1.1, -1), (1.1, -1), (1.1, 1), (-1.1, 1))]; [r.add(c[i], c[(i + 1) % 4], .032, "crane3") for i in range(4)]
-    n = 22; h = 1.55; w = .72; top_ = lambda i: Vector((1.4 + (J - 1.4) * (i + .5) / n, 0, zj + h * (1 - .35 * i / n))); low = lambda i, sd: Vector((1.4 + (J - 1.4) * i / n, sd * w, zj))
-    for sd in (-1, 1): r.add(low(0, sd), low(n, sd), .06, "crane")
-    r.add(top_(0), top_(n - 1), .075, "crane")
-    for i in range(n):
-        for sd in (-1, 1): r.add(low(i, sd), top_(i), .032, "crane3"); r.add(top_(i), low(i + 1, sd), .032, "crane3")
-        r.add(low(i, -1), low(i, 1), .032, "crane3"); r.add(low(i, -1 if i % 2 else 1), low(i + 1, 1 if i % 2 else -1), .032, "crane3")
-    r.add(low(n, -1), low(n, 1), .032, "crane3"); [r.add(low(n, sd), top_(n - 1), .032, "crane3") for sd in (-1, 1)]
-    for i in (8, 17): r.add(ap, top_(i), .032, "crane3")
-    for sd in (-1, 1): r.add((-1.4, sd * .8, zj - .35), (C, sd * .8, zj - .35), .075, "crane"); r.add((-1.4, sd * .8, zj + .75), (C, sd * .8, zj + .75), .024, "galv"); [r.add((q, sd * .8, zj - .35), (q, sd * .8, zj + .75), .024, "galv") for q in np.arange(-13, -1, 1.7)]; r.add(ap, (C + 2.2, sd * .8, zj - .35), .032, "crane3")
-    s.add(soft([(C, -.75, zj - .33, -1.4, .75, zj - .28, .005, "steelw")]), 0, 0); [s.add(soft([(C + .1 + i * .62, -1.15, zj - 3.0, C + .66 + i * .62, 1.15, zj - .45, .03, "conc_f")]), 0, 0) for i in range(4)]; s.add(soft([(-8.6, -.6, zj - .28, -6.4, .6, zj + .75, .05, "crane_w"), (-5.6, -.45, zj - .28, -4.7, .45, zj + .5, .04, "iron")]), 0, 0); s.add(put(lathe([(.42, -.6), (.42, .6)], "iron", 24), 0, 0, 0, 0, math.pi / 2), -9.6, 0, zj + .2)
-    s.add(r.mesh(), 0, 0)
-    for i in range(15): x_ = 3.4 + i * 2.75; s.add(soft([(x_, -.03, zj - .05, x_ + 1.5, .03, zj + .005, .006, "e_led")]), 0, 0)  # the line of light under the jib
-    s.add(lathe([(.07, 0), (.08, .05), (.05, .16), (.01, .18)], "e_red", 12), J - .1, 0, zj + 1.1); s.add(lathe([(.07, 0), (.08, .05), (.05, .16), (.01, .18)], "e_red", 12), ap.x, 0, ap.z + .02)
-    s.add(soft([(REACH - .55, -.68, zj - .20, REACH + .55, .68, zj - .10, .02, "iron")]), 0, 0)
-    cab(s, z)
-    LAMPS_S.append(("spot", 1.2, -1.95, z + .2, 0, 1, (REACH, 0, 0)))
+    k = props("mast"); x, y = CR; k.add(soft([(-2.6, -2.6, -.05, 2.6, 2.6, .5, .03, "conc_f")]), x, y, 0); s = props("slew"); got = heavy.crane(REACH)
+    for m in got["mast"]: k.add(m, x, y, 0)
+    for m in got["slew"]: s.add(m, 0, 0)
+    s.add(soft([(-14.2, -.98, 42.36, -1.2, .98, 42.40, .004, "steelw"), (-8.4, -.55, 42.40, -6.6, .55, 43.25, .06, "crane_w"), (-6.3, -.40, 42.40, -5.4, .40, 43.0, .05, "iron")]), 0, 0); s.add(put(lathe([(.36, -.5), (.36, .5)], "iron", 24), 0, 0, 0, 0, math.pi / 2), -9.3, 0, 42.85)  # the winch and its box
+    s.add(lathe([(.07, 0), (.08, .05), (.05, .16), (.01, .18)], "e_red", 12), 36.9, 0, 43.5); s.add(lathe([(.07, 0), (.08, .05), (.05, .16), (.01, .18)], "e_red", 12), 0, 0, 48.0)
+    GL["glass_cab"] = got["glass"]; cab(s); HOOK.extend(got["hook"])
+HOOK = []
 LAMPS_S = []
-CABX = (1.0, -2.25)  # the cab hangs beside the jib, on its right
-def cab(s, z):
-    x0, x1, y0, y1 = CABX[0] - 1.0, CABX[0] + 1.05, CABX[1] - .72, CABX[1] + .72; z0, z1 = z - .55, z + 1.55; g = GL.setdefault("glass_cab", []); e = .035
-    q = [(x0, y0, z0, x0 + .06, y1, z1, .015, "crane_w"), (x0, y0, z1, x1 + .12, y1, z1 + .09, .03, "crane_w"), (x0, y0, z0 - .07, x1 - .55, y1, z0, .02, "seatk"), (x0, y0, z0, x0 + .75, y0 + .05, z0 + .75, .01, "crane_w")]
-    for y in (y0, y1 - .05): q += [(x1 - .05, y, z0 + .35, x1 + .02, y + .05, z1, .012, "iron"), (x0 + .72, y, z0, x0 + .77, y + .05, z1, .012, "iron"), (x0, y, z0 + .72, x1, y + .05, z0 + .78, .012, "iron") if y == y0 else (x1 - .1, y, z0 + .3, x1, y + .05, z0 + .36, .012, "iron")]
-    q += [(x1 - .05, y0, z0 + .30, x1 + .02, y1, z0 + .36, .012, "iron")]
-    s.add(soft(q), 0, 0); fr = Rods(6, .6)
-    for y in (y0 + .025, y1 - .025): fr.add((x1 - .55, y, z0), (x1 - .02, y, z0 + .33), .024, "wire")
-    fr.add((x1 - .55, y0, z0), (x1 - .55, y1, z0), .024, "wire"); s.add(fr.mesh(), 0, 0)
-    # inside: the arms of the seat with a stick each, a screen, a radio, a flask
-    cx, cy = CABX; seat = [(cx - .85, cy - .26, z0 + .42, cx - .28, cy + .26, z0 + .54, .05, "seatk"), (cx - .92, cy - .25, z0 + .5, cx - .78, cy + .25, z0 + 1.25, .05, "seatk"), (cx - .75, cy - .2, z0, cx - .4, cy + .2, z0 + .42, .03, "iron")]
-    for sd in (-1, 1): seat += [(cx - .55, cy + sd * .42 - .09, z0 + .60, cx + .02, cy + sd * .42 + .09, z0 + .72, .03, "iron"), (cx - .45, cy + sd * .42 - .05, z0, cx - .3, cy + sd * .42 + .05, z0 + .6, .02, "iron")]
-    seat += [(x1 - .16, y0 + .10, z0 + .62, x1 - .12, y0 + .42, z0 + .84, .012, "iron")]
-    s.add(soft(seat), 0, 0); s.add(soft([(x1 - .166, y0 + .12, z0 + .64, x1 - .161, y0 + .40, z0 + .82, .001, "screen_e")]), 0, 0)
-    for sd in (-1, 1): s.add(merge([tube([(cx - .04, cy + sd * .42, z0 + .70), (cx - .02, cy + sd * .42, z0 + .84)], .012, "steelw", 8), lathe([(.014, 0), (.026, .03), (.027, .08), (.018, .10)], "rubberk", 14)]) if False else merge([tube([(cx - .04, cy + sd * .42, z0 + .70), (cx - .02, cy + sd * .42, z0 + .84)], .012, "steelw", 8), put(lathe([(.014, 0), (.026, .03), (.027, .08), (.018, .10)], "rubberk", 14), cx - .02, cy + sd * .42, z0 + .82), put(lathe([(.007, 0), (.007, .012)], "red", 10), cx - .02, cy + sd * .42, z0 + .92)]), 0, 0)
-    s.add(light_("plastic_thermos"), cx + .0, cy + .62, z0 + .0, 0, 1) if False else None
-    g += [((x1 - .01, y0), (x1 - .01, y1), z0 + .36, z1), ((x0 + .77, y0 + .02), (x1, y0 + .02), z0 + .78, z1), ("floor", x1 - .55, x1 - .02, y0, y1, z0, z0 + .33)]
+CAB = (2.35, -2.75, 37.962)  # above the desk in the cab, where the operator sits
+def stick(x, y, z, top="red"): return merge([lathe([(.055, 0), (.05, .02), (.02, .05)], "rubberk", 16, cap=False), tube([(0, 0, .02), (.01, 0, .13)], .011, "steelw", 8), put(lathe([(.014, 0), (.026, .03), (.028, .08), (.019, .11)], "rubberk", 16), .01, 0, .11), put(lathe([(.009, 0), (.009, .012)], top, 10), .01, 0, .218)]), x, y, z
+def cab(s):
+    """What is on the desk: a stick each side, a screen, a radio, a mug and the day's lifts on a clipboard."""
+    x, y, z = CAB
+    for sd in (-1, 1): s.add(soft([(x + .02, y + sd * .62 - .11, z, x + .40, y + sd * .62 + .11, z + .07, .025, "iron")]), 0, 0); s.add(*stick(x + .16, y + sd * .62, z + .07)); s.add(soft([(x + .30, y + sd * .62 - .07 + i * .05, z + .07, x + .33, y + sd * .62 - .04 + i * .05, z + .082, .004, ("green", "yel", "red")[i]) for i in range(3)]), 0, 0)
+    s.add(soft([(x + .50, y - .92, z + .05, x + .53, y - .60, z + .27, .012, "iron"), (x + .49, y - .80, z, x + .54, y - .72, z + .07, .01, "iron")]), 0, 0); s.add(soft([(x + .494, y - .905, z + .07, x + .499, y - .615, z + .25, .001, "screen_e")]), 0, 0)
+    s.add(mug("hatb"), x + .30, y + .92, z, 2.0); s.add(soft([(x - .42, y - 1.0, z - .02, x + .44, y + 1.0, z, .008, "deskw")]), 0, 0)
 def load_():
     """What hangs from the hook: a bundle of bar in two slings. Its hook is the origin."""
     k = props("load"); r = Rods(6, 1.5)
@@ -347,40 +321,17 @@ def load_():
     for x in (-1.3, 1.3):
         for s in (-1, 1): r.add((0, 0, -.1), (x, s * .2, -2.3), .012, "wire")
         r.add((x, -.2, -2.3), (x, 0, -2.57), .012, "wire"); r.add((x, .2, -2.3), (x, 0, -2.57), .012, "wire")
-    k.add(r.mesh(), 0, 0); k.add(merge([soft([(-.22, -.10, .10, .22, .10, .62, .04, "crane")]), soft([(-.14, -.105, .24, .14, .105, .46, .01, "iron")]), tube([(0, 0, .1), (0, 0, 0), (.06, 0, -.07), (.09, 0, -.14), (.04, 0, -.22), (-.05, 0, -.2), (-.08, 0, -.14)], .022, "red", 8)]), 0, 0)
+    k.add(r.mesh(), 0, 0); [k.add(m, 0, 0) for m in HOOK]
 
 # ---- the digger, facing +y at the origin
 def digger():
-    k = props("digger"); out = []
-    for s in (-1, 1):
-        x0, x1 = (s * 1.35 - .30, s * 1.35 + .30); prof = [(-2.05, .12), (-1.75, .0), (1.75, .0), (2.05, .12), (2.22, .45), (2.02, .80), (1.75, .90), (-1.75, .90), (-2.02, .80), (-2.22, .45)]; out.append(plate(prof, x0, x1, "rubberk", .03))
-        out.append(plate([(-1.8, .22), (1.8, .22), (1.95, .45), (1.8, .68), (-1.8, .68), (-1.95, .45)], x0 - .015, x1 + .015, "iron", .02))
-        for q in np.arange(-1.7, 1.75, .19): out.append(soft([(x0 - .02, q - .035, .895, x1 + .02, q + .035, .935, .006, "steelw")]))
-        for q in (-1.9, 1.9): out.append(put(lathe([(.30, -.32), (.30, .32)], "steelw", 20), s * 1.35, q, .45, 0, math.pi / 2) if False else soft([(x0 - .03, q - .12, .33, x1 + .03, q + .12, .57, .05, "steelw")]))
-    out += [soft([(-1.05, -.9, .35, 1.05, .9, .8, .05, "iron")]), lathe([(.75, .8), (.75, 1.05)], "iron", 32)]
-    H = Matrix.Rotation(0, 4, "Z"); body = [plate([(-2.55, 1.10), (1.15, 1.05), (1.15, 1.42), (-.45, 1.46), (-.55, 1.98), (-2.3, 2.02), (-2.62, 1.8)], -1.32, 1.32, "cat", .04), plate([(-2.95, 1.06), (-2.45, 1.06), (-2.45, 2.0), (-2.85, 1.96), (-3.02, 1.7)], -1.30, 1.30, "iron", .08), soft([(.30, -.45, 1.42, 1.30, 1.10, 1.86, .05, "cat")]), soft([(-1.2, -2.2, 2.0, 1.2, -.75, 2.16, .05, "cat")]), lathe([(.055, 2.1), (.055, 2.62), (.045, 2.62), (.045, 2.5)], "steelw", 14, cap=False)]
-    put(body[-1], .8, -1.5); out += body
-    for i in range(5): out.append(soft([(1.318, -2.1 + i * .24, 1.45, 1.335, -1.96 + i * .24, 1.85, .004, "slotk")]))
-    # boom, stick and bucket: side views with thickness
-    P0 = (1.0, 1.75); out.append(plate([(.85, 1.45), (1.15, 1.55), (2.15, 3.15), (3.0, 3.86), (5.35, 3.42), (5.5, 3.62), (5.4, 3.80), (2.95, 4.42), (1.95, 3.95), (.72, 1.95)], .02, .36, "cat", .025)); 
-    out.append(plate([(5.15, 4.35), (5.45, 4.42), (6.85, .98), (6.72, .84), (6.55, .92), (5.25, 3.35)], .06, .32, "cat", .02))
-    bk = [(6.80, 1.02), (6.52, .92), (6.02, .62), (5.80, .12), (5.95, -.36), (6.35, -.52), (6.72, -.40)]; out.append(plate(bk, -.42, .80, "iron", .015)); [out.append(soft([(-.40 + i * .29, 6.55, -.52, -.29 + i * .29, 6.92, -.44, .012, "steelw")])) for i in range(4)]
-    def ram(a, b, x, r1=.062, r2=.036): m = tuple(np.array(a) * .42 + np.array(b) * .58); out.extend([tube([(x, *a), (x, *m)], r1, "iron", 12), tube([(x, *m), (x, *b)], r2, "steelw", 10)])
-    ram((1.32, 1.35), (2.55, 3.35), -.06); ram((1.32, 1.35), (2.55, 3.35), .44); ram((2.9, 4.50), (5.15, 4.42), .19, .07, .04); ram((5.45, 3.9), (6.35, 1.55), .19, .055, .034); out.append(plate([(6.28, 1.62), (6.42, 1.62), (6.62, .80), (6.50, .78)], .08, .30, "iron", .01))
-    for x in (.12, .26): out.append(tube([(x, 1.0, 1.9), (x, 1.9, 4.05), (x, 2.95, 4.5), (x, 4.9, 4.1), (x, 5.3, 4.55), (x, 5.6, 4.1)], .02, "rubberk", 6))
-    # the cab
-    x0, x1, y0, y1, z0, z1 = -1.30, -.28, -.42, 1.22, 1.38, 2.98; q = [(x0, y0, z1 - .10, x1, y1 - .02, z1, .045, "iron"), (x0, y0, z0 - .06, x1, y1, z0 + .02, .02, "iron"), (x0, y0, z0, x0 + .05, y0 + .5, z0 + .62, .015, "cat"), (x1 - .05, y0, z0, x1, y1 - .1, z0 + .62, .015, "cat"), (x0, y0, z0, x1, y0 + .05, z0 + .7, .015, "cat")]
-    for x in (x0, x1 - .06): q += [(x, y1 - .09, z0, x + .06, y1 - .02, z1 - .05, .015, "iron"), (x, y0, z0, x + .06, y0 + .08, z1 - .05, .015, "iron"), (x, y0 + .52, z0, x + .05, y0 + .58, z1 - .05, .012, "iron") if x == x0 else (x, y0 + .7, z0 + .6, x + .05, y0 + .75, z1 - .05, .012, "iron")]
-    q += [(x0, y1 - .08, z0 + .12, x1, y1 - .03, z0 + .18, .012, "iron"), (x0 + .22, y0 + .12, z0 + .30, x1 - .22, y0 + .62, z0 + .44, .05, "seatk"), (x0 + .22, y0 + .06, z0 + .4, x1 - .22, y0 + .18, z0 + 1.08, .05, "seatk")]
-    for x in (x0 + .06, x1 - .22): q += [(x, y0 + .35, z0 + .02, x + .16, y0 + .92, z0 + .56, .04, "iron")]
-    q += [(x1 - .20, y1 - .32, z0 + .62, x1 - .06, y1 - .27, z0 + .82, .012, "iron")]
-    out.append(soft(q)); out.append(soft([(x1 - .195, y1 - .326, z0 + .64, x1 - .065, y1 - .322, z0 + .80, .001, "screen_e")]))
-    for x in (x0 + .14, x1 - .14): out.append(merge([tube([(x, y0 + .80, z0 + .55), (x, y0 + .84, z0 + .70)], .011, "steelw", 8), put(lathe([(.014, 0), (.027, .03), (.028, .085), (.018, .11)], "rubberk", 14), x, y0 + .845, z0 + .68)]))
-    for x in (-.86, -.68): out.append(tube([(x, y1 - .45, z0 + .02), (x, y1 - .42, z0 + .42)], .012, "steelw", 8)); out.append(soft([(x - .05, y1 - .50, z0 + .02, x + .05, y1 - .28, z0 + .05, .01, "rubberk")]))
-    out.append(tube([(x0 - .02, y1 - .3, 2.1), (x0 - .16, y1 + .15, 2.15), (x0 - .16, y1 + .18, 2.5)], .013, "iron", 7)); out.append(soft([(x0 - .28, y1 + .16, 2.2, x0 - .06, y1 + .19, 2.52, .02, "iron")])); [out.append(soft([(x, y1 - .06, z1 - .02, x + .14, y1 + .03, z1 + .09, .015, "e_flood")])) for x in (x0 + .08, x1 - .24)]; out.append(lathe([(.05, z1), (.055, z1 + .05), (.045, z1 + .14), (.01, z1 + .16)], "cone", 12)); put(out[-1], x0 + .25, y0 + .3)
-    x, y, a = DIG; me = merge(out); k.add(me, x, y, 0, a); g = GL.setdefault("glass_digger", []); M = Matrix.Translation((x, y, 0)) @ Matrix.Rotation(a, 4, "Z"); pt = lambda u, v: tuple((M @ Vector((u, v, 0)))[:2])
-    g += [(pt(x0 + .05, y1 - .05), pt(x1 - .05, y1 - .05), z0 + .18, z1 - .1), (pt(x1 - .03, y0 + .1), pt(x1 - .03, y1 - .1), z0 + .62, z1 - .1), (pt(x0 + .06, y0 + .03), pt(x1 - .06, y0 + .03), z0 + .7, z1 - .1)]
-    for u in (x0 + .15, x1 - .17): p = M @ Vector((u, y1 + .08, z1 + .03)); q_ = M @ Vector((u, y1 + 6, -1)); LAMPS.append(("spot", *p, 700, 1.5, tuple(q_), "cool"))
+    k = props("digger"); out, glass = heavy.digger(); cx, cy, z = -.72, 1.0, 1.45  # the seat, and the floor of the cab
+    for sd in (-1, 1): q, x, y, h = stick(0, 0, 0); out += [soft([(cx + sd * .33 - .055, cy - .42, z + .55, cx + sd * .33 + .055, cy + .20, z + .66, .03, "iron"), (cx + sd * .33 - .03, cy - .3, z + .02, cx + sd * .33 + .03, cy - .2, z + .56, .01, "iron")]), put(q, cx + sd * .33, cy + .10, z + .66)]
+    for sd in (-.10, .10): out += [tube([(cx + sd, cy + .42, z + .02), (cx + sd, cy + .46, z + .46)], .012, "steelw", 8), soft([(cx + sd - .05, cy + .36, z + .02, cx + sd + .05, cy + .56, z + .05, .01, "rubberk")]), lathe([(.02, 0), (.026, .03), (.02, .06)], "rubberk", 12)]; put(out[-1], cx + sd, cy + .46, z + .45)
+    out += [soft([(cx + .30, cy + .50, z + .60, cx + .33, cy + .64, z + .70, .012, "iron")]), soft([(cx + .294, cy + .51, z + .61, cx + .299, cy + .63, z + .69, .001, "screen_e")])]
+    for x in (-1.08, -.42): out.append(soft([(x, cy + .56, 3.04, x + .15, cy + .64, 3.15, .02, "e_flood")]))
+    out += [put(lathe([(.05, 0), (.055, .05), (.045, .14), (.01, .16)], "cone", 12), -1.0, .35, 3.05), tube([(-1.18, cy + .2, 2.2), (-1.42, cy + .45, 2.3), (-1.42, cy + .47, 2.55)], .013, "iron", 7), soft([(-1.55, cy + .44, 2.28, -1.30, cy + .47, 2.62, .02, "iron")])]
+    x, y, a = DIG; me = merge(out); k.add(me, x, y, 0, a); GL["glass_digger"] = [heavy.give(g, "glass", Matrix.Translation((x, y, 0)) @ Matrix.Rotation(a, 4, "Z")) for g in glass]
 
 # ---- the ground, the hoarding, the cabins
 def ground():
@@ -431,6 +382,7 @@ def ground():
         k.add(soft([(-1.1, -.02, .25, 1.1, .02, .42, .008, "cone"), (-1.1, -.02, .78, 1.1, .02, 1.0, .008, "hatw"), (-1.1, -.02, .12, -1.04, .02, 1.0, .01, "cone"), (1.04, -.02, .12, 1.1, .02, 1.0, .01, "cone"), (-1.0, -.25, 0, -.9, .25, .12, .01, "rubberk"), (.9, -.25, 0, 1.0, .25, .12, .01, "rubberk")]), x, -13.1, 0, .02 * (i % 3 - 1))
     k.add(merge([soft([(-.55, -.55, .05, .55, .55, 2.15, .04, "bluem")]), soft([(-.6, -.6, 2.15, .6, .6, 2.32, .06, "hatw")]), soft([(-.42, -.57, .15, .42, -.54, 2.0, .01, "hatw")])]), -29.5, -4.6, 0, 1.2)
     k.add(plate([(-1.8, 1.25), (-1.1, .1), (1.1, .1), (1.8, 1.25)], -.85, .85, "yel", .03), -29, 2, 0, .2); k.add(plate([(-1.68, 1.27), (1.68, 1.27), (1.6, 1.1), (-1.6, 1.1)], -.75, .75, "block", .03), -29, 2, 0, .2)
+    k.add(load("site_van"), -26.5, -15.0, 0, math.pi - .03); k.add(load("site_pickup"), -26.0, -18.6, 0, .05)
     k.add(light_("portable_generator"), 26.5, -8, 0, .4, 1.3); k.add(load("power_box_01"), 17.0, -5.5, 0, 0, 1) if False else None
     for x, y, t in ((-30, 14.5, -.8), (30.5, 14.5, -2.3), (30.5, -31.5, 2.5), (-30.5, -31, .7)): tower_light(k, x, y, t)
     k.add(r.mesh(), 0, 0) if r.v else None; cabins(k)
@@ -501,6 +453,10 @@ def build(only=None):
     turn = Matrix.Translation((*CR, 0)) @ Matrix.Rotation(START, 4, "Z"); hang = turn @ Matrix.Translation((REACH, 0, 29.0)); MOVED.update(slew_props=turn, load_props=hang); pr["slew"].matrix_world = turn; pr["load"].matrix_world = hang
     gl = []
     for n, q in GL.items():
+        if isinstance(q[0], bpy.types.Mesh):
+            o = bpy.data.objects.new(n, merge(q)); bpy.context.scene.collection.objects.link(o); gl.append(o)
+            if n == "glass_cab": o.matrix_world = turn; MOVED[n] = turn
+            continue
         v = []; f = []
         for t in q:
             i = len(v)
@@ -534,7 +490,7 @@ if __name__ == "__main__":
     for o in gl: o.hide_render = True
     cycles(int(os.environ.get("S", 24)), int(os.environ.get("W", 960)), int(os.environ.get("H", 540))); sc = bpy.context.scene; sc.cycles.max_bounces = 4; c = bpy.data.cameras.new("c"); co = bpy.data.objects.new("c", c); sc.collection.objects.link(co); sc.camera = co; c.clip_end = 900
     turn = Matrix.Translation((*CR, 0)) @ Matrix.Rotation(START, 4, "Z"); T_ = lambda *p: tuple(turn @ Vector(p))
-    V = {"hero": ((-34, -88, 27), (1, -5, 17), 32, 0), "crane": (T_(CABX[0] - .35, CABX[1], MAST + 1.12), T_(15, .2, 21), 18, 0), "deck": ((-12.6, -5.2, 21.9), (6, -1, 21.6), 20, 0), "scaffold": ((-16.05, 7.2, 21.75), (-16.9, -8, 20.6), 18, 0), "third": ((-1.4, -7.6, 11.85), (9, -1.6, 11.4), 18, 0), "digger": ((0, 0, 0), (0, 0, 0), 18, 0), "office": ((-10.6, -27.4, 4.75), (-5.2, -22, 4.3), 18, 0), "wide": ((-60, -40, 14), (0, -5, 14), 30, 0), "yard": ((30, -34, 9), (6, -14, 4), 28, 0), "desk": ((-3.4, -23.8, 4.75), (-11, -27, 3.9), 18, 0)}
-    M = Matrix.Translation((DIG[0], DIG[1], 0)) @ Matrix.Rotation(DIG[2], 4, "Z"); V["digger"] = (tuple(M @ Vector((-.79, .02, 2.52))), tuple(M @ Vector((-.35, 6, 1.7))), 18, 0)
+    V = {"hero": ((-34, -88, 27), (1, -5, 17), 32, 0), "crane": (T_(CAB[0] - .1, CAB[1], CAB[2] + 1.0), T_(18, -.6, 27), 18, 0), "deck": ((-12.6, -5.2, 21.9), (6, -1, 21.6), 20, 0), "scaffold": ((-16.05, 7.2, 21.75), (-16.9, -8, 20.6), 18, 0), "third": ((-1.4, -7.6, 11.85), (9, -1.6, 11.4), 18, 0), "digger": ((0, 0, 0), (0, 0, 0), 18, 0), "office": ((-10.6, -27.4, 4.75), (-5.2, -22, 4.3), 18, 0), "wide": ((-60, -40, 14), (0, -5, 14), 30, 0), "yard": ((30, -34, 9), (6, -14, 4), 28, 0), "cars": ((-20, -28, 4), (-27, -16, .8), 30, 0), "crane_out": (T_(14, -15, 40), T_(0, -1, 40), 30, 0), "digger_out": ((4, -31, 3.4), (12, -20, 2.2), 26, 0), "trolley": (T_(26, -9, 37), T_(19, 0, 39), 30, 0), "desk": ((-3.4, -23.8, 4.75), (-11, -27, 3.9), 18, 0)}
+    M = Matrix.Translation((DIG[0], DIG[1], 0)) @ Matrix.Rotation(DIG[2], 4, "Z"); V["digger"] = (tuple(M @ Vector((-.72, .98, 2.6))), tuple(M @ Vector((-.35, 6, 1.7))), 18, 0)
     for n in (sys.argv[1].split(",") if len(sys.argv) > 1 else V):
         p, t, f, ex = V[n]; co.location = p; co.rotation_euler = (Vector(t) - Vector(p)).to_track_quat("-Z", "Y").to_euler(); c.lens = f; c.sensor_width = 36; sc.view_settings.exposure = ex + .6; sc.render.filepath = f"/tmp/y_{n}.png"; bpy.ops.render.render(write_still=True)

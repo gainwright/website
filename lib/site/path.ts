@@ -8,8 +8,9 @@ const BOXES: Box[] = [
   [-5.1, 2.2, 20, 5.1, 9.2, 25.6], // the core
   [18.9, -3.1, -1, 21.1, -0.9, 36], // the mast
   [-14.2, -29.2, -1, -0.5, -22.8, 5.9], // the office
-  [10.8, -25.9, -1, 15, -19.8, 3.1], // the digger
-  [10.9, -20.6, -1, 12.7, -15.6, 4.6], // and its arm
+  [10.8, -26.3, -1, 14.7, -20.2, 3.2], // the digger
+  [10.8, -21.6, -1, 13.3, -13.6, 6.4], // and its arm
+  [-29.6, -20, -1, -23, -13.6, 2.1], // the van and the pickup
 ];
 const X = [-46, 46];
 const Y = [-48, 30];
@@ -23,10 +24,12 @@ export function open([x, y, z]: P3, by: number, turn: number) {
   for (const b of BOXES) if (x > b[0] - by && x < b[3] + by && y > b[1] - by && y < b[4] + by && z > b[2] - by && z < b[5] + by) return false;
   const [dx, dy] = [x - CRANE.x, y - CRANE.y];
   const along = dx * Math.cos(turn) + dy * Math.sin(turn);
-  const off = Math.abs(dy * Math.cos(turn) - dx * Math.sin(turn));
-  // The jib, and the blocks and the winch behind it.
-  if (off < 0.9 + by && along > 0 && along < 44.5 + by && z > 37.6 - by && z < 40 + by) return false;
-  if (off < 1.3 + by && along > -14 - by && along <= 0 && z > 34.6 - by && z < 41 + by) return false;
+  const side = dy * Math.cos(turn) - dx * Math.sin(turn);
+  const off = Math.abs(side);
+  const near = (x0: number, x1: number, wide: number, z0: number, z1: number) => along > x0 - by && along < x1 + by && off < wide + by && z > z0 - by && z < z1 + by;
+  // The jib, the blocks and the winch behind it, and the point its ties hang from. Then the walkway round the top, and the cab.
+  if (near(0, 37.4, 0.9, 41.2, 44.2) || near(-14.4, 0, 1.3, 39.9, 44) || near(-1.3, 1.3, 1.3, 36, 48.5) || near(-3, 3, 3, 35.2, 37.6)) return false;
+  if (along > 0 - by && along < 3.4 + by && side < -1.3 + by && side > -4.2 - by && z > 36.8 - by && z < 40 + by) return false;
   return true;
 }
 const gap = (a: P3, b: P3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);

@@ -67,7 +67,7 @@ export class Crane {
     // It winds itself up out of the way of whatever it is about to reach.
     if (this.hook < low) ((this.hook = Math.min(low, this.hook + 5 * dt)), (this.wind = Math.max(0, this.wind)));
     const [ax, ay] = this.anchor;
-    const rope = CRANE.top + 1.8 - this.hook + 2.3;
+    const rope = CRANE.jib - this.hook + 1;
     const n = Math.max(1, Math.ceil(dt / 0.008));
     for (let i = 0; i < n; i++) {
       const h = dt / n;
