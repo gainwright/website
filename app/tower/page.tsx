@@ -6,7 +6,7 @@ import "./tower.css";
 const tenor = Tenor_Sans({ subsets: ["latin"], weight: "400", display: "swap", variable: "--font-tenor" });
 
 const title = "Skerryvane: pick a floor and look out";
-const description = "A tower on a bay at dusk. Pick any floor, fly in and walk round. A made-up building, and a demo by Gainwright.";
+const description = "A tower on a sunny bay. Pick any floor, fly in and walk round. A made-up building, and a demo by Gainwright.";
 const share = "https://demo.gainwright.ai/scenes/tower/share.jpg";
 
 export const metadata: Metadata = {

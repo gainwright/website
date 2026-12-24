@@ -50,7 +50,7 @@ export class Tower {
     this.stage = new Stage(host, {
       base: BASE,
       zoneOf: (p) => (/^(suite|bed)/.test(p) ? "suite" : /^terrace/.test(p) ? "out" : "in"),
-      sun: at(-0.86, -0.44, 0.35),
+      sun: at(-0.76, -0.65, 0.7),
       middle: at(0, 0, 0),
       skyRadius: 100,
       bare: true,
@@ -102,13 +102,15 @@ export class Tower {
     sky.needsUpdate = true;
     this.u = { sky: { value: sky }, skyTop: { value: s.file.sky.max }, time: { value: 0 } };
     const b = building(this.u, this.marks, s.phone);
-    const w = world(this.u, s.phone, b.lamps);
+    const w = world(this.u, s.phone);
     this.water = new Water(this.u, s.phone ? 0.4 : 0.5);
-    s.scene.add(w.group, b.group, this.water.mesh);
+    s.scene.add(w, b, this.water.mesh);
     await s.trees(trees());
     for (const k of [0, 1]) {
       const t = s.parts.get(`trees${k}`) as THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
-      t.material.uniforms.day = { value: new THREE.Color(0.2, 0.22, 0.27) };
+      t.material.uniforms.day = { value: new THREE.Color(1, 1, 1) };
+      // Too low to hide the tower, so they don't fade out of the way, which looks like a cloud of dots.
+      t.material.uniforms.clear = { value: new THREE.Vector4() };
       s.parts.delete(`trees${k}`);
     }
     this.own.add(poolMesh(this.u), fireMesh(this.u, s.phone));
@@ -119,11 +121,7 @@ export class Tower {
       if (m.isMesh) ((m.material = pane), (m.renderOrder = 5));
     });
     // The clear side of the pool that faces the water is drawn with the others on the tower.
-    // Eyes get used to lamplight, so it looks less orange than it is.
-    for (const l of s.mats.values()) for (const m of l as THREE.MeshStandardMaterial[]) if (m.color) m.color.multiply(new THREE.Color(0.97, 1.0, 1.32));
-    // Pale oak underfoot, so the rooms are light from the floor up.
-    for (const m of (s.mats.get("floor") ?? []) as THREE.MeshStandardMaterial[]) m.color.multiplyScalar(1.7);
-    for (const [z, v] of [["in", 3.7], ["suite", 4.4], ["out", 1.9]] as const) s.gain(z, v, true);
+    for (const [z, v] of [["in", 2.1], ["suite", 2.35], ["out", 1]] as const) s.gain(z, v, true);
     this.put();
     await s.warm((p) => onProgress(0.8 + 0.18 * p));
     this.probe();
