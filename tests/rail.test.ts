@@ -62,3 +62,15 @@ test("a slow frame lands in the same place as many quick ones", () => {
   for (let i = 0; i < 10; i++) b.step(0.1);
   assert.ok(Math.abs(a.s - b.s) < 0.02);
 });
+
+test("a long flight can count for less, and still ends up in the same place", () => {
+  const far = (pace?: number) =>
+    new Rail([
+      { pos: v(0, 300), look: v(0, 0), fov: 40, out: true, stop: true, pace },
+      { pos: v(0, 20), look: v(0, 0), fov: 60, stop: true, pace },
+    ]);
+  const [slow, quick] = [far(), far(0.02)];
+  assert.ok(slow.length > 270);
+  assert.ok(quick.length < 8);
+  assert.ok(Math.abs(quick.pose(quick.length)[2] - 20) < 0.01);
+});

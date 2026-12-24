@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
 /** A place on the way, and where it looks. `out` marks the ones outside. */
-export type Key = { pos: THREE.Vector3; look: THREE.Vector3; fov: number; out?: boolean; stop?: boolean };
+export type Key = { pos: THREE.Vector3; look: THREE.Vector3; fov: number; out?: boolean; stop?: boolean; /** How much scrolling a metre here is worth, for long flights. 1 unless told. */ pace?: number };
 /** x, y, z, yaw, pitch, field of view, and how far it is outside. */
 export type Pose = [number, number, number, number, number, number, number];
 
@@ -47,7 +47,8 @@ export class Rail {
       const q = line.getPoint(i / (last * each));
       const p = [q.x, q.y, q.z, ...turns[k].map((a, j) => a + (turns[k + 1][j] - a) * f)] as Pose;
       const was = fine[i - 1];
-      const s = was ? was.s + Math.hypot(p[0] - was.p[0], p[1] - was.p[1], p[2] - was.p[2]) + TURN * Math.hypot(p[3] - was.p[3], p[4] - was.p[4]) : 0;
+      const pace = (keys[k].pace ?? 1) + ((keys[k + 1].pace ?? 1) - (keys[k].pace ?? 1)) * f;
+      const s = was ? was.s + pace * Math.hypot(p[0] - was.p[0], p[1] - was.p[1], p[2] - was.p[2]) + TURN * Math.hypot(p[3] - was.p[3], p[4] - was.p[4]) : 0;
       fine.push({ p, s });
       if (i % each === 0 && keys[i / each].stop) this.stops.push(s);
     }

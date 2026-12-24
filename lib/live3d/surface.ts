@@ -6,7 +6,7 @@ import * as THREE from "three";
  * it can look this good on a phone. What the page adds is reflections, from a picture of the room the surface is in.
  */
 
-export type Look = { color: number[]; rough: number; metal: number; alpha?: number; emit?: number; map?: string; nor?: string; arm?: string; armK?: string };
+export type Look = { color: number[]; rough: number; metal: number; alpha?: number; emit?: number | number[]; opacity?: number; map?: string; nor?: string; arm?: string; armK?: string };
 
 /** Shared by every surface in one part of the building, so a room can be brightened or dimmed in one go. */
 export type Zone = {

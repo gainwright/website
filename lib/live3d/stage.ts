@@ -40,6 +40,12 @@ export type StageOptions = {
   /** Parts with a lighter copy, which a phone shows until `full` is asked for. */
   lite?: string[];
   orbit: { target: THREE.Vector3; dist: number; min: number; max: number; az: number; el: number; low?: number; high?: number; /** Field of view on a tall screen, for places too tight to step back in. */ tall?: number; /** Never further out than this. */ far?: number };
+  /** The scene makes its own sky and surroundings, so leave out the picture that stands in for them. */
+  bare?: boolean;
+  /** How far the camera can see, and how near, for scenes much bigger or higher up than a garden. */
+  reach?: { far: number; near: () => number };
+  /** Runs just before each picture is drawn. */
+  onDraw?: () => void;
   onTap?: (ray: THREE.Ray) => void;
   onHover?: (ray: THREE.Ray | null) => void;
   onFrame?: (dt: number) => void;
@@ -104,6 +110,7 @@ export class Stage {
     readonly opts: StageOptions,
   ) {
     if (!toned) toned = agxPunchy();
+    if (opts.reach) this.camera.far = opts.reach.far;
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
     this.renderer.toneMapping = THREE.CustomToneMapping;
     this.ratio = Math.min(devicePixelRatio, 2);
@@ -174,14 +181,16 @@ export class Stage {
     flat.mapping = THREE.EquirectangularReflectionMapping;
     flat.needsUpdate = true;
     this.env = this.pmrem.fromEquirectangular(flat).texture;
-    const dome = sky.clone();
-    dome.flipY = true;
-    dome.needsUpdate = true;
-    const s = new GroundedSkybox(dome, 13, this.opts.skyRadius, 96);
-    s.position.copy(this.opts.middle).setY(13 - 0.12 + (this.opts.ground ?? 0));
-    s.renderOrder = -10;
-    this.sky = s as unknown as Stage["sky"];
-    this.scene.add(s);
+    if (!this.opts.bare) {
+      const dome = sky.clone();
+      dome.flipY = true;
+      dome.needsUpdate = true;
+      const s = new GroundedSkybox(dome, 13, this.opts.skyRadius, 96);
+      s.position.copy(this.opts.middle).setY(13 - 0.12 + (this.opts.ground ?? 0));
+      s.renderOrder = -10;
+      this.sky = s as unknown as Stage["sky"];
+      this.scene.add(s);
+    }
     this.flatSky = flat;
     onProgress(0.08);
     day.value.setRGB(1, 1, 1);
@@ -314,7 +323,7 @@ export class Stage {
   async material(name: string, part: string, z: Zone, info: { max?: number; vertex?: number; lamp?: number }, lm: THREE.Texture | undefined, melts: boolean, lampMap?: THREE.Texture): Promise<THREE.Material> {
     const d = this.file.mats[name] ?? { color: [0.5, 0.5, 0.5], rough: 0.8, metal: 0 };
     if (name === "glass") return glassMaterial(this.flatSky, this.file.sky.max, this.skyGain);
-    if (d.emit) return new THREE.MeshBasicMaterial({ name, color: new THREE.Color(3.2, 3.05, 2.8) });
+    if (d.emit) return new THREE.MeshBasicMaterial({ name, color: Array.isArray(d.emit) ? new THREE.Color(...(d.emit as [number, number, number])) : new THREE.Color(3.2, 3.05, 2.8) });
     const [map, nor, arm] = await Promise.all([d.map ? this.tex(d.map, true) : null, d.nor && !this.phone ? this.tex(d.nor, false) : null, d.arm ? this.tex(d.arm, false) : null]);
     const m = new THREE.MeshStandardMaterial({ name, color: new THREE.Color(...(d.color as [number, number, number])), roughness: d.rough, metalness: d.metal, map, normalMap: nor, roughnessMap: arm, metalnessMap: d.armK === "gb" ? arm : null, envMap: this.env });
     // Lightmap steel would have no light of its own, so metals keep a little paint.
@@ -324,7 +333,7 @@ export class Stage {
       m.lightMapIntensity = (info.max ?? 1) * Math.PI;
     }
     if (d.alpha === 1) Object.assign(m, { alphaTest: 0.45, side: THREE.DoubleSide, alphaToCoverage: true });
-    if (d.alpha === 2) Object.assign(m, { transparent: true, depthWrite: false });
+    if (d.alpha === 2) Object.assign(m, { transparent: true, depthWrite: false, opacity: d.opacity ?? 1, side: d.opacity ? THREE.DoubleSide : THREE.FrontSide });
     const lawn = name === "grass" ? this.opts.lawn : undefined;
     if (lawn) Object.assign(m, { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: 1 });
     baked(m, z, info.vertex ? (info.max ?? 1) : 0, { melts, fade: lawn, lamp: info.lamp, lampMap });
@@ -528,6 +537,12 @@ export class Stage {
     h.tpos.copy(v.pos);
     h.fov = v.fov ?? 62;
   }
+  /** Carries whoever is standing in a room up or down with it, as a lift would. */
+  lift(by: number) {
+    this.head.pos.y += by;
+    this.head.tpos.y += by;
+    this.wake();
+  }
   /** Walks in a straight line, still looking the way you were. */
   walkTo(p: THREE.Vector3) {
     if (this.mode !== "stand") return;
@@ -703,6 +718,7 @@ export class Stage {
     () => this.ready && !this.gone.signal.aborted && !document.hidden,
   );
   render() {
+    this.opts.onDraw?.();
     this.renderer.render(this.scene, this.camera);
   }
 
@@ -784,7 +800,7 @@ export class Stage {
     else c.y = clear;
     c.set(this.opts.orbit.target.x, c.y, this.opts.orbit.target.z, this.opts.wide);
     // Far off, a nearer cut-off only wastes depth and makes flat things flicker.
-    const cut = this.camera.position.y > 6 ? 0.8 : 0.05;
+    const cut = this.opts.reach ? this.opts.reach.near() : this.camera.position.y > 6 ? 0.8 : 0.05;
     if (this.camera.near !== cut) ((this.camera.near = cut), this.camera.updateProjectionMatrix());
     const to = outside ? this.aside : 0;
     if (near(this.slide, to, 0.004)) {
