@@ -15,7 +15,7 @@ const WHEEL = 0.018;
 const LEG = 5.5;
 /** Outside, the jobs, and outside again at the end. */
 export const LAST = JOBS.length + 1;
-type Tell = { onStop: (i: number) => void; onPlay: (on: boolean) => void; onMoving: (on: boolean) => void; onLand: (seconds: number) => void };
+type Tell = { onStop: (i: number) => void; onPlay: (on: boolean) => void; onMoving: (on: boolean) => void; onLand: (seconds: number) => void; /** A job was tapped from outside. */ onPick: (i: number) => void };
 export type Pin = { x: number; y: number; name: string; id: number };
 
 const v = (p: P3) => at(p[0], p[1], p[2]);
@@ -47,6 +47,7 @@ export class Site {
       // The trees here are too low to hide anything, so none has to step aside.
       wide: 0.01,
       shift: (a) => (a > 1.1 ? [0.07, 0.02] : [0, -0.07]),
+      shrink: (a) => (a > 1.1 ? 0 : 0.24),
       orbit: { target: at(-1, -7, 17), dist: 96, min: 55, max: 130, far: 158, az: -0.3, el: 0.16, low: 0.07, high: 1.0, tall: 58 },
       onTap: (r) => this.tap(r),
       onHover: () => void (this.stage.renderer.domElement.style.cursor = "grab"),
@@ -203,7 +204,7 @@ export class Site {
   }
   private aboard() {
     const s = this.stage;
-    if (s.mode === "fly" || !this.lit) return null;
+    if (s.mode === "fly" || !this.lit || this.desk) return null;
     this.let();
     this.arrive();
     if (this.trip) return (s.board(this.trip.rail), this.trip.rail);
@@ -265,8 +266,19 @@ export class Site {
 
   private playing = false;
   private rest = 0;
+  /** While a panel is open that only wants the site from outside, swiping and scrolling don't set off round it. */
+  private desk = false;
+  /** What the markers say from outside, when it isn't the job's name. */
+  label?: (i: number) => string;
+  outside(on: boolean, aside: number) {
+    this.play(false);
+    this.desk = on;
+    this.stage.aside = on ? aside : 1;
+    if (on) this.leave();
+    this.stage.wake();
+  }
   play(on: boolean) {
-    if (this.playing === on) return;
+    if (this.playing === on || (on && this.desk)) return;
     this.playing = on;
     this.tell.onPlay(on);
     this.rest = 0;
@@ -376,7 +388,7 @@ export class Site {
       const d = ray.distanceToPoint(v(this.job(i + 1)!.mark));
       if (d < gap) [best, gap] = [i + 1, d];
     });
-    if (best) this.go(best);
+    if (best) this.tell.onPick(best);
   }
   key(k: string) {
     const s = this.stage;
@@ -392,7 +404,7 @@ export class Site {
     if (!this.lit || (s.mode !== "stand" && s.mode !== "orbit" && !this.there())) return [];
     const out = s.mode === "orbit";
     if (!out && this.trip && !this.there()) return [];
-    const list: { name: string; at: P3 }[] = out ? JOBS.map((_, i) => ({ name: s.host.clientWidth < 600 ? JOBS[i].short : JOBS[i].name, at: this.job(i + 1)!.mark })) : (this.job(this.at)?.notes ?? []);
+    const list: { name: string; at: P3 }[] = out ? JOBS.map((_, i) => ({ name: this.label ? this.label(i + 1) : s.host.clientWidth < 600 ? JOBS[i].short : JOBS[i].name, at: this.job(i + 1)!.mark })) : (this.job(this.at)?.notes ?? []);
     const d = s.camera.getWorldDirection(new THREE.Vector3());
     return list.flatMap((n, id) => {
       const p = v(n.at);
