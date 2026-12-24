@@ -5,8 +5,8 @@ import "./site-jobs.css";
 
 const overpass = Overpass({ subsets: ["latin"], weight: ["700", "800"], display: "swap", variable: "--font-overpass" });
 
-const title = "Brace & Ledger: let them stand in the job before they apply";
-const description = "A demo for construction recruiters. Candidates stand in the job, you shortlist them, and your client books the interview, all on one building site. By Gainwright.";
+const title = "Brace & Ledger: the right people on your building site";
+const description = "A demo website for a construction recruiter. Look round a building site, stand in the jobs and hire for your own. By Gainwright.";
 const share = "https://demo.gainwright.ai/scenes/site-jobs/share.jpg";
 
 export const metadata: Metadata = {
