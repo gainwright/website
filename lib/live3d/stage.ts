@@ -3,6 +3,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { GroundedSkybox } from "three/examples/jsm/objects/GroundedSkybox.js";
 import { agxPunchy, baked, day, melt, zone, type Look, type Zone } from "./surface";
+import { Ticker } from "./ticker";
 import { fieldMaterial, glassMaterial, treeMaterial } from "./extras";
 
 export type SceneFile = {
@@ -16,7 +17,7 @@ export type SceneFile = {
 export const at = (x: number, y: number, z = 0) => new THREE.Vector3(x, z, -y);
 
 export type View = { pos: THREE.Vector3; look: THREE.Vector3; fov?: number };
-type Flight = { pos: THREE.CatmullRomCurve3; look: THREE.CatmullRomCurve3; fov: [number, number]; t: number; secs: number; done?: () => void };
+type Flight = { pos: THREE.CatmullRomCurve3; look: THREE.CatmullRomCurve3; fov: [number, number]; t: number; secs: number; done?: () => void; /** Yaw and pitch along the way, when it turns its head rather than following a point. */ turns?: THREE.CatmullRomCurve3; /** Where a finger is holding it. */ held?: number; /** -1 on its way back to where it started. */ way?: 1 | -1; pace?: number; back?: () => void; /** Ends outside. */ out?: boolean };
 
 export type StageOptions = {
   base: string;
@@ -35,11 +36,18 @@ export type StageOptions = {
   ground?: number;
   /** Parts to fetch before anything shows. The rest wait for `need`. */
   first?: (part: string) => boolean;
+  /** Parts with a lighter copy, which a phone shows until `full` is asked for. */
+  lite?: string[];
   orbit: { target: THREE.Vector3; dist: number; min: number; max: number; az: number; el: number; low?: number; high?: number; /** Field of view on a tall screen, for places too tight to step back in. */ tall?: number; /** Never further out than this. */ far?: number };
   onTap?: (ray: THREE.Ray) => void;
   onHover?: (ray: THREE.Ray | null) => void;
   onFrame?: (dt: number) => void;
   onMode?: () => void;
+  /** Takes over swipes up and down with one finger: how far, as a share of the height, then how fast it was let go. */
+  onPull?: (share: number, speed?: number) => void;
+  /** Takes over the mouse wheel. Pinching still zooms. */
+  onWheel?: (pixels: number) => void;
+  onTouch?: () => void;
 };
 
 /** The last of the light, an hour after sunset. */
@@ -82,14 +90,12 @@ export class Stage {
   private flight?: Flight;
   private orbit = { az: 0, el: 0, dist: 0, taz: 0, tel: 0, tdist: 0, target: new THREE.Vector3(), ttarget: new THREE.Vector3() };
   private head = { yaw: 0, pitch: 0, tyaw: 0, tpitch: 0, pos: new THREE.Vector3(), tpos: new THREE.Vector3(), fov: 62 };
-  private raf = 0;
-  private last = 0;
-  private dirty = 3;
+  /** Nothing is drawn until everything is in. */
+  private ready = false;
   private touched = false;
   private slow = 0;
   private ratio: number;
   private gone = new AbortController();
-  private seen = true;
   private resize: ResizeObserver;
 
   constructor(
@@ -186,8 +192,28 @@ export class Stage {
         onProgress(0.08 + (0.88 * ++done) / names.length);
       }),
     );
-    if (this.gone.signal.aborted) return;
-    this.last = performance.now();
+  }
+  breath = () => new Promise<void>((r) => setTimeout(r));
+  /**
+   * Gets the graphics card ready a little at a time, then lets the page draw. Left to the first frame, every picture
+   * would unpack and every surface would be prepared at once, and a phone would hang while it did.
+   */
+  async warm(onProgress: (share: number) => void) {
+    const pics = new Set<THREE.Texture>();
+    for (const l of this.mats.values()) for (const m of l as THREE.MeshStandardMaterial[]) for (const t of [m.map, m.lightMap, m.normalMap, m.roughnessMap, m.metalnessMap, m.userData.lampMap as THREE.Texture]) if (t) pics.add(t);
+    let done = 0;
+    let since = performance.now();
+    for (const t of pics) {
+      if (this.gone.signal.aborted) return;
+      this.renderer.initTexture(t);
+      onProgress(++done / pics.size);
+      if (performance.now() - since > 12) (await this.breath(), (since = performance.now()));
+    }
+    await this.renderer.compileAsync(this.scene, this.camera);
+  }
+  /** Everything is in: start drawing. */
+  go() {
+    this.ready = true;
     this.wake();
   }
   flatSky!: THREE.Texture;
@@ -197,12 +223,49 @@ export class Stage {
   need(part: string) {
     let p = this.asked.get(part);
     if (!p) {
-      p = this.loader.loadAsync(`${this.opts.base}geo/${part}.glb`).then((g) => this.dress(part, g.scene));
+      const lite = this.phone && this.opts.lite?.includes(part);
+      p = this.loader.loadAsync(`${this.opts.base}geo/${lite ? "lite/" : ""}${part}.glb`).then((g) => this.dress(part, g.scene));
       p.catch(() => this.asked.delete(part));
       this.asked.set(part, p);
     }
     return p;
   }
+
+  /** Every last screw of some parts, for looking at close up. `put` shows them, or the light copies again. */
+  async full(parts: string[]) {
+    const mine = this.phone ? parts.filter((p) => this.opts.lite?.includes(p)) : [];
+    const got = await Promise.all(
+      mine.map(async (part) => {
+        const have = this.fulls.get(part);
+        if (have) return [part, await have] as const;
+        const p = this.loader.loadAsync(`${this.opts.base}geo/${part}.glb`).then(async ({ scene }) => {
+          const lite = new Map<string, THREE.Material>();
+          this.parts.get(part)!.traverse((o) => (o as THREE.Mesh).isMesh && lite.set(((o as THREE.Mesh).material as THREE.Material).name, (o as THREE.Mesh).material as THREE.Material));
+          scene.traverse((o) => {
+            const m = o as THREE.Mesh;
+            if (!m.isMesh) return;
+            m.material = lite.get((m.material as THREE.Material).name) ?? m.material;
+            if (m.material === lite.get("glass")) m.renderOrder = 5;
+          });
+          return scene;
+        });
+        p.catch(() => this.fulls.delete(part));
+        this.fulls.set(part, p);
+        return [part, await p] as const;
+      }),
+    );
+    return (on: boolean) => {
+      for (const [part, scene] of got) {
+        const lite = this.parts.get(part)!;
+        if (on) lite.add(scene);
+        else scene.removeFromParent();
+        // The light copy stays in place to hold the full one, with its own meshes put away.
+        for (const c of lite.children) if (c !== scene) c.visible = !on;
+      }
+      this.wake();
+    };
+  }
+  private fulls = new Map<string, Promise<THREE.Object3D>>();
 
   private async dress(part: string, root: THREE.Object3D) {
     const info = this.file.parts[part];
@@ -235,6 +298,8 @@ export class Stage {
     );
     const tops: THREE.Object3D[] = [];
     root.traverse((o) => o.name.startsWith("lift") && !(o.parent && lifted(o.parent)) && tops.push(o));
+    // One that comes late stays out of sight until it is wanted.
+    root.visible = !this.ready;
     this.scene.add(root);
     root.updateMatrixWorld(true);
     tops.forEach((o) => {
@@ -344,6 +409,7 @@ export class Stage {
     const all = [{ pos: from, look: from.clone().addScaledVector(dir, reach) }, ...via, to];
     this.mode = "fly";
     this.flight = {
+      out: land === "orbit",
       pos: new THREE.CatmullRomCurve3(all.map((v) => v.pos), false, "centripetal"),
       look: new THREE.CatmullRomCurve3(all.map((v) => v.look), false, "centripetal"),
       fov: [this.camera.fov, land === "orbit" ? this.orbitFov() : this.fovFor(to.fov ?? 62)],
@@ -365,6 +431,57 @@ export class Stage {
         done?.();
       },
     };
+    this.wake();
+  }
+  /**
+   * Like `flyTo`, but it can be held and dragged back and forth on the way, and it turns its head like a person would.
+   * `back` is called if it ends up where it started.
+   */
+  ride(to: View, via: View[], secs: number, land: "stand" | "orbit", done: () => void, back: () => void) {
+    const was = this.mode === "orbit" ? "orbit" : "stand";
+    const from = { pos: this.camera.position.clone(), look: this.camera.position.clone().add(this.camera.getWorldDirection(new THREE.Vector3())) };
+    this.flyTo(to, via, secs, land, done);
+    const f = this.flight!;
+    let last: number | undefined;
+    f.turns = new THREE.CatmullRomCurve3(
+      [from, ...via, to].map((v) => {
+        const d = v.look.clone().sub(v.pos).normalize();
+        let yaw = Math.atan2(-d.x, -d.z);
+        if (last !== undefined) yaw = last + Math.atan2(Math.sin(yaw - last), Math.cos(yaw - last));
+        last = yaw;
+        return new THREE.Vector3(yaw, Math.asin(d.y), 0);
+      }),
+      false,
+      "catmullrom",
+      0.5,
+    );
+    f.way = 1;
+    f.pace = 0;
+    f.back = () => {
+      this.mode = was;
+      this.opts.onMode?.();
+      back();
+    };
+  }
+  /** How far along a ride is, or null when there isn't one. */
+  get riding() {
+    return this.flight?.turns ? this.flight.t : null;
+  }
+  hold(t: number) {
+    if (this.flight?.turns) this.flight.held = THREE.MathUtils.clamp(t, 0, 1);
+    this.wake();
+  }
+  letGo(way: 1 | -1) {
+    const f = this.flight;
+    if (!f?.turns) return;
+    f.held = undefined;
+    f.way = way;
+    this.wake();
+  }
+  /** Looks about slowly, for when nobody is steering. */
+  drift(dt: number) {
+    if (this.mode === "orbit") this.orbit.taz += dt * 0.05;
+    else if (this.mode === "stand") this.head.tyaw += dt * 0.035;
     this.wake();
   }
   /** A tall phone screen needs a wider view, or a room looks like a corridor. */
@@ -429,6 +546,15 @@ export class Stage {
     let moved = 0;
     let pinch = 0;
     let when = 0;
+    /** A finger is either pulling the view along or looking about, whichever it set off doing. */
+    let pull: boolean | null = null;
+    let from = { x: 0, y: 0 };
+    let speed = 0;
+    let lately = 0;
+    const drop = () => {
+      if (pull) this.opts.onPull!(0, speed);
+      pull = null;
+    };
     const ray = (e: PointerEvent) => {
       const r = el.getBoundingClientRect();
       const c = new THREE.Raycaster();
@@ -440,8 +566,9 @@ export class Stage {
       el.setPointerCapture(e.pointerId);
       down.set(e.pointerId, { x: e.clientX, y: e.clientY });
       this.touched = true;
-      if (down.size === 1) ((moved = 0), (when = e.timeStamp));
-      if (down.size === 2) pinch = 0;
+      this.opts.onTouch?.();
+      if (down.size === 1) ((moved = 0), (when = lately = e.timeStamp), (from = { x: e.clientX, y: e.clientY }), (speed = 0), (pull = this.opts.onPull && e.pointerType !== "mouse" ? null : false));
+      if (down.size === 2) (drop(), (pull = false), (pinch = 0));
     }, o);
     el.addEventListener("pointermove", (e) => {
       const p = down.get(e.pointerId);
@@ -461,6 +588,17 @@ export class Stage {
         pinch = d;
         return;
       }
+      if (pull === null) {
+        const [x, y] = [Math.abs(e.clientX - from.x), Math.abs(e.clientY - from.y)];
+        if (Math.max(x, y) < 8) return;
+        pull = y > x * 1.15;
+      }
+      if (pull) {
+        const h = this.host.clientHeight;
+        speed = speed * 0.6 + (0.4 * (-dy / h)) / Math.max(0.004, (e.timeStamp - lately) / 1000);
+        lately = e.timeStamp;
+        return this.opts.onPull!((from.y - e.clientY) / h);
+      }
       if (this.mode === "orbit") {
         this.orbit.taz -= dx * 0.005;
         this.orbit.tel = THREE.MathUtils.clamp(this.orbit.tel + dy * 0.004, this.opts.orbit.low ?? 0.1, this.opts.orbit.high ?? 1.35);
@@ -472,6 +610,9 @@ export class Stage {
     }, o);
     const up = (e: PointerEvent) => {
       if (!down.delete(e.pointerId)) return;
+      // Held still before letting go isn't a flick.
+      if (e.timeStamp - lately > 90) speed = 0;
+      drop();
       if (e.type === "pointerup" && !down.size && moved < 9 && e.timeStamp - when < 500) this.opts.onTap?.(ray(e));
     };
     el.addEventListener("pointerup", up, o);
@@ -480,9 +621,11 @@ export class Stage {
     el.addEventListener("wheel", (e) => {
       e.preventDefault();
       this.touched = true;
+      this.opts.onTouch?.();
+      if (this.opts.onWheel && !e.ctrlKey) return this.opts.onWheel(e.deltaY * (e.deltaMode === 1 ? 24 : e.deltaMode === 2 ? 400 : 1));
       this.zoom(Math.exp(THREE.MathUtils.clamp(e.deltaY, -80, 80) * 0.0016));
     }, { ...o, passive: false });
-    document.addEventListener("visibilitychange", () => this.wake(), o);
+    document.addEventListener("visibilitychange", () => (this.ticker.stop(), this.wake()), o);
   }
   private zoom(k: number) {
     if (this.mode === "orbit") this.orbit.tdist = THREE.MathUtils.clamp(this.orbit.tdist * k, this.opts.orbit.min, this.fitDist(this.opts.orbit.max));
@@ -503,6 +646,8 @@ export class Stage {
   }
   /** How much of `shift` is on: all of it from outside, none when standing in a room. */
   private slide = 0;
+  /** How much of `shift` to use from outside. Less when the controls are tucked away. */
+  aside = 1;
   private offset(w: number, h: number) {
     const [x, y] = this.opts.shift(this.camera.aspect);
     this.camera.setViewOffset(w, h, -x * this.slide * w, -y * this.slide * h, w, h);
@@ -514,27 +659,24 @@ export class Stage {
   }
 
   wake() {
-    this.dirty = 3;
-    if (!this.raf && this.file && !this.gone.signal.aborted && !document.hidden && this.seen) {
-      this.last = performance.now();
-      this.raf = requestAnimationFrame(this.loop);
-    }
+    this.ticker.wake();
   }
-  private loop = (now: number) => {
-    this.raf = 0;
-    const real = (now - this.last) / 1000;
-    this.last = now;
-    if (this.step(Math.min(0.05, Math.max(0.001, real)))) this.dirty = 3;
-    // Struggling for a while: draw fewer dots rather than fewer frames.
-    this.slow = real > 0.028 && real < 0.3 ? this.slow + 1 : Math.max(0, this.slow - 2);
-    if (this.slow > 24 && this.ratio > 1) {
-      this.ratio = Math.max(1, this.ratio - 0.25);
-      this.slow = 0;
-      this.size();
-    }
-    this.render();
-    if (this.dirty-- > 0 && !document.hidden && !this.gone.signal.aborted) this.raf = requestAnimationFrame(this.loop);
-  };
+  private ticker = new Ticker(
+    (seconds) => {
+      const more = this.step(Math.min(0.05, Math.max(0.001, seconds)));
+      // Struggling for a while: draw fewer dots rather than fewer frames. Below one and a half dots it takes worse than 30 a
+      // second, which is all a phone saving its battery gives.
+      this.slow = seconds > (this.ratio > 1.5 ? 0.028 : 0.037) && seconds < 0.3 ? this.slow + 1 : Math.max(0, this.slow - 2);
+      if (this.slow > 24 && this.ratio > 1) {
+        this.ratio = Math.max(1, this.ratio - 0.25);
+        this.slow = 0;
+        this.size();
+      }
+      this.render();
+      return more;
+    },
+    () => this.ready && !this.gone.signal.aborted && !document.hidden,
+  );
   render() {
     this.renderer.render(this.scene, this.camera);
   }
@@ -571,17 +713,24 @@ export class Stage {
     }
     if (this.mode === "fly" && this.flight) {
       const f = this.flight;
-      f.t = Math.min(1, f.t + dt / f.secs);
-      const e = ease(f.t);
+      if (f.held !== undefined) ((f.t += (f.held - f.t) * (this.still ? 1 : k(14))), (f.pace = 0));
+      else {
+        // Let go part way, it picks up speed rather than lurching.
+        f.pace = f.turns && !this.still ? f.pace! + (f.way! - f.pace!) * k(5) : (f.way ?? 1);
+        f.t = THREE.MathUtils.clamp(f.t + (f.pace * dt) / f.secs, 0, 1);
+      }
+      const e = f.turns ? THREE.MathUtils.smoothstep(f.t, 0, 1) : ease(f.t);
       f.pos.getPoint(e, this.camera.position);
-      const look = f.look.getPoint(Math.min(1, e * 1.06));
-      this.camera.lookAt(look);
+      if (f.turns) {
+        const q = f.turns.getPoint(e);
+        this.camera.quaternion.setFromEuler(new THREE.Euler(q.y, q.x, 0, "YXZ"));
+      } else this.camera.lookAt(f.look.getPoint(Math.min(1, e * 1.06)));
       this.camera.fov = f.fov[0] + (f.fov[1] - f.fov[0]) * e;
       this.camera.updateProjectionMatrix();
       busy = true;
-      if (f.t >= 1) {
+      if (f.held === undefined && (f.t >= 1 || (f.way === -1 && f.t <= 0))) {
         this.flight = undefined;
-        f.done?.();
+        (f.t >= 1 ? f.done : f.back)?.();
       }
     } else if (this.mode === "orbit") {
       const o = this.orbit;
@@ -608,13 +757,16 @@ export class Stage {
       this.camera.updateProjectionMatrix();
     }
     const c = this.clear.value;
-    const clear = this.mode === "orbit" ? 1 : 0;
+    const outside = this.mode === "orbit" || this.flight?.out;
+    const clear = outside ? 1 : 0;
+    // All the way there: a tree not quite gone leaves specks over the building.
     if (near(c.y, clear, 0.004)) ((c.y += (clear - c.y) * k(3)), (busy = true));
+    else c.y = clear;
     c.set(this.opts.orbit.target.x, c.y, this.opts.orbit.target.z, this.opts.wide);
     // Far off, a nearer cut-off only wastes depth and makes flat things flicker.
     const cut = this.camera.position.y > 6 ? 0.8 : 0.05;
     if (this.camera.near !== cut) ((this.camera.near = cut), this.camera.updateProjectionMatrix());
-    const to = this.mode === "orbit" ? 1 : 0;
+    const to = outside ? this.aside : 0;
     if (near(this.slide, to, 0.004)) {
       this.slide += (to - this.slide) * k(3);
       const w = this.host.clientWidth;
@@ -629,8 +781,10 @@ export class Stage {
 
   dispose() {
     this.gone.abort();
-    cancelAnimationFrame(this.raf);
+    this.ticker.stop();
     this.resize.disconnect();
+    // Full copies that aren't in the scene at the moment.
+    for (const f of this.fulls.values()) void f.then((o) => o.traverse((q) => (q as THREE.Mesh).isMesh && (q as THREE.Mesh).geometry.dispose()), () => {});
     this.scene.traverse((o) => {
       const m = o as THREE.Mesh;
       if (m.isMesh) {

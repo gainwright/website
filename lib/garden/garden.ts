@@ -15,7 +15,8 @@ const CLAD = { cedar: ["clad", 1.5], black: ["clad_black", 1.3], sage: ["clad_sa
 type Dims = { w: number; d: number; open: [number, number]; slim: [number, number] };
 type Seat = [number, number, number, [number, number, number], string];
 type File = { TREES: [number, number, number, number][]; SEATS_OUT: Record<string, Seat[]>; SOLID: Record<string, [number, number, number, number][]>; DIMS: Record<string, Dims> };
-type Tell = { onInside: (spot: string | null) => void; onBusy: (b: boolean) => void; onDoors: (open: boolean) => void };
+type Tell = { onInside: (spot: string | null) => void; onBusy: (b: boolean) => void; onDoors: (open: boolean) => void; onEvening: (on: boolean) => void; onStop: (i: number) => void; onPlay: (on: boolean) => void; onTouch: () => void };
+type Stop = { name: string; v: View; land: "stand" | "orbit" };
 
 /** The garden, with the room you've chosen in it. */
 export class Garden {
@@ -50,6 +51,9 @@ export class Garden {
       onTap: (r) => this.tap(r),
       onHover: (r) => this.hover(r),
       onFrame: (dt) => this.frame(dt),
+      onPull: (share, speed) => this.pull(share, speed),
+      onWheel: (px) => this.wheel(px),
+      onTouch: () => (this.play(false), this.tell.onTouch()),
     });
     this.ring = new THREE.Mesh(new THREE.RingGeometry(0.17, 0.21, 48), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false }));
     this.ring.rotation.x = -Math.PI / 2;
@@ -69,7 +73,7 @@ export class Garden {
 
   async start(onProgress: (s: number) => void) {
     const s = this.stage;
-    await s.start((p) => onProgress(p * 0.94));
+    await s.start((p) => onProgress(p * 0.8));
     const metal = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.035, 0.037, 0.04), roughness: 0.42, metalness: 0.4 });
     baked(metal, s.zone("out"), 1.6, { lamp: 0.25 });
     this.doors = new Doors(metal, glassMaterial(s.flatSky, s.file.sky.max, s.skyGain));
@@ -81,9 +85,11 @@ export class Garden {
     await this.dress();
     await this.grow();
     this.light(true);
+    await s.warm((p) => onProgress(0.8 + 0.18 * p));
     this.fit();
+    await s.warm(() => {});
     onProgress(1);
-    s.wake();
+    s.go();
   }
   dispose() {
     this.stage.dispose();
@@ -91,11 +97,13 @@ export class Garden {
 
   /** Changes the room. Anything not fetched yet is fetched first, so nothing is ever half there. */
   async set(change: Partial<Choice>) {
+    this.play(false);
     const next = { ...this.choice, ...change };
     const turn = ++this.turn;
     this.tell.onBusy(true);
     try {
       await Promise.all([...this.wanted(next).map((p) => this.stage.need(p)), ...CLAD_MAPS(next, this.stage)]);
+      await this.stage.warm(() => {});
       if (turn !== this.turn) return;
       const moved = next.size !== this.choice.size || next.use !== this.choice.use;
       this.choice = next;
@@ -183,34 +191,156 @@ export class Garden {
     ];
     return list;
   }
-  stepIn() {
-    if (this.inside) return;
-    this.inside = true;
-    this.open(true);
+  // ---- the walk: from the garden, in through the doors, and out again as it gets dark
+
+  private at = 0;
+  private walk?: { from: number; to: number; near: number; opened: boolean };
+  /** Every place on the walk, in order. */
+  stops(): Stop[] {
+    const spots = this.spots();
+    const deck = spots.pop()!;
+    const from = this.stage.orbitView();
+    const dark = from.pos.clone();
+    dark.x = -dark.x;
+    return [{ name: "In the garden", v: from, land: "orbit" }, ...[deck, ...spots].map((s) => ({ ...s, land: "stand" as const })), { name: "As it gets dark", v: { ...from, pos: dark }, land: "orbit" }];
+  }
+  /** The way between two stops. Going back is the same way in reverse. */
+  private way(a: number, b: number): View[] {
+    const stops = this.stops();
+    const last = stops.length - 1;
+    const [lo, hi] = a < b ? [a, b] : [b, a];
+    const d = this.dims;
+    const mid = (d.open[0] + d.open[1]) / 2;
+    // Round the outside, not through the walls, for someone who has wandered round the back.
+    const round = (i: number): View[] => {
+      const v = i === a ? { ...stops[i].v, pos: this.stage.camera.position.clone() } : stops[i].v;
+      const [x, z] = [v.pos.x - v.look.x, v.pos.z - v.look.z];
+      const az = Math.atan2(x, z);
+      const n = Math.max(0, Math.ceil(Math.abs(az) / 0.6) - 1);
+      return Array.from({ length: n }, (_, k) => {
+        const turn = az * (1 - (k + 1) / (n + 1));
+        const far = Math.hypot(x, z);
+        return { look: v.look, pos: new THREE.Vector3(v.look.x + Math.sin(turn) * far, v.pos.y, v.look.z + Math.cos(turn) * far) };
+      });
+    };
+    const via: View[] = [];
+    if (lo === 0) via.push(...round(0));
+    if (hi === last && lo < 2) via.push(...round(last).reverse());
+    else if (hi === last) via.push({ pos: at(mid, -0.3, EYE), look: at(mid - 0.3, -7, 1) }, { pos: at(mid + 0.5, -3.6, 1.6), look: at(mid - 6, -3.2, 1.3) }, ...round(last).reverse());
+    else if (hi > 1 && lo < 2) via.push(...(lo ? [] : [{ pos: at(mid, -3.6, 1.55), look: at(mid, 2, 1.1) }]), { pos: at(mid + 0.2, -0.2, EYE), look: at(mid - 0.4, 3, 1) });
+    return a < b ? via : via.reverse();
+  }
+  private go(to: number, secs?: number) {
+    const s = this.stage;
+    const stops = this.stops();
+    if (to < 0 || to >= stops.length || (to === this.at && !secs) || s.mode === "fly") return false;
+    const from = this.at;
+    const via = this.way(from, to);
+    this.ring.visible = false;
+    this.walk = { from, to, near: from, opened: this.ajarTo === 1 };
+    s.ride(stops[to].v, via, secs ?? 1.7 + 0.55 * via.length, stops[to].land, () => this.land(to), () => this.land(from));
+    return true;
+  }
+  private land(i: number) {
+    const w = this.walk;
+    this.walk = undefined;
+    this.at = i;
+    this.near(i, w?.from ?? i);
+    if (i === 0) this.open(w?.from === 0 && w.opened);
+    this.rest = 0;
+  }
+  /** The stop you are closest to sets the light. */
+  private near(i: number, from: number) {
+    const last = this.stops().length - 1;
+    this.inside = i > 0 && i < last;
+    if (i === last || from === last) {
+      if (this.evening !== (i === last)) this.tell.onEvening((this.evening = i === last));
+    }
     this.light();
-    this.stand(0, 3.2);
+    this.tell.onInside(this.inside ? this.stops()[i].name : null);
+    this.tell.onStop(i);
+  }
+  private along() {
+    const w = this.walk;
+    const t = this.stage.riding;
+    if (!w || t === null) return;
+    const near = t > 0.5 ? w.to : w.from;
+    if (near !== w.near) this.near((w.near = near), w.from === near ? w.to : w.from);
+    const open = w.from === 0 ? w.opened || t > 0.12 : w.to !== 0 || t < 0.6;
+    if (open !== (this.ajarTo === 1)) this.open(open);
+  }
+
+  private pull(share: number, speed?: number) {
+    const s = this.stage;
+    const way = share > 0 ? 1 : -1;
+    // About half a screen of swiping for each move.
+    if (speed === undefined) {
+      if (!this.walk && !this.go(this.at + way)) return;
+      const w = this.walk!;
+      s.hold((share * Math.sign(w.to - w.from)) / 0.5);
+      return;
+    }
+    const w = this.walk;
+    if (!w) return;
+    const on = speed * Math.sign(w.to - w.from);
+    s.letGo(on > 0.25 || (on > -0.25 && (s.riding ?? 0) > 0.22) ? 1 : -1);
+  }
+  private rolled = 0;
+  private rolledAt = 0;
+  private wheeled = false;
+  private wheel(px: number) {
+    const now = performance.now();
+    // One push of the wheel is one move, however long a trackpad carries on after it.
+    if (now - this.rolledAt > 170) ((this.rolled = 0), (this.wheeled = false));
+    this.rolledAt = now;
+    this.rolled += px;
+    if (!this.wheeled && Math.abs(this.rolled) > 24) this.wheeled = this.go(this.at + Math.sign(this.rolled));
+  }
+
+  // ---- showing itself round
+
+  private playing = false;
+  private rest = 0;
+  play(on: boolean) {
+    if (this.playing === on) return;
+    this.playing = on;
+    this.tell.onPlay(on);
+    this.rest = 9;
+    this.stage.wake();
+  }
+  private show(dt: number) {
+    if (!this.playing) return;
+    this.stage.wake();
+    if (this.stage.mode === "fly") return;
+    this.stage.drift(dt);
+    if ((this.rest += dt) < 2.4) return;
+    const to = this.at === this.stops().length - 1 ? 0 : this.at + 1;
+    this.go(to, 2.6 + 0.6 * this.way(this.at, to).length);
+  }
+
+  stepIn() {
+    if (!this.inside) this.visit("Just inside");
   }
   private stand(i: number, secs: number) {
     const s = this.spots()[i];
-    const d = this.dims;
-    const mid = (d.open[0] + d.open[1]) / 2;
-    const via: View[] = this.stage.mode === "orbit" ? [{ pos: at(mid, -3.6, 1.55), look: at(mid, 2, 1.1) }, { pos: at(mid + 0.2, -0.2, EYE), look: at(mid - 0.4, 3, 1) }] : [];
+    this.walk = undefined;
+    this.at = this.stops().findIndex((q) => q.name === s.name);
     this.tell.onInside(s.name);
-    this.stage.flyTo(s.v, via, secs, "stand");
+    this.tell.onStop(this.at);
+    this.stage.flyTo(s.v, [], secs, "stand");
   }
-  spot(name: string) {
-    const i = this.spots().findIndex((q) => q.name === name);
-    if (i >= 0 && this.stage.mode !== "fly") this.stand(i, 1.7);
+  visit(name: string) {
+    this.play(false);
+    this.go(this.stops().findIndex((q) => q.name === name));
   }
   leave() {
-    if (!this.inside) return;
-    this.inside = false;
-    this.ring.visible = false;
-    this.light();
-    this.tell.onInside(null);
-    const d = this.dims;
-    const mid = (d.open[0] + d.open[1]) / 2;
-    this.stage.flyTo(this.stage.orbitView(), [{ pos: at(mid, -0.3, EYE), look: at(mid, -5, 1) }, { pos: at(mid - 0.6, -4, 1.6), look: at(mid, 0, 1.1) }], 3.4, "orbit");
+    this.play(false);
+    if (this.inside) this.go(0);
+  }
+  /** Moves the picture into the space the controls leave. */
+  tuck(away: boolean) {
+    this.stage.aside = away ? 0.25 : 1;
+    this.stage.wake();
   }
 
   private floor(ray: THREE.Ray) {
@@ -249,7 +379,9 @@ export class Garden {
   key(k: string) {
     const s = this.stage;
     if (k === "Escape" && this.inside) return (this.leave(), true);
+    if (k === "PageDown" || k === "PageUp") return (this.play(false), this.go(this.at + (k === "PageDown" ? 1 : -1)), true);
     if (s.mode !== "stand") return false;
+    this.play(false);
     if (k === "ArrowLeft" || k === "ArrowRight") return (s.turn(k === "ArrowLeft" ? 0.26 : -0.26), true);
     const step = k === "ArrowUp" ? 0.5 : k === "ArrowDown" ? -0.5 : 0;
     if (!step) return false;
@@ -260,6 +392,8 @@ export class Garden {
   }
 
   private frame(dt: number) {
+    this.along();
+    this.show(dt);
     if (this.ajar === this.ajarTo || !this.doors) return;
     const s = this.stage;
     this.ajar = s.still ? this.ajarTo : THREE.MathUtils.clamp(this.ajar + Math.sign(this.ajarTo - this.ajar) * (dt / 1.5), 0, 1);

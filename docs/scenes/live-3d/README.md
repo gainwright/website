@@ -21,3 +21,10 @@ Things that go wrong:
 - Blender darkens a texel by how much of it a wall covers, which leaves dark or speckled lines along every edge. `oidn_run.py` divides that out.
 - In a dim room many texels are black by chance. Count them as light of nought, not as gaps, or the wall comes out blotchy.
 - A tree that fades out of the way leaves a black patch where its trunk stood. `redo.py` fills it on the ground.
+
+## Keeping a phone smooth
+
+- Only `Ticker` (`lib/live3d/ticker.ts`) asks for frames. Asking from inside a frame as well doubled the drawing every frame, which froze the school on the first basketball shot. `tests/ticker.test.ts` covers it.
+- `scripts/lite.mjs` makes lighter furniture in `geo/lite/`. A phone shows that from outside and fetches the full copy when you walk in. Run it again after `pack.mjs`, and keep `LITE` in `lib/school/tour.ts` in step.
+- `stage.warm()` unpacks pictures and prepares surfaces a little at a time behind the loading bar. Anything that turns up later (a ball, say) should be made before `stage.go()`.
+- A test with reduced motion or a stopped draw loop can't see a frame fault. Take a shot with real motion.
