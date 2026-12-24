@@ -120,7 +120,7 @@
   .sj-bar { gap: 6px; }
   .sj-card .sj-steps button { width: 44px; }
   .sj-card :is(.sj-main, .sj-plain) { padding: 0 10px; font-size: 14.5px; }
-  .sj-sticks { left: 16px; right: 16px; justify-content: space-between; bottom: calc(142px + env(safe-area-inset-bottom)); pointer-events: none; }
+  .sj-sticks { left: 16px; right: 16px; justify-content: space-between; bottom: calc(150px + env(safe-area-inset-bottom)); pointer-events: none; }
   .sj-sticks div + div { flex-direction: row; }
   .sj-sticks button { pointer-events: auto; }
   .sj .sj-sticks button { width: 56px; height: 56px; background: #f5f7f2e0; }

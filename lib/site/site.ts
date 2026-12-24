@@ -8,10 +8,10 @@ import { CRANE, type P3 } from "./plan";
 import { dot, thin } from "./thin";
 import { trees, world, type Shared } from "./world";
 
-const SWIPE = 9;
+const SWIPE = 10;
 const WHEEL = 0.018;
 /** How much scrolling a flight between two jobs is worth, however far it is. */
-const LEG = 6.5;
+const LEG = 5.5;
 /** Outside, the jobs, and outside again at the end. */
 export const LAST = JOBS.length + 1;
 type Tell = { onStop: (i: number) => void; onPlay: (on: boolean) => void; onMoving: (on: boolean) => void; onLand: (seconds: number) => void };
@@ -248,7 +248,7 @@ export class Site {
     this.trip = { rail, from, to: n };
     this.tell.onStop((this.at = n));
     s.board(rail);
-    rail.glide(rail.length, Math.max(3.2, rail.length / 3.9));
+    rail.glide(rail.length, rail.length / 3.3);
     s.wake();
   }
   private next?: number;
@@ -279,7 +279,7 @@ export class Site {
     if (!r) return;
     // One job at a time, with a look round at each.
     const to = r === this.rail ? (r.stops.find((q) => q > r.s + 0.05) ?? r.length) : r.length;
-    r.glide(to, 2.1);
+    r.glide(to, 1.9);
   }
   private show(dt: number) {
     if (!this.playing) return;

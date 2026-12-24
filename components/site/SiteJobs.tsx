@@ -206,7 +206,7 @@ export default function SiteJobs() {
             <section className="sj-dock">
               <div className="sj-hello" key={stop}>
                 {outside ? <h1>Stand in the job before you take it</h1> : <h2>Six jobs, one site</h2>}
-                <p>{outside ? "Six jobs going on one site. Pick one and see where you'd be working." : "Brace & Ledger isn't real. We could build this for the jobs you're filling."}</p>
+                <p>{outside ? "Six jobs going on one site. Pick one and see where you'd be working." : "The recruiter, the jobs and the pay are made up. We could build this for the jobs you're filling."}</p>
               </div>
               <div className="sj-bar">
                 {outside ? (

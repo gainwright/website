@@ -446,8 +446,8 @@ def cabins(k):
         for x, y in ((x0, y0), (x1, y0), (x0, y1), (x1, y1), (x0, (y0 + y1) / 2), (x1, (y0 + y1) / 2)): b.box(x - .06, y - .06, zz, x + .06, y + .06, zz + H, "cabin_w")
         for z_ in (zz, zz + H - .14): b.box(x0 - .05, y0 - .05, z_, x1 + .05, y0 + .02, z_ + .14, "cabin_w"); b.box(x0 - .05, y1 - .02, z_, x1 + .05, y1 + .05, z_ + .14, "cabin_w"); b.box(x0 - .05, y0, z_, x0 + .02, y1, z_ + .14, "cabin_w"); b.box(x1 - .02, y0, z_, x1 + .05, y1, z_ + .14, "cabin_w")
         for (a, b_, c, d), ys in [(w, y1) for w in ww] + [(ww[0], y0), (ww[2], y0)]:
-            s = 1 if ys == y1 else -1; q0, q1 = sorted((ys + s * .03, ys - s * .07)); X0, X1, Z0, Z1 = x0 + a, x0 + b_, z + c, z + d
-            for u0, u1, v0, v1 in ((X0, X1, Z0, Z0 + .05), (X0, X1, Z1 - .05, Z1), (X0, X0 + .05, Z0, Z1), (X1 - .05, X1, Z0, Z1), ((X0 + X1) / 2 - .025, (X0 + X1) / 2 + .025, Z0, Z1)): (o if lv else b).box(u0, q0, v0, u1, q1, v1, "white")
+            s = 1 if ys == y1 else -1; q0, q1 = sorted((ys + s * .03, ys - s * (.115 if lv else .07))); X0, X1, Z0, Z1 = x0 + a, x0 + b_, z + c, z + d
+            for u0, u1, v0, v1 in ((X0 + .05, X1 - .05, Z0, Z0 + .05), (X0 + .05, X1 - .05, Z1 - .05, Z1), (X0, X0 + .05, Z0, Z1), (X1 - .05, X1, Z0, Z1), ((X0 + X1) / 2 - .025, (X0 + X1) / 2 + .025, Z0 + .05, Z1 - .05)): (o if lv else b).box(u0, q0, v0, u1, q1, v1, "white")
             g.append(((X0, ys), (X1, ys), Z0, Z1))
         if lv == 0:  # downstairs is only seen through its windows
             b.flat((x0 + t, y0 + t, z), (x1 - x0 - 2 * t, 0, 0), (0, y1 - y0 - 2 * t, 0), "floor_o"); b.flat((x0 + t, y1 - t, z + 2.5), (x1 - x0 - 2 * t, 0, 0), (0, y0 - y1 + 2 * t, 0), "wall_o"); shell(b, x0 + t, y0 + t, x1 - t, y1 - t, z, 2.5, ww, door, x0); LAMPS.append(("area", -8, -26, z + 2.45, 7, 60))

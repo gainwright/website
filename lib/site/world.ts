@@ -165,7 +165,8 @@ const park = (i: number, j: number) => PARKS.some(([a, b]) => a === i && b === j
 export function trees() {
   const r = rand(5);
   const list: { x: number; y: number; size: number; kind: number }[] = [];
-  for (const [i, j] of PARKS)
+  // The one across the road is grass only: you look over it from outside, and leaves that close shimmer.
+  for (const [i, j] of PARKS.slice(1))
     for (let k = 0; k < 16; k++) list.push({ x: MID[0] + i * PITCH[0] + (r() - 0.5) * 60, y: MID[1] + j * PITCH[1] + (r() - 0.5) * 46, size: 0.36 + r() * 0.2, kind: k % 2 });
   // Along the pavements of the streets round the site.
   for (let k = -4; k <= 4; k++) for (const s of [-1, 1]) if (r() < 0.75) list.push({ x: k * 21 + 6, y: MID[1] + s * (PITCH[1] / 2 + 7.2), size: 0.28 + r() * 0.08, kind: r() < 0.5 ? 0 : 1 });
