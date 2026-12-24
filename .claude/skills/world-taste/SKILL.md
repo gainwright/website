@@ -21,6 +21,8 @@ This skill comes from 20+ shipped browser worlds (coasts, valleys, festivals, is
 
 `references/gallery.md` (frames in `assets/gallery/`) shows two worlds built with this process, each with the brief that made it, the declare block, the references and what the check caught: a photographic train ride and a handmade paper town. Look at it for the quality bar and the range, never for content to copy.
 
+For Gainwright work, read `GAINWRIGHT.md` first: what fits our site and what doesn't.
+
 ## 0. Declare before you build
 
 Before any code, write one block at the top of your plan and show it to the user:
