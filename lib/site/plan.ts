@@ -3,7 +3,8 @@ export type P3 = [number, number, number];
 
 /** Inside the hoarding: x0, y0, x1, y1. */
 export const YARD = [-34, -36, 34, 18] as const;
-export const CRANE = { x: 20, y: -2, top: 36, reach: 19.4, start: (206 * Math.PI) / 180, low: (128 * Math.PI) / 180, high: (250 * Math.PI) / 180 };
+/** `top` is where it turns on the mast, `jib` where the ropes come down from. */
+export const CRANE = { x: 20, y: -2, top: 36, jib: 41.4, reach: 19.4, start: (206 * Math.PI) / 180, low: (128 * Math.PI) / 180, high: (250 * Math.PI) / 180 };
 /** Where the load goes: two timbers on the top deck. */
 export const TARGET = { x: CRANE.x + CRANE.reach * Math.cos((184 * Math.PI) / 180), y: CRANE.y + CRANE.reach * Math.sin((184 * Math.PI) / 180), hook: 23.08 };
 

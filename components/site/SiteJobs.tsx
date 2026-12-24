@@ -30,6 +30,8 @@ export default function SiteJobs() {
   const [note, setNote] = useState<Note | null>(null);
   const [landed, setLanded] = useState<number | null>(null);
   const [form, setForm] = useState(false);
+  const [list, setList] = useState(false);
+  const opener = useRef<HTMLButtonElement>(null);
   /** Once you have a stick in your hand you know what they do. */
   const [driven, setDriven] = useState(false);
 
@@ -44,6 +46,7 @@ export default function SiteJobs() {
             setStop(i);
             setNote(null);
             setForm(false);
+            setList(false);
             if (i) setMoved(true);
           },
           onPlay: setPlaying,
@@ -83,11 +86,17 @@ export default function SiteJobs() {
   }, []);
 
   const crane = stop === JOBS.length;
+  const open = () => (site.current?.play(false), setForm(false), setNote(null), setList(true));
+  const shut = () => {
+    setList(false);
+    requestAnimationFrame(() => opener.current?.focus({ preventScroll: true }));
+  };
   useEffect(() => {
     const KEYS: Record<string, { slew: -1 | 1 } | { hook: -1 | 1 }> = { ArrowLeft: { slew: 1 }, ArrowRight: { slew: -1 }, ArrowUp: { hook: 1 }, ArrowDown: { hook: -1 }, a: { slew: 1 }, d: { slew: -1 }, w: { hook: 1 }, s: { hook: -1 } };
     const down = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|SELECT/.test((e.target as HTMLElement).tagName)) return;
       if (e.key === "Escape" && form) return setForm(false);
+      if (list) return void (e.key === "Escape" && shut());
       const k = KEYS[e.key.length === 1 ? e.key.toLowerCase() : e.key];
       if (crane && k) return (site.current?.hold(k), setDriven(true), e.preventDefault());
       if (site.current?.key(e.key)) e.preventDefault();
@@ -102,7 +111,7 @@ export default function SiteJobs() {
       removeEventListener("keydown", down);
       removeEventListener("keyup", up);
     };
-  }, [crane, form]);
+  }, [crane, form, list]);
   // A job counts as looked at once you have got there.
   useEffect(() => {
     if (stop > 0 && stop < LAST && !moving) setSeen((s) => (s.includes(stop) ? s : [...s, stop]));
@@ -135,7 +144,7 @@ export default function SiteJobs() {
   };
 
   return (
-    <main className={`sj ${ready ? "ready" : ""} ${outside ? "out" : end ? "end" : "in"} ${moving ? "moving" : ""} ${form ? "asking" : ""}`}>
+    <main className={`sj ${ready ? "ready" : ""} ${outside ? "out" : end ? "end" : "in"} ${moving ? "moving" : ""} ${form || list ? "asking" : ""}`}>
       <div className="sj-stage" ref={host} />
       <div className="sj-shade" aria-hidden="true" />
 
@@ -176,7 +185,7 @@ export default function SiteJobs() {
             ))}
           </div>
 
-          {crane && !moving && landed === null && (
+          {crane && !moving && !list && landed === null && (
             <div className="sj-sticks">
               <div>
                 {stick("Swing left", { slew: 1 }, "M10 3 5 8l5 5")}
@@ -189,7 +198,7 @@ export default function SiteJobs() {
             </div>
           )}
 
-          {crane && !moving && !form && (landed !== null || !driven) && (
+          {crane && !moving && !form && !list && (landed !== null || !driven) && (
             <p className="sj-note sj-try" role="status">
               {landed === null ? (
                 <>
@@ -203,7 +212,7 @@ export default function SiteJobs() {
             </p>
           )}
 
-          {(outside || end) && (
+          {(outside || end) && !list && (
             <section className="sj-dock">
               <div className="sj-hello" key={stop}>
                 {outside ? <h1>Stand in the job before you take it</h1> : <h2>Six jobs, one site</h2>}
@@ -211,13 +220,18 @@ export default function SiteJobs() {
               </div>
               <div className="sj-bar">
                 {outside ? (
-                  <button className="sj-main" onClick={() => site.current?.go(1)}>
-                    See the first job
+                  <button className="sj-main" ref={opener} onClick={open}>
+                    See all six jobs
                   </button>
                 ) : (
-                  <a className="sj-main" href="https://gainwright.ai/book">
-                    Book a call
-                  </a>
+                  <>
+                    <a className="sj-main" href="https://gainwright.ai/book">
+                      Book a call
+                    </a>
+                    <button className="sj-plain" ref={opener} onClick={open}>
+                      All jobs
+                    </button>
+                  </>
                 )}
                 <button className="sj-plain" aria-pressed={playing} onClick={() => site.current?.play(!playing)}>
                   {playing ? "Pause" : "Show me round"}
@@ -232,7 +246,7 @@ export default function SiteJobs() {
             </section>
           )}
 
-          {job && !form && (
+          {job && !form && !list && (
             <section className="sj-card" key={job.id}>
               {note && (
                 <p className="sj-note" role="status">
@@ -264,25 +278,86 @@ export default function SiteJobs() {
                 <button className="sj-main" onClick={() => (site.current?.play(false), setForm(true))}>
                   Put me forward
                 </button>
-                <span className="sj-steps">
-                  <button aria-label="Previous job" onClick={() => site.current?.step(-1)}>
-                    <Arrow back />
+                {playing ? (
+                  <button className="sj-plain" onClick={() => site.current?.play(false)}>
+                    Pause
                   </button>
-                  <button aria-label="Next job" onClick={() => site.current?.step(1)}>
-                    <Arrow />
-                  </button>
-                </span>
-                <button className="sj-plain" onClick={() => (playing ? site.current?.play(false) : site.current?.leave())}>
-                  {playing ? "Pause" : "All jobs"}
+                ) : (
+                  <span className="sj-steps">
+                    <button aria-label="Previous job" onClick={() => site.current?.step(-1)}>
+                      <Arrow back />
+                    </button>
+                    <button aria-label="Next job" onClick={() => site.current?.step(1)}>
+                      <Arrow />
+                    </button>
+                  </span>
+                )}
+                <button className="sj-plain" ref={opener} onClick={open}>
+                  All jobs
                 </button>
               </div>
             </section>
+          )}
+
+          {list && (
+            <All
+              here={stop}
+              onPick={(i) => {
+                setList(false);
+                if (i !== stop) site.current?.go(i);
+              }}
+              onOut={outside ? undefined : () => (setList(false), site.current?.leave())}
+              onClose={shut}
+            />
           )}
 
           {job && form && <Forward key={job.id} stop={stop} seen={seen} landed={landed} began={began.current} onClose={() => setForm(false)} />}
         </>
       )}
     </main>
+  );
+}
+
+/** Every job at once, to read down and pick from. */
+function All({ here, onPick, onOut, onClose }: { here: number; onPick: (i: number) => void; onOut?: () => void; onClose: () => void }) {
+  const top = useRef<HTMLHeadingElement>(null);
+  useEffect(() => top.current?.focus({ preventScroll: true }), []);
+  return (
+    <section className="sj-form sj-all" role="dialog" aria-label="All six jobs">
+      <button className="sj-close" aria-label="Close" onClick={onClose}>
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="m4 4 8 8m0-8-8 8" />
+        </svg>
+      </button>
+      <h2 ref={top} tabIndex={-1}>
+        All six jobs
+      </h2>
+      <ul>
+        {JOBS.map((j, i) => (
+          <li key={j.id}>
+            <button aria-current={here === i + 1 || undefined} onClick={() => onPick(i + 1)}>
+              <span>
+                <b>{j.name}</b>
+                <b>{pounds(j.pay)} a day</b>
+              </span>
+              <span>
+                {j.where}. {j.hours}.
+              </span>
+              <span>
+                Starts {j.start.toLowerCase().replace("monday", "Monday")}. Needs {j.ticket}.
+              </span>
+              <Arrow />
+            </button>
+          </li>
+        ))}
+      </ul>
+      <footer>
+        {onOut && <button onClick={onOut}>See the whole site</button>}
+        <a href="/scenes/site-jobs/credits.txt" target="_blank" rel="noreferrer">
+          3D model credits
+        </a>
+      </footer>
+    </section>
   );
 }
 

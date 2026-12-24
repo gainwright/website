@@ -5,15 +5,15 @@ import { YARD } from "./plan";
 /** Everything past the hoarding: the sky, the streets, the town and the hills. Made here, not downloaded. */
 export type Shared = { cloud: { value: THREE.Texture }; time: { value: number } };
 
-const rand = (seed: number) => {
+export const rand = (seed: number) => {
   let s = seed;
   return () => (s = (s * 16807) % 2147483647) / 2147483647;
 };
 /** The streets run round the site's own block and repeat from there: middle of the block, its size, and the street between. */
-const MID = [0, -9];
+export const MID = [0, -9];
 const BLOCK = [68, 54];
 const ROAD = 17;
-const PITCH = [BLOCK[0] + ROAD, BLOCK[1] + ROAD];
+export const PITCH = [BLOCK[0] + ROAD, BLOCK[1] + ROAD];
 
 const STREETS = `
 const vec2 MID = vec2( ${MID[0].toFixed(1)}, ${(-MID[1]).toFixed(1)} ); const vec2 PITCH = vec2( ${PITCH[0].toFixed(1)}, ${PITCH[1].toFixed(1)} ); const float ROAD = ${ROAD.toFixed(1)};
@@ -292,49 +292,12 @@ function hills(u: Shared) {
   return h;
 }
 
-/** Cars and vans going round the streets, a box and a smaller box each, seen from far enough off that it will do. */
-function cars(u: Shared, count: number) {
-  const r = rand(23);
-  const body = new THREE.BoxGeometry(4.3, 0.75, 1.8).translate(0, 0.68, 0).toNonIndexed();
-  const cab = new THREE.BoxGeometry(2.3, 0.62, 1.55).translate(-0.25, 1.36, 0).toNonIndexed();
-  const g = new THREE.InstancedBufferGeometry();
-  for (const k of ["position", "normal"] as const) g.setAttribute(k, new THREE.Float32BufferAttribute([...body.getAttribute(k).array, ...cab.getAttribute(k).array], 3));
-  const n = body.getAttribute("position").count;
-  g.setAttribute("top", new THREE.Float32BufferAttribute(Array.from({ length: n + cab.getAttribute("position").count }, (_, i) => (i < n ? 0 : 1)), 1));
-  const [sx, sy] = [MID[0] + PITCH[0] / 2, MID[1] + PITCH[1] / 2];
-  const go: number[] = [];
-  const paint: number[] = [];
-  const PAINT = [[0.72, 0.73, 0.74], [0.75, 0.75, 0.73], [0.05, 0.055, 0.065], [0.30, 0.32, 0.34], [0.05, 0.13, 0.36], [0.45, 0.045, 0.035], [0.78, 0.78, 0.76]];
-  for (let c = 0; c < count; c++) {
-    const along = r() < 0.5;
-    const way = r() < 0.5 ? 1 : -1;
-    const line = Math.floor((r() + r() - 1) * 5);
-    // Drives on the left. Which street, which side of it, where it starts and how fast it goes.
-    go.push(along ? 1 : 0, along ? -(sy + line * PITCH[1] + way * 2.4) : sx + line * PITCH[0] - way * 2.4, (r() - 0.5) * 1100, way * (7 + r() * 5));
-    paint.push(...PAINT[Math.floor(r() * PAINT.length)], r() < 0.2 ? 1.5 : 1);
-  }
-  g.setAttribute("go", new THREE.InstancedBufferAttribute(new Float32Array(go), 4));
-  g.setAttribute("paint", new THREE.InstancedBufferAttribute(new Float32Array(paint), 4));
-  const m = new THREE.ShaderMaterial({
-    uniforms: { cloud: u.cloud, time: u.time },
-    vertexShader: `attribute vec4 go, paint; attribute float top; uniform float time; varying vec3 vP, vN, vC; varying float vGlass;
-      void main(){ float s = mod( go.z + time * go.w + 550.0, 1100.0 ) - 550.0; float w = sign( go.w ); vec3 q = position; q.y *= paint.w; q.xz *= w; vec3 n = normal; n.xz *= w;
-        if ( go.x > 0.5 ) q += vec3( s, 0.0, go.y ); else { q = vec3( q.z, q.y, -q.x ) + vec3( go.y, 0.0, -s ); n = vec3( n.z, n.y, -n.x ); }
-        vP = q; vN = n; vC = paint.rgb; vGlass = top * ( 1.0 - abs( normal.y ) ); gl_Position = projectionMatrix * viewMatrix * vec4( q, 1.0 ); if ( abs( s ) > 545.0 ) gl_Position = vec4( 2.0, 2.0, 2.0, 1.0 ); }`,
-    fragmentShader: `varying vec3 vP, vN, vC; varying float vGlass; ${SKY} void main(){ vec3 n = normalize( vN ); vec3 c = mix( vC, vec3( 0.07, 0.09, 0.11 ), vGlass ) * daylight( n, 1.0 ) * ( vP.y < 0.42 ? 0.35 : 1.0 ); gl_FragColor = vec4( haze( c, vP, 4200.0 ), 1.0 ); ${END} }`,
-  });
-  const mesh = new THREE.Mesh(g, m);
-  g.instanceCount = count;
-  mesh.frustumCulled = false;
-  return mesh;
-}
-
 /** The site's own building, for the shadow it throws over the hoarding. */
 const OURS: Building = { x: 0, y: 0, w: 30, d: 18, h: 20, turn: false, seed: 0, kind: 1, roof: 0 };
 
 export function world(u: Shared, phone: boolean) {
   const g = new THREE.Group();
   const dense = phone ? 0.55 : 1;
-  g.add(dome(u), ground(u), ...shadows(u, [...buildings(dense), OURS], trees()), hills(u), ...town(u, dense), cars(u, phone ? 70 : 130));
+  g.add(dome(u), ground(u), ...shadows(u, [...buildings(dense), OURS], trees()), hills(u), ...town(u, dense));
   return g;
 }

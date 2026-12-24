@@ -6,6 +6,7 @@ import { JOBS, placed, type Job, type Note } from "./jobs";
 import { every, fly, long } from "./path";
 import { CRANE, type P3 } from "./plan";
 import { dot, thin } from "./thin";
+import { Traffic } from "./traffic";
 import { trees, world, type Shared } from "./world";
 
 const SWIPE = 10;
@@ -29,6 +30,7 @@ export class Site {
   private ropes: THREE.Mesh[] = [];
   private at = 0;
   private lit = false;
+  private traffic?: Traffic;
 
   constructor(
     host: HTMLElement,
@@ -68,8 +70,10 @@ export class Site {
     cloud.wrapT = THREE.ClampToEdgeWrapping;
     cloud.needsUpdate = true;
     this.u.cloud.value = cloud;
-    const w = world(this.u, s.phone);
-    s.scene.add(w);
+    s.scene.add(world(this.u, s.phone));
+    const [models, paint, mask] = await Promise.all([s.raw("cars"), s.tex("cars", true), s.tex("cars_mask", false)]);
+    this.traffic = new Traffic(this.u, s.phone, models, paint, mask);
+    s.scene.add(this.traffic.group);
     await s.trees(trees());
     // The top of the crane turns on the mast, and takes its cab with it.
     this.top.position.copy(at(CRANE.x, CRANE.y, 0));
@@ -80,7 +84,7 @@ export class Site {
     for (const [name, r] of Object.entries(file.THIN)) for (const m of s.mats.get(name) ?? []) thin(m, r);
     const rope = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.05, 0.055, 0.065) });
     thin(rope, 0.014);
-    for (const side of [-0.14, 0.14]) {
+    for (const side of [-0.3, 0.3]) {
       const m = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 1, 6, 1, true), rope);
       m.frustumCulled = false;
       m.userData.side = side;
@@ -110,8 +114,8 @@ export class Site {
     for (const m of this.ropes) {
       const k = m.userData.side as number;
       const [dx, dy] = [Math.cos(c.turn) * k, Math.sin(c.turn) * k];
-      const a = at(ax + dx, ay + dy, CRANE.top + 1.75);
-      const b = at(c.x + dx, c.y + dy, c.hook + 0.6);
+      const a = at(ax + dx, ay + dy, CRANE.jib);
+      const b = at(c.x + dx, c.y + dy, c.hook + 1.35);
       m.position.copy(a).add(b).multiplyScalar(0.5);
       m.scale.y = a.distanceTo(b);
       m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), a.sub(b).normalize());
@@ -418,6 +422,7 @@ export class Site {
     if (!s.still) this.u.time.value += dt;
     const moving = (s.mode === "rail" && !this.there()) || s.mode === "fly";
     if (moving !== this.moving) this.tell.onMoving((this.moving = moving));
+    this.traffic?.place(s.camera);
     this.onPins?.();
     // The traffic keeps moving. A phone that nobody has touched for a minute rests, to save its battery.
     this.idle = moving || this.playing ? 0 : this.idle + dt;

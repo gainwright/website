@@ -229,6 +229,10 @@ export class Stage {
   flatSky!: THREE.Texture;
   private loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   private asked = new Map<string, Promise<void>>();
+  /** A model that isn't part of the bake, as it comes. */
+  raw(name: string) {
+    return this.loader.loadAsync(`${this.opts.base}geo/${name}.glb`).then((g) => g.scene);
+  }
   /** Fetches a part, once. */
   need(part: string) {
     let p = this.asked.get(part);
