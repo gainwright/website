@@ -68,11 +68,11 @@ def wall(b, x0, x1, y, z1, m, holes=(), north=False, z0=0):
     else: b.flat((x0, y, z0), (x1 - x0, 0, 0), (0, 0, z1 - z0), m, [(h[0] - x0, h[1] - x0, h[2] - z0, h[3] - z0) for h in holes])
 def art(b, x0, x1, z0, z1, y, uv):
     b.box(x0 - .03, y - .045, z0 - .03, x1 + .03, y, z1 + .03, "walnut_d", skip="n"); b.flat((x0, y - .046, z0), (x1 - x0, 0, 0), (0, 0, z1 - z0), "art", uv=uv)
-def glazing(b, gl, pts, z0=0, z1=HEAD, sill=True):
-    """Slim black frames along a line, and the glass between them."""
+def glazing(b, gl, pts, z0=0, z1=HEAD, sill=True, end=True):
+    """Slim black frames along a line, and the glass between them. Leave out the end post where another line starts with one."""
     for i, (p, q) in enumerate(zip(pts, pts[1:])):
         p, q = Vector((*p, 0)), Vector((*q, 0)); L = (q - p).length; n = max(1, round(L / 2.35)); u = (q - p) / L; w = Vector((-u.y, u.x, 0))
-        for k in range(n + (1 if i == len(pts) - 2 else 0)):
+        for k in range(n + (1 if end and i == len(pts) - 2 else 0)):
             c = p + u * (L * k / n); box_on(b, c, u, w, -.03, .03, -.07, .07, z0, z1, "frame")
         c = (p + q) / 2; box_on(b, c, u, w, -L / 2, L / 2, -.05, .05, z0, z0 + .05, "frame"); box_on(b, c, u, w, -L / 2, L / 2, -.07, .07, z1 - .06, H, "frame"); gl.append((p, q, z0 + .05, z1 - .06))
 def box_on(b, c, u, w, a0, a1, d0, d1, z0, z1, m):
@@ -187,7 +187,7 @@ def home():
     for x in (9.7, 14.6): down(b, x, -7.0, 24); down(b, x, -3.2, 24)
     kitchen(b)
     # ---- bedroom and the little lobby
-    q = bucket("suite"); y1 = 9.95; x1 = -.6; box = [(WX, .25), (x1, .25), (x1, y1), (WX, y1)]; sheet(q, box, 0, "floor", turn=True); T3 = (-6.9, 2.6, -2.2, 7.8); sheet(q, box, H, "ceiling", False, [T3]); tray(q, *T3, 24); glazing(q, gl, [(WX, y1), (WX, .1)])
+    q = bucket("suite"); y1 = 9.95; x1 = -.6; box = [(WX, .25), (x1, .25), (x1, y1), (WX, y1)]; sheet(q, box, 0, "floor", turn=True); T3 = (-6.9, 2.6, -2.2, 7.8); sheet(q, box, H, "ceiling", False, [T3]); tray(q, *T3, 24); glazing(q, gl, [(WX, y1), (WX, .1)], end=False)
     wall(q, WX, x1, .25, H, "plaster", [door], north=True); wall(q, WX, x1, y1, H, "plaster"); q.flat((x1, y1, 0), (0, .25 - y1, 0), (0, 0, H), "walnut")
     y = 1.4
     while y < 9.0: q.box(x1 - .09, y + .012, .1, x1, y + .74, 1.5, "moss_p" if False else "walnut_d", skip="e") if not 2.8 < y < 7.4 else None; y += .76

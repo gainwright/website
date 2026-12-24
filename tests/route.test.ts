@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { PLACES } from "../lib/tower/places";
 import { inRoom, inSuite, type Pt } from "../lib/tower/plan";
-import { clear, long, route, type Solid } from "../lib/tower/route";
+import { clear, long, route, stroll, type Solid } from "../lib/tower/route";
 
 const solid = JSON.parse(readFileSync("public/scenes/tower/scene.json", "utf8")).SOLID as Solid[];
 // Give or take the width of a finger, for corners.
@@ -26,4 +26,32 @@ test("the terrace and the pool are a walk along the terrace, not through the hom
   assert.ok(p.every(([x, y]) => !inRoom(x, y) && !inSuite(x, y)));
   assert.ok(long(p) < 15.5, `${long(p)} m`);
   assert.ok(long(route(where("Bedroom"), where("Poolside"), solid)) < 8);
+});
+
+/** Holds a key down: the same way for so many metres. */
+const hold = (from: Pt, way: Pt, metres: number) => {
+  let p = from;
+  for (let i = 0; i < metres / 0.05; i++) {
+    p = stroll(p, [way[0] * 0.05, way[1] * 0.05], solid);
+    assert.ok(clear(p[0], p[1], solid), `in something at ${p}`);
+  }
+  return p;
+};
+
+test("walking by hand never goes through a wall or the furniture", () => {
+  for (const a of PLACES)
+    for (let k = 0; k < 24; k++) {
+      const t = (k / 24) * Math.PI * 2;
+      hold(where(a.name), [Math.cos(t), Math.sin(t)], 30);
+    }
+});
+
+test("walking by hand gets you through the doorways, even a little off", () => {
+  for (const x of [-7.9, -7.35, -6.9]) assert.ok(inSuite(...hold([x, -1.6], [0, 1], 4)), `${x}`);
+  for (const y of [-5.0, -4.3, -3.7]) assert.ok(hold([-7.4, y], [-1, 0], 3)[0] < -9, `${y}`);
+});
+
+test("walking into a wall at a slant slides along it", () => {
+  const p = hold([-10.2, 7.6], [-0.6, -0.8], 3);
+  assert.ok(p[1] < 6.5, `${p}`);
 });
