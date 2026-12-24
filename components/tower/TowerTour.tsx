@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import AllDemos from "@/components/AllDemos";
 import { HOMES, height, home, pounds } from "@/lib/tower/homes";
 import type { Tower } from "@/lib/tower/tower";
 
@@ -95,11 +96,12 @@ export default function TowerTour() {
       <div className="tw-shade" aria-hidden="true" />
 
       <header className="tw-top">
+        <AllDemos />
         <button className="tw-brand" onClick={() => tower.current?.leave()} aria-label="Skerryvane, back to the tower">
           Skerryvane
         </button>
         <a href="https://gainwright.ai/book">
-          <span>A made-up building, by Gainwright.</span> <b>Want one for yours?</b>
+          <span>A made-up building, by Gainwright.</span> <b>Want one<span> for yours</span>?</b>
         </a>
       </header>
 

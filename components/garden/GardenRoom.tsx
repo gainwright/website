@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import AllDemos from "@/components/AllDemos";
 import type { Garden } from "@/lib/garden/garden";
 import { CLADS, DOORS, SIZES, START, USES, pounds, total, type Choice } from "@/lib/garden/options";
 
@@ -84,11 +85,12 @@ export default function GardenRoom() {
       <div className="gr-shade" aria-hidden="true" />
 
       <header className="gr-top">
+        <AllDemos />
         <button className="gr-brand" onClick={() => garden.current?.leave()} aria-label="Elderbrook Garden Rooms, back to the garden">
           Elderbrook <span>Garden Rooms</span>
         </button>
         <a href="https://gainwright.ai/book">
-          <span>A made-up firm, built by Gainwright.</span> <b>Want one for yours?</b>
+          <span>A made-up firm, built by Gainwright.</span> <b>Want one<span> for yours</span>?</b>
         </a>
       </header>
 

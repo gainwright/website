@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import AllDemos from "@/components/AllDemos";
 import type { Tour } from "@/lib/school/tour";
 import { ROOMS, type Room } from "@/lib/school/places";
 
@@ -65,6 +66,7 @@ export default function SchoolTour() {
       </div>
 
       <header className="school-top">
+        <AllDemos />
         <button className="school-brand" onClick={() => tour.current?.leave()} aria-label="Tarnbeck School, back to the outside view">
           <svg viewBox="0 0 512 512" aria-hidden="true">
             <path d="M96 90H416V270Q416 390 256 450Q96 390 96 270Z" fill="none" stroke="currentColor" strokeWidth="26" />
@@ -73,7 +75,7 @@ export default function SchoolTour() {
           Tarnbeck School
         </button>
         <a className="school-made" href="https://gainwright.ai/book">
-          <span>A made-up school, built by Gainwright.</span> <b>Want one for yours?</b>
+          <span>A made-up school, built by Gainwright.</span> <b>Want one<span> for yours</span>?</b>
         </a>
       </header>
 

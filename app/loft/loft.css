@@ -153,6 +153,6 @@
 @media (min-width: 640px) and (max-aspect-ratio: 11/10) { .lf-panel { left: 50%; right: auto; bottom: 20px; width: 600px; margin-left: -300px; border-radius: 16px; } .lf-top a span { display: inline; } }
 @media (max-height: 620px) and (min-aspect-ratio: 11/10) { .lf h1 { font-size: 34px; top: 58px; } .lf-plan { font-size: 12.5px; } .lf-facts { padding-top: 6px; padding-bottom: 6px; } .lf-choices { padding: 7px 16px 9px; } .lf.shown .lf-dock { bottom: 176px; } .lf-stops { top: 40%; } }
 /* A phone on its side: the choices take a corner, not the picture. */
-@media (max-height: 500px) and (max-width: 940px) and (min-aspect-ratio: 11/10) { .lf-panel { left: auto; right: max(8px, env(safe-area-inset-right)); bottom: 8px; width: 370px; border-radius: 14px; padding-bottom: 8px; } .lf-facts { padding-top: 9px; } .lf.shown .lf-stops, .lf.shown .lf-top a { display: none; } .lf-dock { bottom: 14px; } .lf-tabs { padding-top: 0; } }
+@media (max-height: 500px) and (max-width: 940px) and (min-aspect-ratio: 11/10) { .lf-panel { left: auto; right: max(8px, env(safe-area-inset-right)); bottom: 8px; width: 370px; border-radius: 14px; padding-bottom: 8px; } .lf-facts { padding-top: 9px; } .lf.shown .lf-stops, .lf.shown .lf-top a:not(.all-demos) { display: none; } .lf-dock { bottom: 14px; } .lf-tabs { padding-top: 0; } }
 @media (pointer: coarse) { .lf-touch { display: inline; } .lf-mouse { display: none; } }
 @media (prefers-reduced-motion: reduce) { .lf * { animation: none !important; transition: none !important; } }
