@@ -107,8 +107,8 @@ export default function GardenRoom() {
         <>
           <nav className="gr-stops" aria-label="Walk through">
             {stops.map((s, i) => (
-              <button key={s.name} aria-current={i === stop} aria-label={s.name} onClick={() => garden.current?.visit(s.name)}>
-                <span>{s.name}</span>
+              <button key={s} aria-current={i === stop} aria-label={s} onClick={() => garden.current?.visit(s)}>
+                <span>{s}</span>
               </button>
             ))}
           </nav>
@@ -120,7 +120,7 @@ export default function GardenRoom() {
                   <span className="gr-mouse">Scroll to walk in</span>
                 </>
               ) : (
-                stops[stop]?.name
+                stops[stop]
               )}
             </p>
             <div className="gr-sky" role="group" aria-label="Time of day">

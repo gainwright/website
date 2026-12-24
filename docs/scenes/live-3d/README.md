@@ -28,3 +28,4 @@ Things that go wrong:
 - `scripts/lite.mjs` makes lighter furniture in `geo/lite/`. A phone shows that from outside and fetches the full copy when you walk in. Run it again after `pack.mjs`, and keep `LITE` in `lib/school/tour.ts` in step.
 - `stage.warm()` unpacks pictures and prepares surfaces a little at a time behind the loading bar. Anything that turns up later (a ball, say) should be made before `stage.go()`.
 - A test with reduced motion or a stopped draw loop can't see a frame fault. Take a shot with real motion.
+- Scrolling through a scene is one path and one spring (`lib/live3d/rail.ts`). Separate moves between stops, each restarted by the next swipe, pull the camera back and stutter. Up and down walks and sideways looks: a swipe does one or the other.
