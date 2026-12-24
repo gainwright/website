@@ -1,13 +1,14 @@
-import { inRoom, inSuite, onTerrace, WEST, type Pt } from "./plan";
+import { inBath, inRoom, inSuite, onTerrace, WEST, type Pt } from "./plan";
 
 /** Things to walk round: x0, y0, x1, y1. */
 export type Solid = [number, number, number, number];
 
-/** Ways between the parts of the home, as x0, y0, x1, y1: living room to terrace, bedroom to terrace, and living room to bedroom. */
+/** Ways between the parts of the home, as x0, y0, x1, y1: living room to terrace, bedroom to terrace, living room to bedroom, and bedroom to bathroom. */
 const WAYS: Solid[] = [
   [WEST - 0.6, -4.78, WEST + 0.6, -3.87],
   [WEST - 0.6, 5.92, WEST + 0.6, 6.78],
   [-7.78, -0.6, -6.92, 0.9],
+  [-1.1, 7.6, 0.15, 8.25],
 ];
 const CELL = 0.15;
 const X0 = -17;
@@ -15,7 +16,7 @@ const Y0 = -11.5;
 const W = Math.ceil(33 / CELL);
 const H = Math.ceil(23 / CELL);
 
-export const inside = (x: number, y: number, by = 0) => inRoom(x, y, by) || inSuite(x, y, by) || onTerrace(x, y, by);
+export const inside = (x: number, y: number, by = 0) => inRoom(x, y, by) || inSuite(x, y, by) || inBath(x, y, by) || onTerrace(x, y, by);
 /** Whether there is room to stand here. */
 export function clear(x: number, y: number, solid: Solid[]) {
   if (WAYS.some((q) => x >= q[0] && x <= q[2] && y >= q[1] && y <= q[3])) return true;

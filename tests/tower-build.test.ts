@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { BOX, LINES, ROOMS, SIZES, area } from "../lib/tower/drawing";
 import { HOMES, home } from "../lib/tower/homes";
-import { inRoom, inSuite, onTerrace } from "../lib/tower/plan";
+import { inBath, inRoom, inSuite, onTerrace } from "../lib/tower/plan";
 import { SECS, TOPPED, frame, poured, says } from "../lib/tower/rise";
 import { days, free } from "../lib/tower/visit";
 
@@ -40,7 +40,7 @@ test("there is always something to read", () => {
 test("every room's name sits in its own room", () => {
   for (const r of ROOMS) {
     const [x, y] = r.label;
-    const ok = r.name === "Bedroom" ? inSuite(x, y) : r.name === "Terrace" || r.name === "Poolside" ? onTerrace(x, y) : inRoom(x, y);
+    const ok = r.name === "Bedroom" ? inSuite(x, y) : r.name === "Bathroom" ? inBath(x, y) : r.name === "Terrace" || r.name === "Poolside" ? onTerrace(x, y) : inRoom(x, y);
     assert.ok(ok, r.name);
   }
 });

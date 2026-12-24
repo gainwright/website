@@ -758,8 +758,10 @@ export class Stage {
       // Struggling for a while: draw fewer dots rather than fewer frames. Below one and a half dots it takes worse than 30 a
       // second, which is all a phone saving its battery gives.
       this.slow = seconds > (this.ratio > 1.5 ? 0.028 : 0.037) && seconds < 0.3 ? this.slow + 1 : Math.max(0, this.slow - 2);
-      if (this.slow > 24 && this.ratio > 1) {
-        this.ratio = Math.max(1, this.ratio - 0.25);
+      // On a phone, whose dots are three to a point, one to a point looks like a picture blown up.
+      const least = devicePixelRatio > 2.5 ? 1.5 : 1;
+      if (this.slow > 24 && this.ratio > least) {
+        this.ratio = Math.max(least, this.ratio - 0.25);
         this.slow = 0;
         this.size();
       }

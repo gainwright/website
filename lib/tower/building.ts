@@ -1,7 +1,7 @@
 import * as THREE from "three";
-import { END, NOISE, SKY } from "./glsl";
+import { END, GROUNDS, NOISE, SKY } from "./glsl";
 import { GROUND, HOMES, STOREY, levelY } from "./homes";
-import { EAST, NORTH, OWN, POOL, SOUTH, WEST, arc, slab, walls, type Pt } from "./plan";
+import { BATH, EAST, NORTH, OWN, POOL, SOUTH, WEST, arc, slab, walls, type Pt } from "./plan";
 import { lights, type Shared } from "./world";
 
 /** Where the home you can walk round is, and which level is picked out. Shared by everything on the building. */
@@ -91,7 +91,7 @@ const LIT = `uniform float own, pick, bright, lights;
 export function building(u: Shared, k: Marks, phone: boolean) {
   const group = new THREE.Group();
   const all = Array.from({ length: HOMES }, (_, i) => i + 1);
-  const shared = { sky: u.sky, skyTop: u.skyTop, time: u.time, own: k.own, pick: k.pick, bright: k.bright, rise: k.rise, lights: k.lights, site: k.site };
+  const shared = { sky: u.sky, skyTop: u.skyTop, time: u.time, own: k.own, pick: k.pick, bright: k.bright, rise: k.rise, lights: k.lights, site: k.site, mud: u.mud, gravel: u.gravel, concrete: u.concrete };
   const glass = walls;
   const p = POOL;
   const hole = box(p.x0 - p.edge, p.y0 - p.edge, p.x1 + p.edge, p.y1 + p.edge);
@@ -102,7 +102,7 @@ export function building(u: Shared, k: Marks, phone: boolean) {
   const stone = new THREE.ShaderMaterial({
     uniforms: shared,
     vertexShader: vert(0, 5),
-    fragmentShader: `varying vec3 vP; varying vec3 vL; varying vec3 vN; varying float vF; uniform float rise; ${SKY}${NOISE}${LIT}
+    fragmentShader: `varying vec3 vP; varying vec3 vL; varying vec3 vN; varying float vF; ${SKY}${NOISE}${LIT}${GROUNDS}
       float gap( vec2 q ){ vec2 c = vec2( ${((WEST + EAST) / 2).toFixed(2)}, 0.0 ); vec2 h = vec2( ${((EAST - WEST) / 2 - 5).toFixed(2)}, ${(NORTH - 5).toFixed(2)} ); return length( max( abs( q - c ) - h, 0.0 ) ) - 5.0; }
       void main(){
         // The home below has its own ceilings.
@@ -118,6 +118,17 @@ export function building(u: Shared, k: Marks, phone: boolean) {
         if ( n.y > 0.5 ) l += warm * lamps( vF ) * 0.85 * exp( -d * 0.75 );
         if ( n.y < -0.5 ) { vec2 g = fract( vL.xz / vec2( 3.1, 2.9 ) ) - 0.5; l += warm * lamps( f ) * ( 0.95 * exp( -d * 0.55 ) + 0.10 ); c = vec3( 0.30, 0.19, 0.115 ) * ( 0.86 + 0.14 * step( 0.05, fract( vL.x * 7.0 ) ) ); float s = 1.0 - smoothstep( 0.05, 0.062, length( g * vec2( 3.1, 2.9 ) ) ); l += vec3( 14.0, 9.5, 5.0 ) * s * step( 0.6, d ) * lamps( f ); }
         if ( abs( n.y ) < 0.5 ) { float y = ( vL.y + 0.70 ) / 0.67; l *= 0.75 + 0.25 * y; l += warm * ( picked( vF ) + picked( vF - 1.0 ) ) * 2.2 * ( abs( vF - pick ) < 0.5 ? smoothstep( 0.6, 1.0, y ) : smoothstep( 0.4, 0.0, y ) ); }
+        // Fresh concrete, with the plywood it was poured on still down on the newest floors, until the glass has caught up.
+        float bare = site * ( 1.0 - smoothstep( 4.0, 6.0, rise - f ) );
+        if ( bare > 0.0 ) {
+          vec2 q = abs( n.y ) > 0.5 ? vL.xz : vec2( vL.x + vL.z, vL.y ); float con = rough2( concrete, q / 5.0 );
+          vec3 b = vec3( 0.44, 0.42, 0.385 ) * ( 0.45 + 1.1 * con );
+          vec2 g = q / vec2( 2.44, 1.22 ); vec2 w = max( fwidth( q ), 0.001 ), e = abs( fract( g ) - 0.5 ) * vec2( 2.44, 1.22 ); float seam = max( smoothstep( 1.20 - w.x, 1.20, e.x ) * min( 1.0, 0.05 / w.x ), smoothstep( 0.59 - w.y, 0.59, e.y ) * min( 1.0, 0.05 / w.y ) );
+          vec3 ply = vec3( 0.50, 0.33, 0.175 ) * ( 0.6 + 0.4 * hash( floor( g ) + vF ) + 0.4 * con ) * ( 1.0 - 0.55 * seam );
+          if ( abs( n.y ) > 0.5 ) b = mix( b, ply, n.y > 0.0 ? ( 1.0 - smoothstep( 0.9, 1.5, rise - vF ) ) * step( hash( floor( vL.xz / 7.3 ) + vF ), 0.6 ) : 0.55 );
+          vec3 s3 = siteLight( vP, n ); if ( n.y > 0.5 && rise - vF > 1.0 ) s3 *= 0.35 + 0.65 * exp( -d * 0.3 ); s3 += warm * ( n.y > 0.5 ? 0.55 : n.y < -0.5 ? 0.9 : 0.1 ) * exp( -max( rise - f - 1.0, 0.0 ) * 0.5 );
+          c = mix( c * l, b * s3, bare ); l = vec3( 1.0 );
+        }
         gl_FragColor = vec4( haze( c * l, vP, 9000.0 ), 1.0 ); ${END}
       }`,
   });
@@ -151,7 +162,9 @@ export function building(u: Shared, k: Marks, phone: boolean) {
     vertexShader: vert(4).replace("void main(){", "attribute vec2 run; varying vec2 vR; void main(){ vR = run;"),
     fragmentShader: `varying vec3 vP; varying vec3 vL; varying vec3 vN; varying float vF; varying vec2 vR; ${SKY}${NOISE}${LIT}
       void main(){
-        if ( vR.y > 0.5 && abs( vF - own ) < 1.4 && ( abs( vF - own ) < 0.02 || fract( own ) > 0.001 ) ) discard;
+        // The home has its own glass here, and a window at the back for the bath.
+        bool mine = vR.y > 0.5 || ( vN.z < -0.5 && vL.x > ${BATH.window[0].toFixed(2)} && vL.x < ${BATH.window[1].toFixed(2)} );
+        if ( mine && abs( vF - own ) < 1.4 && ( abs( vF - own ) < 0.02 || fract( own ) > 0.001 ) ) discard;
         vec3 n = normalize( vN ); vec3 v = normalize( vP - cameraPosition ); vec3 t = vec3( n.z, 0.0, -n.x );
         vec3 r = vec3( dot( v, t ), v.y, max( -dot( v, n ), 0.02 ) ); float wide = 5.4, deep = 5.2; float cell = floor( vR.x / wide ); vec3 p = vec3( mod( vR.x, wide ), vL.y, 0.0 );
         // Which of the room's surfaces this look lands on.
@@ -240,15 +253,47 @@ export function building(u: Shared, k: Marks, phone: boolean) {
     new THREE.ShaderMaterial({
       uniforms: shared,
       vertexShader: "varying vec3 vP; varying vec3 vN; void main(){ vP = position; vN = normal; gl_Position = projectionMatrix * viewMatrix * vec4( position, 1.0 ); }",
-      fragmentShader: `varying vec3 vP; varying vec3 vN; uniform float site, lights; ${SKY}${NOISE}
+      fragmentShader: `varying vec3 vP; varying vec3 vN; uniform float lights; ${SKY}${NOISE}${GROUNDS}
         float round4( vec2 p, vec2 h, float r ){ return length( max( abs( p ) - h + r, 0.0 ) ) - r; }
-        void main(){ vec3 n = normalize( vN ); vec3 c = vec3( 0.20, 0.195, 0.19 ); vec3 l = vec3( 0.30, 0.44, 0.74 ) * ( 0.25 + 0.4 * n.y );
-          float on = smoothstep( 0.0, 3.0, lights );
-          if ( n.y > 0.5 ) { float d = max( round4( vP.xz - vec2( 0.0, 0.0 ), vec2( 17.0, 11.5 ), 6.0 ), 0.0 ); l += vec3( 1.0, 0.58, 0.27 ) * 3.0 * on * exp( -d * 0.20 ); vec2 q = fract( vP.xz / 2.0 ); c *= 0.8 + 0.2 * step( 0.03, q.x ) * step( 0.03, q.y ); float bed = round4( abs( vP.xz ) - vec2( 28.5, 17.0 ), vec2( 6.0, 9.0 ), 3.0 ); if ( bed < 0.0 ) c = vec3( 0.035, 0.07, 0.03 ) * ( 0.6 + 0.8 * noise( vP.xz * 2.0 ) );
-            // Before that: churned earth, wheel tracks, and a concrete base with its starter bars.
-            if ( site > 0.0 ) { float m = noise( vP.xz * 0.35 ) * 0.6 + noise( vP.xz * 1.7 ) * 0.4; vec3 mud = mix( vec3( 0.42, 0.27, 0.15 ), vec3( 0.80, 0.56, 0.35 ), m ); float track = abs( abs( vP.z - 17.0 - 3.0 * sin( vP.x * 0.09 ) ) - 1.1 ); mud *= 1.0 - 0.4 * smoothstep( 0.7, 0.3, track ); float slab = round4( vP.xz, vec2( 18.0, 12.5 ), 5.0 ); vec2 g = abs( fract( vP.xz / 3.0 ) - 0.5 ) * 3.0; vec3 base = vec3( 1.05, 0.90, 0.76 ) * ( 0.8 + 0.2 * m ) * ( 1.0 - 0.45 * step( length( g ), 0.32 ) ); base *= smoothstep( 0.0, 0.5, abs( slab + 0.6 ) ) * 0.5 + 0.5; mud = mix( mud, mud * 0.45, smoothstep( 2.6, 0.2, slab ) ); c = mix( c, slab < 0.0 ? base : mud, site ); } }
-          else l += vec3( 1.0, 0.58, 0.27 ) * 1.1 * on * smoothstep( 3.6, 5.2, vP.y );
-          gl_FragColor = vec4( haze( c * l, vP, 9000.0 ), 1.0 ); ${END} }`,
+        /** A line every so often, never thinner than a dot, or it would twinkle. */
+        float lines( vec2 p, float every, float wide ){ vec2 q = abs( fract( p / every ) - 0.5 ) * every, w = max( fwidth( p ), 0.001 ); vec2 l = smoothstep( every * 0.5 - wide - w, every * 0.5 - wide + w, q ) * min( vec2( 1.0 ), wide * 2.0 / w ); return max( l.x, l.y ); }
+        float track( float d ){ float t = abs( abs( d ) - 1.15 ); return smoothstep( 0.52, 0.34, t ); }
+        void main(){ vec3 n = normalize( vN ); vec2 p = vP.xz; vec3 c; vec3 l = vec3( 0.30, 0.44, 0.74 ) * ( 0.25 + 0.4 * n.y ); float on = smoothstep( 0.0, 3.0, lights ); vec3 col;
+          if ( n.y > 0.5 ) {
+            float d = max( round4( p, vec2( 17.0, 11.5 ), 6.0 ), 0.0 ); l += vec3( 1.0, 0.58, 0.27 ) * 3.0 * on * exp( -d * 0.20 );
+            float con = rough2( concrete, p / 7.0 ), stones = rough2( gravel, p / 6.0 );
+            c = vec3( 0.20, 0.195, 0.19 ) * ( 0.62 + 0.76 * con ) * ( 0.93 + 0.14 * hash( floor( p / 2.0 ) ) ) * ( 1.0 - 0.45 * lines( p, 2.0, 0.03 ) );
+            float bed = round4( abs( p ) - vec2( 28.5, 17.0 ), vec2( 6.0, 9.0 ), 3.0 ); float fw = max( fwidth( bed ), 0.001 );
+            c = mix( c, vec3( 0.030, 0.066, 0.026 ) * ( 0.25 + 1.6 * stones ) * ( 0.7 + 0.6 * noise( p * 0.8 ) ), smoothstep( fw, -fw, bed ) ); c = mix( c, vec3( 0.34, 0.33, 0.31 ), smoothstep( 0.16 + fw, 0.16, abs( bed + 0.1 ) ) );
+            col = c * l;
+            // Before that: churned earth with tyre tracks and standing water, a hardcore road, and the concrete base.
+            if ( site > 0.0 ) {
+              float big = noise( p * 0.11 ) * 0.6 + noise( p * 0.33 + 7.0 ) * 0.4; float h = rough2( mud, p / 11.0 ), e = 0.12; vec2 bump = vec2( rough2( mud, ( p + vec2( e, 0.0 ) ) / 11.0 ) - h, rough2( mud, ( p + vec2( 0.0, e ) ) / 11.0 ) - h );
+              float road = abs( p.y - 17.0 - 3.0 * sin( p.x * 0.09 ) ); float haul = smoothstep( 4.4, 3.4, road + ( stones - 0.5 ) * 2.0 ); float slab = round4( p, vec2( 19.0, 13.5 ), 5.0 );
+              float ruts = max( track( p.y - 17.0 - 3.0 * sin( p.x * 0.09 ) ), max( track( ( p.x + 30.0 + 3.0 * sin( p.y * 0.12 ) ) ), track( p.y + 22.0 - 5.0 * sin( p.x * 0.06 + 1.0 ) ) ) );
+              vec3 earth = mix( vec3( 0.115, 0.080, 0.056 ), vec3( 0.265, 0.200, 0.142 ), big ) * ( 0.35 + 1.3 * h );
+              vec3 stone3 = vec3( 0.40, 0.365, 0.315 ) * ( 0.25 + 1.5 * stones );
+              earth = mix( earth, stone3, max( haul, smoothstep( 3.2, 1.6, slab + ( stones - 0.5 ) * 2.4 ) ) );
+              float tread = 0.72 + 0.28 * mix( step( 0.5, fract( ( p.x + p.y ) * 1.6 ) ), 0.5, clamp( fwidth( p.x + p.y ) * 2.6, 0.0, 1.0 ) ); earth *= 1.0 - ruts * 0.50 * tread;
+              vec3 m = normalize( vec3( -bump.x * 3.4, 1.0, -bump.y * 3.4 ) );
+              // Water lies in the low places, and in the ruts.
+              float wet = smoothstep( 0.30, 0.22, big + ( h - 0.5 ) * 0.12 - ruts * 0.05 ) * ( 1.0 - haul ) * smoothstep( 1.0, 3.0, slab );
+              vec3 pour = vec3( 0.46, 0.44, 0.405 ) * ( 0.50 + 1.0 * con ) * ( 0.94 + 0.12 * hash( floor( p / 6.0 ) + 3.0 ) ) * ( 1.0 - 0.5 * lines( p, 6.0, 0.05 ) ) * ( 1.0 - 0.16 * smoothstep( 0.45, 0.7, noise( p * 0.5 + 20.0 ) ) );
+              float in4 = smoothstep( 0.06, -0.06, slab ); vec3 g = mix( earth, pour, in4 ); m = normalize( mix( m, vec3( 0.0, 1.0, 0.0 ), max( in4, wet ) ) );
+              vec3 s3 = siteLight( vP, m ); s3 *= 1.0 - 0.55 * smoothstep( 1.6, 0.0, slab ) * smoothstep( -0.05, 0.05, slab );
+              // Under the floors it is dark, but for the work lights.
+              float under = smoothstep( 1.2, -2.5, round4( p, vec2( 17.0, 11.5 ), 6.0 ) ) * smoothstep( 0.6, 1.4, rise ); s3 = mix( s3, s3 * 0.35 + vec3( 1.0, 0.70, 0.42 ) * 0.35, under );
+              vec3 v = normalize( vP - cameraPosition ); vec3 dirt = g * s3; dirt = mix( dirt, mix( g * s3 * 0.35, skyAt( reflect( v, vec3( 0.0, 1.0, 0.0 ) ), 3.0 ) * vec3( 1.0, 0.75, 0.45 ), 0.08 + 0.9 * pow( 1.0 + v.y, 4.0 ) ), wet * 0.85 );
+              col = mix( col, dirt, site );
+            }
+          } else {
+            // Cast concrete down to the water, in bays, with timber fenders and a dark tide line.
+            float a = dot( p, vec2( n.z, -n.x ) ); vec2 q = vec2( a, vP.y ); float con = rough2( concrete, q / 6.0 ); float fw = max( fwidth( a ), 0.001 );
+            float bay = abs( fract( a / 6.0 ) - 0.5 ) * 6.0; float fender = smoothstep( 0.30 + fw, 0.30, bay ) * step( vP.y, 4.3 ); float joint = smoothstep( 2.95 - fw, 2.95, bay );
+            c = vec3( 0.34, 0.325, 0.30 ) * ( 0.45 + 1.1 * con ) * ( 1.0 - 0.5 * joint ); c *= mix( 0.28, 1.0, smoothstep( 0.4, 1.7, vP.y + con * 0.8 ) ); c = mix( c, vec3( 0.085, 0.055, 0.035 ) * ( 0.5 + con ), fender ); c = mix( c, vec3( 0.42, 0.40, 0.37 ) * ( 0.7 + 0.6 * con ), smoothstep( 4.62, 4.70, vP.y ) );
+            l += vec3( 1.0, 0.58, 0.27 ) * 1.1 * on * smoothstep( 3.6, 5.2, vP.y ); col = c * mix( l + vec3( 1.0, 0.6, 0.36 ) * 0.35 * max( dot( n, SUN ), 0.0 ), siteLight( vP, n ), site );
+          }
+          gl_FragColor = vec4( haze( col, vP, 9000.0 ), 1.0 ); ${END} }`,
     }),
   );
   group.add(land);
@@ -264,7 +309,7 @@ export function building(u: Shared, k: Marks, phone: boolean) {
     ),
   );
   // Columns that carry the first floor out over the quay.
-  const legs = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.42, 0.42, GROUND + STOREY - 6.1, 14), new THREE.ShaderMaterial({ uniforms: shared, vertexShader: "uniform float rise; varying vec3 vN; varying vec3 vP; void main(){ vN = normal; vec4 p = instanceMatrix * vec4( position, 1.0 ); p.y = min( p.y, 5.4 + rise * 12.0 ); vP = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }", fragmentShader: `varying vec3 vN; varying vec3 vP; uniform float lights; ${SKY} void main(){ vec2 to = normalize( -vP.xz ); gl_FragColor = vec4( vec3( 0.36, 0.34, 0.31 ) * ( vec3( 0.20, 0.30, 0.50 ) + vec3( 1.0, 0.58, 0.27 ) * 2.4 * smoothstep( 0.0, 3.0, lights ) * max( dot( normalize( vN ).xz, to ), 0.0 ) ), 1.0 ); ${END} }` }), 14);
+  const legs = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.42, 0.42, GROUND + STOREY - 6.1, 14), new THREE.ShaderMaterial({ uniforms: shared, vertexShader: "uniform float rise; varying vec3 vN; varying vec3 vP; void main(){ vN = normal; vec4 p = instanceMatrix * vec4( position, 1.0 ); p.y = min( p.y, 5.4 + rise * 12.0 ); vP = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }", fragmentShader: `varying vec3 vN; varying vec3 vP; uniform float lights; ${SKY}${GROUNDS} void main(){ vec2 to = normalize( -vP.xz ); vec3 n = normalize( vN ); float con = rough2( concrete, vec2( atan( n.z, n.x ) * 0.42, vP.y ) / 4.0 ); gl_FragColor = vec4( vec3( 0.36, 0.34, 0.31 ) * ( 0.6 + 0.8 * con ) * mix(  vec3( 0.20, 0.30, 0.50 ) + vec3( 1.0, 0.58, 0.27 ) * 2.4 * smoothstep( 0.0, 3.0, lights ) * max( dot( n.xz, to ), 0.0 ), siteLight( vP, n ) * 1.1, site ), 1.0 ); ${END} }` }), 14);
   const o = new THREE.Object3D();
   const posts: Pt[] = [-13, -8, -3, 3, 8, 13].flatMap((x): Pt[] => [[x, -10], [x, 10]]).concat([[-15.6, 0], [15.6, 0]]);
   posts.forEach(([x, y], i) => {
