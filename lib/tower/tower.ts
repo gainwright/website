@@ -6,13 +6,16 @@ import { HOMES, STOREY, home, levelY } from "./homes";
 import { fireMesh, paneMaterial, poolMesh } from "./own";
 import { EAST, SOUTH, WEST, inRoom, inSuite, onTerrace } from "./plan";
 import { PLACES } from "./places";
-import { inside, route, type Solid } from "./route";
+import { inside, route, stroll, type Solid } from "./route";
 import { Water, world, type Shared } from "./world";
 
 const BASE = "/scenes/tower/";
 const EYE = 1.6;
 const SWIPE = 9;
 const WHEEL = 0.018;
+/** Metres a second on foot, and with Shift held. */
+const PACE = 2.5;
+const RUN = 4.4;
 type File = { SOLID: Solid[] };
 type Tell = { onStop: (i: number) => void; onLevel: (level: number) => void; onOver: (level: number | null) => void; onPlay: (on: boolean) => void; onTouch: () => void; onMoving: (on: boolean) => void };
 
@@ -109,6 +112,8 @@ export class Tower {
     for (const k of [0, 1]) {
       const t = s.parts.get(`trees${k}`) as THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
       t.material.uniforms.day = { value: new THREE.Color(0.2, 0.22, 0.27) };
+      // Too low to hide the tower, so they don't fade out of the way, which looks like a cloud of dots.
+      t.material.uniforms.clear = { value: new THREE.Vector4() };
       s.parts.delete(`trees${k}`);
     }
     this.own.add(poolMesh(this.u), fireMesh(this.u, s.phone));
@@ -349,7 +354,7 @@ export class Tower {
         { pos: end, look: home.look, fov: 40, out: true, stop: true, pace },
       );
     }
-    return new Rail(keys);
+    return keys;
   }
   /** Off the short way and back on the tour, at whichever end of it you are. */
   private arrive(now = false) {
@@ -366,12 +371,24 @@ export class Tower {
     this.hoverAt(null);
     if (this.stale) ((this.stale = false), this.probe());
   }
-  private aboard() {
+  private aboard(by = 1) {
     const s = this.stage;
     if (s.mode === "fly" || this.riding) return null;
     this.ready();
     this.arrive();
     if (this.trip) return (s.board(this.trip.rail), this.trip.rail);
+    if (s.mode === "stand" && this.strayed) {
+      // Wandered off the tour: on to the next place, or back to the last, from right here.
+      this.strayed = false;
+      const to = Math.max(1, this.at + (by < 0 ? -1 : 1));
+      const keys = this.plan(to);
+      // Scrolling back goes backwards along it, so it starts from the far end.
+      const rail = new Rail(by < 0 ? keys.reverse() : keys);
+      if (by < 0) rail.set(rail.length);
+      this.trip = by < 0 ? { rail, from: to, to: this.at } : { rail, from: this.at, to };
+      s.board(this.trip.rail);
+      return this.trip.rail;
+    }
     if (s.mode === "orbit" || !this.rail) this.lay();
     s.board(this.rail!);
     return this.rail!;
@@ -386,14 +403,15 @@ export class Tower {
   }
   private pull(share: number | null) {
     if (share === null) return (this.trip?.rail ?? this.rail)?.release();
-    this.aboard()?.push(share * SWIPE, true);
+    this.aboard(share)?.push(share * SWIPE, true);
   }
   private wheel(px: number) {
-    this.aboard()?.push(px * WHEEL, false);
+    this.aboard(px)?.push(px * WHEEL, false);
   }
   go(i: number) {
     this.play(false);
     const n = THREE.MathUtils.clamp(i, 0, STOPS.length - 1);
+    this.strayed = false;
     const s = this.stage;
     // Asked for in the middle of a lift ride or a flight: next.
     if (s.mode === "fly" || this.riding) return void (this.next = n);
@@ -416,7 +434,7 @@ export class Tower {
       if (s.camera.position.distanceTo(v.pos) < 0.05 && d.dot(v.look.sub(v.pos).normalize()) > 0.9995) return void this.tell.onStop((this.at = n));
     }
     const from = s.mode === "rail" && this.trip ? this.trip.from : this.at;
-    const rail = this.plan(n);
+    const rail = new Rail(this.plan(n));
     this.rail = undefined;
     this.trip = { rail, from, to: n };
     this.tell.onStop((this.at = n));
@@ -441,6 +459,7 @@ export class Tower {
     const s = this.stage;
     this.play(false);
     this.next = undefined;
+    this.strayed = false;
     if (s.mode === "orbit" || s.mode === "fly" || this.riding) return;
     const y = levelY(this.now);
     const away = at(-46, -34, y + 14);
@@ -563,19 +582,69 @@ export class Tower {
     if (from === to) return s.walkTo(at(f.x, f.y, levelY(this.now) + EYE));
     this.visit(to === "suite" ? "Bedroom" : to === "room" ? "Living room" : f.y > 0 ? "Poolside" : "Terrace");
   }
-  key(k: string) {
+  /** Keys held down, by where they are on the keyboard, so it works on any layout. */
+  private held = new Set<string>();
+  private going = new THREE.Vector2();
+  private strayed = false;
+  /** W, A, S and D or the arrows. From outside, W flies in and A and D go round. */
+  key(code: string, again = false) {
     const s = this.stage;
-    if (k === "Escape" && s.mode !== "orbit") return (this.leave(), true);
-    if (k === "PageDown" || k === "PageUp") return (this.step(k === "PageDown" ? 1 : -1), true);
-    if (s.mode !== "stand" || this.riding) return false;
+    if (code === "Escape" && s.mode !== "orbit") return (this.leave(), true);
+    if (code === "PageDown" || code === "PageUp") return (this.step(code === "PageDown" ? 1 : -1), true);
+    if (code.startsWith("Shift")) return (this.held.add("Shift"), false);
+    if (!/^(Key[WASD]|Arrow(Up|Down|Left|Right))$/.test(code)) return false;
     this.play(false);
-    if (k === "ArrowLeft" || k === "ArrowRight") return (s.turn(k === "ArrowLeft" ? 0.26 : -0.26), true);
-    const step = k === "ArrowUp" ? 0.6 : k === "ArrowDown" ? -0.6 : 0;
-    if (!step) return false;
-    const p = s.standing;
-    const [x, y] = [p.x - Math.sin(s.facing) * step, -(p.z - Math.cos(s.facing) * step)];
-    if (this.can(x, y)) s.walkTo(at(x, y, p.y));
+    if (s.mode === "orbit" && !again && (code === "KeyW" || code === "ArrowUp")) this.enter();
+    this.held.add(code);
+    this.idle = 0;
+    s.wake();
     return true;
+  }
+  letGo(code?: string) {
+    if (!code) this.held.clear();
+    else this.held.delete(code.startsWith("Shift") ? "Shift" : code);
+  }
+  private walk(dt: number) {
+    const s = this.stage;
+    const on = (...k: string[]) => (k.some((c) => this.held.has(c)) ? 1 : 0);
+    const turn = on("ArrowLeft") - on("ArrowRight");
+    const ahead = on("KeyW", "ArrowUp") - on("KeyS", "ArrowDown");
+    const side = on("KeyD") - on("KeyA");
+    if (s.mode === "orbit") {
+      if (turn || side) s.spin((side - turn) * dt * 0.9);
+      return void this.going.set(0, 0);
+    }
+    const c = s.camera.position;
+    const y = levelY(this.now);
+    if (s.mode === "rail" && (ahead || side || turn) && Math.abs(c.y - y - EYE) < 0.12 && inside(c.x, -c.z)) {
+      // Taking over in the middle of a walk: off it, and on your own feet from the next frame.
+      s.rail?.set(s.rail.s);
+      this.rail = this.trip = undefined;
+      this.strayed = true;
+      return;
+    }
+    if (s.mode !== "stand" || this.riding || !inside(c.x, -c.z)) return void this.going.set(0, 0);
+    if (turn) s.turn(turn * dt * 1.7);
+    // Up to speed and to a stop within a step, not all at once.
+    const pace = (on("Shift") ? RUN : PACE) / Math.max(1, Math.hypot(ahead, side));
+    const k = 1 - Math.exp(-dt * 11);
+    this.going.x += (side * pace - this.going.x) * k;
+    this.going.y += (ahead * pace - this.going.y) * k;
+    if (this.going.length() < 0.02) return void this.going.set(0, 0);
+    const [sin, cos] = [Math.sin(s.facing), Math.cos(s.facing)];
+    const [dx, dy] = [(cos * this.going.x - sin * this.going.y) * dt, (sin * this.going.x + cos * this.going.y) * dt];
+    const p = s.standing;
+    // Small steps, so a slow frame can't jump you over a chair.
+    let q: [number, number] = [p.x, -p.z];
+    const n = Math.ceil(Math.hypot(dx, dy) / 0.05);
+    for (let i = 0; i < n; i++) q = stroll(q, [dx / n, dy / n], this.file.SOLID);
+    s.walkBy(q[0] - p.x, -q[1] - p.z);
+    this.rail = this.trip = undefined;
+    this.strayed = true;
+    const area = this.area(q[0], q[1]);
+    const name = area === "suite" ? "Bedroom" : area === "terrace" ? (q[1] > 0.6 ? "Poolside" : "Terrace") : area === "room" ? (q[0] < 2.6 ? "Living room" : q[0] < 8.5 ? "Dining room" : "Kitchen") : null;
+    const i = name ? STOPS.indexOf(name) : this.at;
+    if (i !== this.at) this.tell.onStop((this.at = i));
   }
 
   /** Where the labels go: the level picked out, or the rooms you can walk to from here. */
@@ -615,6 +684,7 @@ export class Tower {
     this.arrive();
     this.along();
     this.show(dt);
+    this.walk(dt);
     this.ride(dt);
     this.settle(dt);
     if (this.next !== undefined && !this.riding && s.mode !== "fly") this.go(this.next);

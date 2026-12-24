@@ -80,3 +80,28 @@ export function route(from: Pt, to: Pt, solid: Solid[]): Pt[] {
     return Array.from({ length: n }, (_, k): Pt => [q[0] + ((p[0] - q[0]) * (k + 1)) / n, q[1] + ((p[1] - q[1]) * (k + 1)) / n]);
   });
 }
+
+/**
+ * One small step of a walk by hand, going as far as the walls and the furniture let you: straight on, or else along
+ * whatever is in the way, or else sideways to a doorway you only just missed.
+ */
+export function stroll([x, y]: Pt, [dx, dy]: Pt, solid: Solid[]): Pt {
+  const free = (a: number, b: number) => clear(a, b, solid);
+  // Somewhere tight that a tour stopped: let them out.
+  if (!free(x, y)) return inside(x + dx, y + dy) ? [x + dx, y + dy] : [x, y];
+  for (const a of [0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.35, -1.35]) {
+    const [c, s] = [Math.cos(a), Math.sin(a)];
+    const [i, j] = [(dx * c - dy * s) * c, (dx * s + dy * c) * c];
+    if (free(x + i, y + j)) return [x + i, y + j];
+  }
+  const by = Math.hypot(dx, dy);
+  if (!by) return [x, y];
+  const [ux, uy] = [dx / by, dy / by];
+  for (let d = 0.1; d <= 0.6; d += 0.1)
+    for (const k of [d, -d]) {
+      const [px, py] = [x - uy * k, y + ux * k];
+      const t = (Math.sign(k) * by) / 2;
+      if (free(px, py) && free(px + ux * 0.2, py + uy * 0.2) && free(x - uy * t, y + ux * t)) return [x - uy * t, y + ux * t];
+    }
+  return [x, y];
+}

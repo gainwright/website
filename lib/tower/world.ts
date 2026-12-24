@@ -107,7 +107,10 @@ function town(u: Shared, dense: number) {
     const mid = Math.exp(-((apart(a, TOWN - 0.1) / 0.17) ** 2)) * Math.exp(-(((back - 240) / 260) ** 2));
     const tall = 9 + r() * 20 + (r() < 0.55 ? mid * (50 + 190 * r() ** 1.7) : 0);
     const w = 15 + r() * 17 + tall * 0.05;
-    list.push([Math.cos(a) * d, tall, -Math.sin(a) * d, w, 13 + r() * 16, r() * 1.5, r()]);
+    // Two in nearly the same place have walls that fight over which is in front, and flicker.
+    const x = Math.cos(a) * d, z = -Math.sin(a) * d;
+    if (list.some((q) => Math.hypot(q[0] - x, q[2] - z) < (q[3] + w) * 0.3)) continue;
+    list.push([x, tall, z, w, 13 + r() * 16, r() * 1.5, r()]);
   }
   const g = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
   const mesh = new THREE.InstancedMesh(g, undefined, list.length);
@@ -115,7 +118,7 @@ function town(u: Shared, dense: number) {
   const o = new THREE.Object3D();
   list.forEach(([x, h, z, w, d, turn, s], i) => {
     o.position.set(x, 2, z);
-    o.rotation.y = Math.round(turn) * 0.35;
+    o.rotation.y = Math.round(turn) * 0.35 + (s - 0.5) * 0.14; // never quite in line, or walls that meet flicker
     o.scale.set(w, h, d);
     o.updateMatrix();
     mesh.setMatrixAt(i, o.matrix);

@@ -73,6 +73,8 @@
   .tw-lift { right: 10px; top: 40%; height: 38vh; }
   .tw-tag p { font-size: 13px; }
 }
+/* Here the quay comes close to the words, so the price goes on a line of its own. */
+@media (max-width: 1180px) and (min-aspect-ratio: 11/10) { .tw-facts { max-width: 330px; } }
 @media (max-width: 560px) {
   .tw-top a span, .tw-tag span { display: none; }
   .tw .tw-bar :is(.tw-main, .tw-plain) { flex: 1 1 auto; padding: 0 10px; font-size: 14.5px; }
@@ -85,6 +87,6 @@
   .tw-tag p { left: auto; right: 18px; }
 }
 @media (max-height: 620px) and (min-aspect-ratio: 11/10) { .tw-hello :is(h1, h2) { font-size: 32px; } .tw-hello p, .tw-hint { display: none; } .tw-dock { bottom: 16px; } }
-@media (pointer: coarse) { .tw-touch { display: inline; } .tw-mouse { display: none; } }
+@media (pointer: coarse) { .tw-touch { display: inline; } .tw .tw-mouse { display: none; } }
 @media (prefers-reduced-motion: reduce) { .tw * { animation: none !important; transition: none !important; } }
 @media (max-height: 460px) { .tw-tag { display: none; } }

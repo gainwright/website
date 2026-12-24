@@ -21,6 +21,7 @@ export default function TowerTour() {
   const [playing, setPlaying] = useState(false);
   const [moving, setMoving] = useState(false);
   const [moved, setMoved] = useState(false);
+  const [walked, setWalked] = useState(false);
 
   useEffect(() => {
     let off = false;
@@ -62,11 +63,26 @@ export default function TowerTour() {
   }, []);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey || (e.target as HTMLElement).tagName === "INPUT") return;
-      if (tower.current?.key(e.key)) e.preventDefault();
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const walk = /^Key[WASD]$/.test(e.code);
+      // The floor slider needs the arrows itself.
+      if ((e.target as HTMLElement).tagName === "INPUT" && !walk && !/^(Escape|Shift)/.test(e.code)) return;
+      if (!tower.current?.key(e.code, e.repeat)) return;
+      e.preventDefault();
+      if (walk) setWalked(true);
     };
+    const up = (e: KeyboardEvent) => tower.current?.letGo(e.code);
+    // Nothing says a key came up while you were in another window. Cmd swallows it too.
+    const all = () => tower.current?.letGo();
+    const cmd = (e: KeyboardEvent) => (e.key === "Meta" ? all() : up(e));
     addEventListener("keydown", key);
-    return () => removeEventListener("keydown", key);
+    addEventListener("keyup", cmd);
+    addEventListener("blur", all);
+    return () => {
+      removeEventListener("keydown", key);
+      removeEventListener("keyup", cmd);
+      removeEventListener("blur", all);
+    };
   }, []);
 
   const ready = state === "ready";
@@ -190,6 +206,7 @@ export default function TowerTour() {
                 <span className="tw-mouse">Or scroll to fly in</span>
               </p>
             )}
+            {!outside && !end && !walked && <p className="tw-hint tw-mouse">Walk with W, A, S and D. Drag to look round.</p>}
           </section>
         </>
       )}

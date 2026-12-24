@@ -1,0 +1,133 @@
+/* Brace & Ledger, the made-up site recruiter. A scaffold tag on a bright morning. */
+.sj { --ink: #10203c; --plate: #f5f7f2; --blue: #1746c8; --vis: #d9f12b; position: fixed; inset: 0; overflow: hidden; background: linear-gradient(#3f8ae6, #cfe5f7 60%, #a9b39a 61%); color: var(--ink); font-family: var(--font-archivo), system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+.sj * { box-sizing: border-box; }
+.sj :is(h1, h2, p, dl, dd, fieldset) { margin: 0; padding: 0; }
+.sj button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.sj [hidden] { display: none !important; }
+.sj :focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+.sj h2:focus { outline: none; }
+.sj-stage, .sj-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.sj-stage { opacity: 0; transition: opacity 1.2s; user-select: none; -webkit-user-select: none; }
+.sj.ready .sj-stage { opacity: 1; }
+.sj-shade { position: absolute; inset: 0 0 auto; height: 110px; pointer-events: none; background: linear-gradient(#0c3a8c73, #0c3a8c00); }
+
+.sj-top { position: absolute; z-index: 4; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: max(16px, env(safe-area-inset-top)) max(28px, env(safe-area-inset-right)) 0 max(28px, env(safe-area-inset-left)); color: #fff; }
+.sj .sj-brand { font: 800 23px/1 var(--font-overpass), sans-serif; letter-spacing: -.02em; min-height: 44px; white-space: nowrap; }
+.sj-top a { color: #fff; font-size: 14px; text-decoration: none; min-height: 44px; display: flex; align-items: center; gap: .4em; white-space: nowrap; }
+.sj-top b { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+
+.sj-wait { position: absolute; z-index: 3; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(320px, calc(100% - 48px)); font-size: 17px; line-height: 1.5; text-align: center; }
+.sj-wait p { margin: 0 0 14px; font-weight: 600; }
+.sj-wait div { height: 4px; background: #10203c2e; overflow: hidden; }
+.sj-wait i { display: block; height: 100%; background: var(--blue); transform-origin: 0 50%; transition: transform .3s; }
+
+.sj :is(.sj-main, .sj-plain) { min-height: 48px; padding: 0 20px; border-radius: 5px; font-size: 15px; font-weight: 700; white-space: nowrap; display: flex; align-items: center; justify-content: center; text-decoration: none; transition: background .2s; }
+.sj .sj-main { background: var(--vis); color: var(--ink); }
+.sj .sj-main:hover { background: #e7fa5c; }
+.sj .sj-plain { background: var(--plate); color: var(--ink); }
+.sj .sj-plain:hover { background: #fff; }
+.sj-bar { display: flex; gap: 8px; }
+
+.sj-dock { position: absolute; z-index: 3; left: max(28px, env(safe-area-inset-left)); bottom: calc(28px + env(safe-area-inset-bottom)); width: 430px; pointer-events: none; }
+.sj-dock :is(button, a) { pointer-events: auto; }
+.sj-hello { margin: 0 0 14px !important; padding: 22px 24px 20px !important; background: var(--blue); color: #fff; border-radius: 6px; animation: sj-in .7s both; }
+.sj-hello :is(h1, h2) { font: 800 44px/1 var(--font-overpass), sans-serif; letter-spacing: -.035em; margin: 0 0 12px; text-wrap: balance; }
+.sj-hello p { font-size: 16px; line-height: 1.45; max-width: 36ch; }
+.sj .sj-hint { margin: 12px 0 0; font-size: 14px; font-weight: 600; color: #fff; text-shadow: 0 1px 6px #10203c, 0 0 2px #10203c; }
+.sj-touch { display: none; }
+
+/* The job, on a scaffold tag. */
+.sj-card { position: absolute; z-index: 3; left: max(28px, env(safe-area-inset-left)); bottom: calc(28px + env(safe-area-inset-bottom)); width: 372px; transition: opacity .3s; animation: sj-in .5s both; }
+.sj-tag { position: relative; margin: 0 0 10px; padding: 18px 20px 16px; background: var(--plate); border-radius: 8px; border-top: 7px solid var(--blue); }
+.sj-tag::after { content: ""; position: absolute; right: 18px; top: 14px; width: 14px; height: 14px; border-radius: 50%; background: #10203c; box-shadow: inset 0 2px 3px #000, 0 0 0 3px #c3c9cc; }
+.sj-tag h2 { font: 800 25px/1.05 var(--font-overpass), sans-serif; letter-spacing: -.025em; padding-right: 34px; }
+.sj-pay { font-size: 16px; line-height: 1.3; padding-top: 3px !important; }
+.sj-say { font-size: 15px; line-height: 1.42; padding: 9px 0 13px !important; }
+.sj dl { display: flex; flex-wrap: wrap; gap: 0; }
+.sj-tag dl { justify-content: space-between; gap: 8px 14px; border-top: 1px solid #10203c26; padding-top: 11px; }
+.sj dt { font-size: 13px; color: #4a5871; line-height: 1.35; }
+.sj dd { font-size: 14.5px; font-weight: 600; line-height: 1.35; }
+.sj-steps { display: flex; gap: 2px; }
+.sj .sj-steps button { width: 46px; height: 48px; background: var(--plate); display: grid; place-items: center; }
+.sj .sj-steps button:hover { background: #fff; }
+.sj .sj-steps button:first-child { border-radius: 5px 0 0 5px; }
+.sj .sj-steps button:last-child { border-radius: 0 5px 5px 0; }
+.sj svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.sj-card .sj-main { flex: 1; padding: 0 14px; }
+.sj-card .sj-plain { padding: 0 14px; }
+.sj .sj-note { padding: 11px 14px; margin: 0 0 8px; background: var(--blue); color: #fff; border-radius: 6px; font-size: 15px; line-height: 1.4; animation: sj-in .3s both; }
+.sj .sj-note button { text-decoration: underline; text-underline-offset: 3px; font-weight: 600; }
+.sj .sj-try { position: absolute; z-index: 3; margin: 0; right: max(28px, env(safe-area-inset-right)); bottom: calc(166px + env(safe-area-inset-bottom)); width: 280px; }
+
+.sj-pins button { position: absolute; z-index: 2; left: 0; top: 0; width: 0; height: 0; }
+.sj-pins i { position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; display: grid; place-items: center; }
+.sj-pins i::before { content: ""; width: 14px; height: 14px; border-radius: 50%; background: var(--vis); border: 3px solid var(--ink); transition: transform .2s; }
+.sj-pins button:hover i::before { transform: scale(1.25); }
+.sj-pins span { position: absolute; left: 0; bottom: 13px; transform: translateX(-50%); font-size: 14px; font-weight: 700; line-height: 28px; padding: 0 10px; white-space: nowrap; background: var(--plate); color: var(--ink); border-radius: 4px; }
+.sj-pins.jobs button:hover span, .sj-pins [aria-pressed="true"] span { background: var(--vis); }
+.sj.end .sj-pins { display: none; }
+.sj.asking .sj-pins, .sj.asking .sj-sticks { visibility: hidden; }
+
+.sj-sticks { position: absolute; z-index: 3; right: max(28px, env(safe-area-inset-right)); bottom: calc(28px + env(safe-area-inset-bottom)); display: flex; gap: 14px; align-items: end; animation: sj-in .5s both; }
+.sj-sticks div { display: flex; gap: 3px; }
+.sj-sticks div + div { flex-direction: column; }
+.sj .sj-sticks button { width: 62px; height: 62px; display: grid; place-items: center; background: var(--plate); border-radius: 6px; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.sj .sj-sticks button:active { background: var(--vis); }
+.sj-sticks svg { width: 26px; height: 26px; }
+
+.sj-form { position: absolute; z-index: 5; left: max(28px, env(safe-area-inset-left)); bottom: calc(28px + env(safe-area-inset-bottom)); width: 400px; max-height: calc(100% - 110px); overflow: auto; overscroll-behavior: contain; padding: 22px 24px 20px !important; background: var(--plate); border-radius: 8px; border-top: 7px solid var(--blue); animation: sj-in .35s both; }
+.sj-form h2 { font: 800 25px/1.05 var(--font-overpass), sans-serif; letter-spacing: -.025em; padding: 0 44px 14px 0; }
+.sj .sj-close { position: absolute; right: 8px; top: 8px; width: 44px; height: 44px; display: grid; place-items: center; }
+.sj-form form { display: grid; gap: 14px; }
+.sj-form form > label, .sj legend { font-size: 14px; font-weight: 600; padding: 0; }
+.sj-form input:not([type="radio"]) { display: block; width: 100%; height: 46px; margin-top: 5px; padding: 0 12px; font: 500 16px var(--font-archivo), sans-serif; color: var(--ink); background: #fff; border: 1px solid #8995a8; border-radius: 5px; }
+.sj fieldset { border: 0; min-width: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.sj legend { margin-bottom: 5px; }
+.sj fieldset label { position: relative; cursor: pointer; }
+.sj fieldset input { position: absolute; opacity: 0; inset: 0; }
+.sj fieldset span { display: block; line-height: 42px; padding: 0 14px; font-size: 15px; font-weight: 600; background: #fff; border: 1px solid #8995a8; border-radius: 5px; }
+.sj fieldset input:checked + span { background: var(--ink); border-color: var(--ink); color: #fff; }
+.sj fieldset input:focus-visible + span { outline: 3px solid var(--blue); outline-offset: 2px; }
+.sj-form small { font-size: 13.5px; color: #4a5871; }
+.sj-text { padding: 14px 16px; margin: 0 0 14px; background: #fff; border-radius: 6px; font-size: 16px; }
+.sj-text dl { display: block; padding-top: 9px; }
+.sj-text dl div { display: grid; grid-template-columns: 116px 1fr; gap: 10px; padding: 6px 0; border-top: 1px solid #10203c1f; align-items: baseline; }
+.sj-sent > p { font-size: 15px; line-height: 1.45; padding-bottom: 16px; }
+.sj-sent .sj-plain { background: #dfe5ea; }
+.sj-sent .sj-main { flex: 1; }
+@keyframes sj-in { from { opacity: 0; transform: translateY(10px); } }
+
+@media (max-width: 900px), (max-aspect-ratio: 11/10) {
+  .sj-top { padding-left: 16px; padding-right: 16px; }
+  .sj-dock { left: 16px; right: 16px; width: auto; max-width: 480px; bottom: calc(16px + env(safe-area-inset-bottom)); }
+  .sj-hello { padding: 16px 18px 15px !important; margin-bottom: 10px !important; }
+  .sj-hello :is(h1, h2) { font-size: 30px; margin-bottom: 7px; }
+  .sj-hello p { font-size: 15px; }
+  .sj-card, .sj-form { left: 16px; right: 16px; width: auto; max-width: 480px; bottom: calc(16px + env(safe-area-inset-bottom)); }
+  .sj .sj-try { left: 16px; right: 16px; width: auto; max-width: 480px; top: calc(66px + env(safe-area-inset-top)); bottom: auto; }
+  .sj-pins span { font-size: 13px; line-height: 25px; padding: 0 7px; }
+}
+/* On a phone the job is a strip along the bottom, so the view stays the biggest thing. */
+@media (max-width: 560px) {
+  .sj-top a span { display: none; }
+  .sj-tag { margin-bottom: 8px; padding: 11px 14px 10px; border-top-width: 5px; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 10px; }
+  .sj-tag::after, .sj-say { display: none; }
+  .sj-tag h2 { font-size: 20px; padding: 0; }
+  .sj-pay { padding: 0 !important; font-size: 15px; }
+  .sj-tag dl { width: 100%; border: 0; padding-top: 5px; gap: 0 12px; }
+  .sj-tag dt { display: none; }
+  .sj-tag dd { font-size: 13.5px; font-weight: 500; }
+  .sj-bar { gap: 6px; }
+  .sj-card .sj-steps button { width: 44px; }
+  .sj-card :is(.sj-main, .sj-plain) { padding: 0 10px; font-size: 14.5px; }
+  .sj-sticks { left: 16px; right: 16px; justify-content: space-between; bottom: calc(150px + env(safe-area-inset-bottom)); pointer-events: none; }
+  .sj-sticks div + div { flex-direction: row; }
+  .sj-sticks button { pointer-events: auto; }
+  .sj .sj-sticks button { width: 56px; height: 56px; background: #f5f7f2e0; }
+  .sj-form { padding: 18px 18px 16px !important; }
+  .sj-form form { gap: 11px; }
+  .sj-sent .sj-bar > * { padding: 0 10px; font-size: 14.5px; }
+}
+@media (max-height: 620px) and (min-aspect-ratio: 11/10) { .sj-hello :is(h1, h2) { font-size: 28px; } .sj-hello p, .sj-hint, .sj-say { display: none; } .sj-dock, .sj-card, .sj-form { bottom: 14px; } .sj-tag { padding: 12px 16px 10px; } .sj-form { max-height: calc(100% - 28px); } }
+@media (pointer: coarse) { .sj-touch { display: inline; } .sj-mouse { display: none; } }
+@media (prefers-reduced-motion: reduce) { .sj * { animation: none !important; transition: none !important; } }

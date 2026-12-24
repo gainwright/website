@@ -1,6 +1,6 @@
-# Live 3D: the school, the garden rooms, the tower and the lofts
+# Live 3D: the school, the garden rooms, the tower, the building site and the lofts
 
-Source for demo.gainwright.ai/school, /garden-rooms, /tower and /loft. Blender works out the light, Three.js shows it, so a phone gets soft light and shadows without computing any.
+Source for demo.gainwright.ai/school, /garden-rooms, /tower, /site-jobs and /loft. Blender works out the light, Three.js shows it, so a phone gets soft light and shadows without computing any.
 
 1. `pip install bpy pillow numpy`, then `python3 fetch_assets.py`: furniture, trees, surfaces and skies from Poly Haven and ambientCG, all CC0. They go in `../assets`, which is not kept here.
 2. `node make_art.js` draws whiteboards, posters and prints into `../art`. `python3 make_sky.py` makes the sky.
@@ -10,9 +10,11 @@ Source for demo.gainwright.ai/school, /garden-rooms, /tower and /loft. Blender w
 6. `python3 mend.py garden` gives light to corners of the furniture that got none. Run it once after each bake of a part ending `_props`. `python3 redo.py garden in_m_snug` cleans the grain again without baking, if you change how that is done.
 7. `TOOLS=<folder with @gltf-transform/*, meshoptimizer, sharp> node pack.mjs out/garden public/scenes/garden-rooms` makes the files the page loads.
 
-The page code is in `lib/live3d` (shared), `lib/school`, `lib/garden`, `lib/tower` and `lib/loft`.
+The page code is in `lib/live3d` (shared), `lib/school`, `lib/garden`, `lib/tower`, `lib/site` and `lib/loft`.
 
 The tower (`tower.py`) is one home, lit here, in a building, bay, hills and town that the page draws itself (`lib/tower/building.ts` and `world.ts`). Before baking, run `make_dusk.py` for its sky and `make_prints.py` for its pictures. After `pack.mjs`, run `python3 tower_trees.py <website>/public/scenes`. The walls in `tower.py` and `lib/tower/plan.ts` have to match.
+
+The building site (`yard.py`) is Brace & Ledger's, the recruiter demo. It wants its own downloads (`fetch_site.py`) and its sky and drawings (`yard_art.py`), then: bake, `mend.py yard`, `mats.py yard`, `yard_extra.py`, `pack.mjs`, `tower_trees.py <website>/public/scenes site-jobs`. The page draws the sky, streets, town and cars (`lib/site/world.ts`) and turns the crane, so the crane's top, its cab glass and its load are saved from the point they turn on (`MOVED`). The sum for the blue of the sky is in `yard_art.py` and `lib/site/glsl.ts`: change both. Where the jobs stand is in `lib/site/jobs.ts`, and what a flight has to go round is in `lib/site/path.ts`: move something in the model and those want checking (`tests/site.test.ts`).
 
 The lofts (`loft.py`) are three houses on one street, each with its loft as it is and three ways to convert it. The sizes are in `lib/loft/plan.json`, which the page works out headroom, floor area and volume from, so change them there and bake again. Before baking, run `make_loft_tex.py` and `make_loft_sky.py`. Every loft has two bakes: the roof on, and the roof off with the sun falling in. The page fades from one to the other as the roof lifts. The far trees' pictures are the garden rooms' ones: put `tree0.png`, `tree1.png` and `tree.json` (the `tree` part of its `scene.json`) in `out/` before `mats.py`. To bake from a folder outside the repo, set `LOFT_PLAN` to the full path of `plan.json`.
 
@@ -26,6 +28,7 @@ Things that go wrong:
 - In a dim room many texels are black by chance. Count them as light of nought, not as gaps, or the wall comes out blotchy.
 - A tree that fades out of the way leaves a black patch where its trunk stood. `redo.py` fills it on the ground.
 - Light kept at the corners of furniture is grainy with few samples, and a sofa looks like crumpled foil. The tower uses 400 and then `SOFTEN`.
+- Scaffold, reinforcing bar and a crane's lattice are thinner than a dot on the screen, and twinkle. Materials named in `THIN` are never drawn thinner than a dot, and fade instead (`lib/site/thin.ts`). Use them for rods only: on a flat thing the edges swell.
 - Two faces in the same place bake black, because each shades the other. Move one a few millimetres.
 - `bake.py` renames a roof it splits off to `lift`. If that loses its tag, every roof stays on the house and all the rooms bake dark. `KEEP_LIFT` keeps the tag.
 - A room's light is dimmer than a garden's, so `mend.py` goes by what is usual in that part. With one fixed limit it called half the furniture unlit.

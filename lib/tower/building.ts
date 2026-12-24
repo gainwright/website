@@ -166,7 +166,8 @@ export function building(u: Shared, k: Marks, phone: boolean) {
   const pool = join([band(box(p.x0 - p.edge, p.y0 - p.edge, p.x1 + p.edge, p.y1 + p.edge).reverse().reverse(), -0.03, p.top + 0.03), ring(box(p.x0 - p.edge, p.y0 - p.edge, p.x1 + p.edge, p.y1 + p.edge), [box(p.x0, p.y0, p.x1, p.y1)], p.top + 0.03, true), ring(box(p.x0, p.y0, p.x1, p.y1), [], w, true)]);
   const blue = new THREE.ShaderMaterial({
     uniforms: shared,
-    vertexShader: VERT,
+    // The home that is in place has a solid pool wall of its own right here. This one goes just outside it, or the two flicker.
+    vertexShader: VERT.replace("vec4( position, 1.0 )", "vec4( position - vec3( normal.x < -0.5 && abs( level - own ) < 0.02 ? 0.04 : 0.0, 0.0, 0.0 ), 1.0 )"),
     fragmentShader: `uniform float time; varying vec3 vP; varying vec3 vL; varying vec3 vN; varying float vF; ${SKY}${NOISE}${LIT}
       void main(){
         bool wet = vN.y > 0.5 && vL.y < ${(p.top - 0.02).toFixed(3)}; bool clear = vN.x < -0.5; if ( abs( vF - own ) < 0.02 && !clear ) discard;

@@ -90,9 +90,9 @@ test("the live 3D demos answer on the demo's address, and the public site sends 
   const was = env.NODE_ENV;
   env.NODE_ENV = "production";
   try {
-    for (const p of ["/school", "/garden-rooms", "/tower", "/loft", "/scenes/loft/scene.json", "/scenes/tower/scene.json", "/scenes/school/scene.json", "/scenes/garden-rooms/geo/room.glb", "/icon.svg"]) assert.ok(passes(at("demo.gainwright.ai", p)), p);
+    for (const p of ["/school", "/garden-rooms", "/tower", "/site-jobs", "/loft", "/scenes/loft/scene.json", "/scenes/site-jobs/scene.json", "/scenes/tower/scene.json", "/scenes/school/scene.json", "/scenes/garden-rooms/geo/room.glb", "/icon.svg"]) assert.ok(passes(at("demo.gainwright.ai", p)), p);
     assert.equal(at("demo.gainwright.ai", "/schools").headers.get("location"), "https://gainwright.ai/schools");
-    for (const p of ["/school", "/garden-rooms", "/tower", "/loft"]) {
+    for (const p of ["/school", "/garden-rooms", "/tower", "/site-jobs", "/loft"]) {
       const r = at("gainwright.ai", `${p}?x=1`);
       assert.equal(r.status, 308, p);
       assert.equal(r.headers.get("location"), `https://demo.gainwright.ai${p}?x=1`);

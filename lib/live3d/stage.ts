@@ -532,6 +532,13 @@ export class Stage {
     else if (this.mode === "stand") this.head.tyaw += dt * 0.035;
     this.wake();
   }
+  /** Round the outside by hand. */
+  spin(by: number) {
+    if (this.mode !== "orbit") return;
+    this.touched = true;
+    this.orbit.taz += by;
+    this.wake();
+  }
   /** A tall phone screen needs a wider view, or a room looks like a corridor. */
   fovFor(f: number) {
     const a = this.camera.aspect;
@@ -552,11 +559,28 @@ export class Stage {
     this.head.tpos.y += by;
     this.wake();
   }
+  /** Carries whoever is standing somewhere along with it, turning them as it goes, as a crane does its cab. */
+  carry(by: THREE.Vector3, yaw: number) {
+    const h = this.head;
+    h.pos.add(by);
+    h.tpos.add(by);
+    h.yaw += yaw;
+    h.tyaw += yaw;
+    this.wake();
+  }
   /** Walks in a straight line, still looking the way you were. */
   walkTo(p: THREE.Vector3) {
     if (this.mode !== "stand") return;
     this.head.tpos.copy(p);
     if (this.still) this.head.pos.copy(p);
+    this.wake();
+  }
+  /** One step under way, for as long as a key is held. */
+  walkBy(x: number, z: number) {
+    if (this.mode !== "stand") return;
+    this.head.pos.x += x;
+    this.head.pos.z += z;
+    this.head.tpos.copy(this.head.pos);
     this.wake();
   }
   get standing() {
