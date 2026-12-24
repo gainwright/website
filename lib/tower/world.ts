@@ -31,6 +31,13 @@ function value(x: number, y: number) {
 const TOWN = 0.62;
 const shore = (a: number) => 1500 + 260 * Math.sin(a * 3 + 1) + 160 * Math.sin(a * 7) + 2100 * smooth(apart(a, -2.55), 0.75, 0.15) + 500 * smooth(apart(a, 2.6), 0.9, 0.1);
 
+/** `shore`, for the water, so that it ends where the land starts instead of running on underneath. */
+const SHORE = `
+float part( float x, float a, float b ){ float t = clamp( ( x - a ) / ( b - a ), 0.0, 1.0 ); return t * t * ( 3.0 - 2.0 * t ); }
+float apart( float a, float b ){ return abs( atan( sin( a - b ), cos( a - b ) ) ); }
+float shore( float a ){ return 1500.0 + 260.0 * sin( a * 3.0 + 1.0 ) + 160.0 * sin( a * 7.0 ) + 2100.0 * part( apart( a, -2.55 ), 0.75, 0.15 ) + 500.0 * part( apart( a, 2.6 ), 0.9, 0.1 ); }
+`;
+
 function dome(u: Shared) {
   const m = new THREE.ShaderMaterial({
     side: THREE.BackSide,
@@ -79,9 +86,9 @@ function hills(u: Shared) {
     vertexShader: "varying vec3 vP; varying vec3 vN; void main(){ vP = position; vN = normal; gl_Position = projectionMatrix * viewMatrix * vec4( position, 1.0 ); }",
     fragmentShader: `varying vec3 vP; varying vec3 vN; ${SKY}${NOISE}
       void main(){
-        vec3 n = normalize( vN ); if ( n.y < 0.0 ) n = -n; float rough = noise( vP.xz * 0.022 ) * 0.6 + noise( vP.xz * 0.09 ) * 0.4;
+        if ( vP.y < -0.5 ) discard; vec3 n = normalize( vN ); if ( n.y < 0.0 ) n = -n; float rough = noise( vP.xz * 0.022 ) * 0.6 + noise( vP.xz * 0.09 ) * 0.4;
         vec3 wood = mix( vec3( 0.020, 0.034, 0.030 ), vec3( 0.060, 0.062, 0.050 ), smoothstep( 60.0, 420.0, vP.y + rough * 160.0 ) );
-        vec3 lit = vec3( 0.42, 0.62, 1.05 ) * ( 0.35 + 0.65 * n.y ) + vec3( 1.5, 0.80, 0.45 ) * max( dot( n, normalize( vec3( -0.86, 0.24, 0.44 ) ) ), 0.0 );
+        vec3 lit = vec3( 0.42, 0.62, 1.05 ) * ( 0.35 + 0.65 * n.y ) + vec3( 0.9, 0.55, 0.42 ) * max( dot( n, normalize( vec3( -0.86, 0.24, 0.44 ) ) ), 0.0 );
         gl_FragColor = vec4( haze( wood * lit * ( 0.6 + 0.8 * rough ), vP, 4300.0 ), 1.0 ); ${END}
       }`,
   });
@@ -122,14 +129,15 @@ function town(u: Shared, dense: number) {
         vW = vec2( abs( normal.x ) > 0.5 ? position.z * length( instanceMatrix[2].xyz ) : position.x * length( instanceMatrix[0].xyz ), position.y * length( instanceMatrix[1].xyz ) ); if ( abs( normal.y ) > 0.5 ) vW = vec2( -1000.0 ); gl_Position = projectionMatrix * viewMatrix * p; }`,
     fragmentShader: `varying vec3 vP; varying vec3 vN; varying vec2 vW; varying float vS; ${SKY}${NOISE}
       void main(){
-        vec3 base = mix( vec3( 0.05, 0.065, 0.09 ), vec3( 0.12, 0.115, 0.12 ), fract( vS * 7.3 ) );
-        vec3 c = base * ( vec3( 0.42, 0.62, 1.0 ) * ( 0.6 + 0.4 * vN.y ) + vec3( 1.3, 0.7, 0.42 ) * max( dot( vN, vec3( -0.88, 0.1, 0.45 ) ), 0.0 ) );
+        vec3 base = mix( vec3( 0.03, 0.055, 0.10 ), vec3( 0.07, 0.09, 0.13 ), fract( vS * 7.3 ) );
+        vec3 c = base * ( vec3( 0.42, 0.62, 1.0 ) * ( 0.6 + 0.4 * vN.y ) + vec3( 0.7, 0.45, 0.36 ) * max( dot( vN, vec3( -0.88, 0.1, 0.45 ) ), 0.0 ) );
         vec2 cell = vec2( 3.4, 3.6 ); vec2 q = vW / cell; vec2 id = floor( q ); vec2 f = fract( q ); vec2 fw = max( fwidth( q ), vec2( 0.0001 ) );
         float on = step( 0.56 + 0.2 * fract( vS * 3.7 ), hash( id + vS * 91.0 ) );
-        float pane = smoothstep( 0.12, 0.2, f.x ) * smoothstep( 0.88, 0.8, f.x ) * smoothstep( 0.18, 0.26, f.y ) * smoothstep( 0.82, 0.74, f.y );
+        // Edges as soft as one dot is wide, or the windows twinkle as you pass.
+        vec2 e = max( fw, vec2( 0.04 ) ); vec2 lo = smoothstep( vec2( 0.16, 0.22 ) - e, vec2( 0.16, 0.22 ) + e, f ), hi = 1.0 - smoothstep( vec2( 0.84, 0.78 ) - e, vec2( 0.84, 0.78 ) + e, f ); float pane = lo.x * hi.x * lo.y * hi.y;
         // Far off, single windows would twinkle, so they turn into an even glow.
-        float near = 1.0 - smoothstep( 0.35, 1.1, max( fw.x, fw.y ) );
-        float glow = vW.y < -10.0 ? 0.0 : mix( 0.17, on * pane, near ) * ( 0.55 + 0.9 * hash( id.yy + vS ) );
+        float near = 1.0 - smoothstep( 0.12, 0.42, max( fw.x, fw.y ) );
+        float glow = vW.y < -10.0 ? 0.0 : mix( 0.085, on * pane, near ) * ( 0.55 + 0.9 * hash( id.yy + vS ) );
         vec3 warm = mix( vec3( 1.0, 0.62, 0.30 ), vec3( 0.82, 0.90, 1.0 ), step( 0.8, fract( vS * 13.7 ) ) );
         gl_FragColor = vec4( haze( c + warm * glow * 1.5, vP, 5200.0 ), 1.0 ); ${END}
       }`,
@@ -215,28 +223,30 @@ export class Water {
     u: Shared,
     private share: number,
   ) {
-    this.rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+    this.rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
     this.mesh = new THREE.Mesh(
       new THREE.PlaneGeometry(16000, 16000).rotateX(-Math.PI / 2),
       new THREE.ShaderMaterial({
         uniforms: { sky: u.sky, skyTop: u.skyTop, time: u.time, seen: { value: this.rt.texture }, place: { value: this.m } },
         vertexShader: "uniform mat4 place; varying vec4 vQ; varying vec3 vP; void main(){ vP = position; vQ = place * vec4( position, 1.0 ); gl_Position = projectionMatrix * viewMatrix * vec4( position, 1.0 ); }",
-        fragmentShader: `varying vec4 vQ; varying vec3 vP; uniform sampler2D seen; uniform float time; ${SKY}${NOISE}
-          vec2 slope( vec2 p, float d ){
+        fragmentShader: `varying vec4 vQ; varying vec3 vP; uniform sampler2D seen; uniform float time; ${SKY}${NOISE}${SHORE}
+          // Ripples too small to see from here are left out, or they flicker. "foot" is how much water one dot covers.
+          vec2 slope( vec2 p, float d, float foot ){
             vec2 s = vec2( 0.0 ); float t = time; float e = 0.35;
-            for ( int i = 0; i < 4; i++ ) { float k = i == 0 ? 0.018 : i == 1 ? 0.07 : i == 2 ? 0.24 : 0.8; float w = ( i == 0 ? 0.5 : i == 1 ? 0.8 : i == 2 ? 1.0 : 0.9 ) * ( 1.0 - smoothstep( 0.4, 1.6, d * k * 0.0035 ) );
+            for ( int i = 0; i < 4; i++ ) { float k = i == 0 ? 0.018 : i == 1 ? 0.07 : i == 2 ? 0.24 : 0.8; float w = ( i == 0 ? 0.5 : i == 1 ? 0.8 : i == 2 ? 1.0 : 0.9 ) * ( 1.0 - smoothstep( 0.4, 1.6, d * k * 0.0035 ) ) * ( 1.0 - smoothstep( 0.12, 0.42, foot * k * 1.7 ) );
               vec2 q = mat2( 0.8, 0.6, -0.6, 0.8 ) * p * k * vec2( 1.0, 1.7 ) + vec2( t * ( 0.10 + k * 0.5 ), float( i ) * 17.0 ); float c = noise( q ); s += w * vec2( noise( q + vec2( e, 0.0 ) ) - c, noise( q + vec2( 0.0, e ) ) - c ); }
             return s;
           }
           void main(){
-            vec3 v = cameraPosition - vP; float d = length( v ); v /= d; vec2 s = slope( vP.xz, d );
+            vec3 v = cameraPosition - vP; float d = length( v ); v /= d; if ( d > 900.0 && length( vP.xz ) > shore( atan( -vP.z, vP.x ) ) + 60.0 ) discard;
+            vec2 s = slope( vP.xz, d, max( length( dFdx( vP.xz ) ), length( dFdy( vP.xz ) ) ) );
             // Streets of calmer and rougher water.
             float calm = smoothstep( 0.30, 0.72, noise( vP.xz * vec2( 0.0016, 0.0042 ) + time * 0.004 ) * 0.7 + noise( vP.xz * vec2( 0.006, 0.013 ) ) * 0.3 );
             float amp = mix( 0.028, 0.075, calm ); vec2 uv = vQ.xy / vQ.w * 0.5 + 0.5; float up = 0.35 + 0.65 * v.y;
             vec3 r = vec3( 0.0 ); float total = 0.0; float reach = mix( 0.018, 0.060, calm ) * ( 1.0 - 0.5 * v.y );
-            for ( int i = -3; i <= 3; i++ ) { float f = float( i ) / 3.0; float w = 1.0 - 0.75 * abs( f ); vec2 q = uv + vec2( s.x * amp * up, s.y * amp * 1.6 + f * reach + 0.006 * calm ); r += w * textureLod( seen, clamp( q, 0.002, 0.998 ), 1.0 + 1.4 * calm ).rgb; total += w; } r /= total;
-            float f = 0.03 + 0.97 * pow( 1.0 - max( dot( v, normalize( vec3( -s.x * 0.22, 1.0, -s.y * 0.22 ) ) ), 0.0 ), 5.0 ); f = clamp( f * 1.15 + 0.10, 0.0, 0.94 );
-            vec3 deep = vec3( 0.006, 0.030, 0.070 ) * ( 1.0 + 0.6 * calm );
+            for ( int i = -3; i <= 3; i++ ) { float f = float( i ) / 3.0; float w = 1.0 - 0.75 * abs( f ); vec2 q = uv + vec2( s.x * amp * up, s.y * amp * 1.6 + f * reach + 0.006 * calm ); r += w * textureLod( seen, clamp( q, 0.002, 0.998 ), 1.6 + 1.2 * calm ).rgb; total += w; } r /= total;
+            float f = 0.03 + 0.97 * pow( 1.0 - max( dot( v, normalize( vec3( -s.x * 0.22, 1.0, -s.y * 0.22 ) ) ), 0.0 ), 5.0 ); f = clamp( f * 1.15 + 0.06, 0.0, 0.94 );
+            vec3 deep = vec3( 0.001, 0.016, 0.085 ) * ( 1.0 + 0.6 * calm );
             gl_FragColor = vec4( haze( mix( deep, r, f ), vP, 9000.0 ), 1.0 ); ${END} gl_FragColor.rgb += ( hash( gl_FragCoord.xy ) - 0.5 ) / 180.0;
           }`,
       }),

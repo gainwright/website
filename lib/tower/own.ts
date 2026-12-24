@@ -58,31 +58,67 @@ export function poolMesh(u: Shared) {
   return o;
 }
 
-/** Flames along the slot in the stone. */
-export function fireMesh(u: Shared) {
-  const [x0, x1] = [-3.75, 0.15];
-  const g = new THREE.PlaneGeometry(x1 - x0, 0.46);
+/**
+ * Flames along the slot in the stone. They have depth: each dot looks through the slot in steps and adds up the fire it
+ * passes, so the tongues overlap and lean past one another as you walk by. The colours are the ones you see, so they
+ * skip the picture's own exposure, which would bleach them.
+ */
+export function fireMesh(u: Shared, phone: boolean) {
+  const lo = new THREE.Vector3(-3.78, 0.445, -0.17);
+  const hi = new THREE.Vector3(0.18, 0.908, 0.07);
+  const size = hi.clone().sub(lo);
+  const g = new THREE.BoxGeometry(size.x, size.y, size.z).translate(lo.x + size.x / 2, lo.y + size.y / 2, lo.z + size.z / 2);
   const m = new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
-    uniforms: { time: u.time },
-    vertexShader: "varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }",
-    fragmentShader: `varying vec2 vU; uniform float time; ${NOISE}
+    side: THREE.BackSide,
+    blending: THREE.CustomBlending,
+    blendSrc: THREE.OneFactor,
+    blendDst: THREE.OneMinusSrcAlphaFactor,
+    uniforms: { time: u.time, lo: { value: lo }, hi: { value: hi } },
+    vertexShader: "varying vec3 vL; varying vec3 vE; void main(){ vL = position; vE = ( inverse( modelMatrix ) * vec4( cameraPosition, 1.0 ) ).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }",
+    fragmentShader: `varying vec3 vL; varying vec3 vE; uniform float time; uniform vec3 lo, hi;
+      float hash3( vec3 p ){ p = fract( p * 0.1031 ); p += dot( p, p.zyx + 31.32 ); return fract( ( p.x + p.y ) * p.z ); }
+      float noise3( vec3 p ){ vec3 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f ); vec2 e = vec2( 0.0, 1.0 );
+        return mix( mix( mix( hash3( i ), hash3( i + e.yxx ), f.x ), mix( hash3( i + e.xyx ), hash3( i + e.yyx ), f.x ), f.y ), mix( mix( hash3( i + e.xxy ), hash3( i + e.yxy ), f.x ), mix( hash3( i + e.xyy ), hash3( i + e.yyy ), f.x ), f.y ), f.z ); }
+      float fire( vec3 p ){
+        float y = p.y - lo.y; float t = mod( time, 600.0 );
+        // Each stretch of the burner has its own height, always changing.
+        float tall = 0.10 + 0.34 * pow( noise3( vec3( p.x * 3.1, t * 0.85, p.z * 3.0 ) ), 1.3 ) + 0.13 * noise3( vec3( p.x * 11.0, t * 2.1, 4.0 ) );
+        float h = y / tall; if ( h > 1.35 ) return 0.0;
+        // The higher up, the further it is blown about.
+        float sway = ( noise3( vec3( p.x * 4.0, y * 5.0 - t * 1.9, t * 0.5 ) ) - 0.5 ) * 0.20 * h + ( noise3( vec3( p.x * 13.0, y * 13.0 - t * 3.8, 7.0 ) ) - 0.5 ) * 0.07 * h;
+        float tongue = noise3( vec3( ( p.x + sway ) * 17.0, y * 5.5 - t * 3.3, p.z * 13.0 + t * 0.35 ) ); tongue = mix( tongue, noise3( vec3( ( p.x + sway * 1.4 ) * 37.0, y * 11.0 - t * 5.4, p.z * 24.0 ) ), 0.30 );
+        // Thin across the slot, and coming to points at the top.
+        float across = 1.0 - smoothstep( 0.02, 0.085, abs( p.z + 0.05 + sway * 0.4 ) );
+        float d = smoothstep( 0.0, 0.30, tongue - mix( 0.20, 0.74, clamp( h, 0.0, 1.35 ) ) ) * across;
+        return d * smoothstep( 0.0, 0.05, p.x - lo.x ) * smoothstep( 0.0, 0.05, hi.x - p.x ) * ( 1.0 - smoothstep( 0.40, 0.48, y ) );
+      }
       void main(){
-        vec2 p = vec2( vU.x * 13.0, vU.y ); float n = noise( vec2( p.x + noise( vec2( p.x * 0.7, time * 0.8 ) ) * 1.3, p.y * 2.2 - time * 1.9 ) ) * 0.62 + noise( vec2( p.x * 2.7, p.y * 4.4 - time * 3.1 ) ) * 0.38;
-        float tall = 0.42 + 0.5 * noise( vec2( p.x * 1.1, time * 0.7 ) ); float a = smoothstep( 0.0, 0.34, n + 0.32 - vU.y / tall ) * smoothstep( 0.0, 0.03, vU.x ) * smoothstep( 1.0, 0.97, vU.x );
-        vec3 c = mix( vec3( 0.95, 0.15, 0.012 ), vec3( 2.3, 0.95, 0.20 ), smoothstep( 0.25, 1.0, a * ( 1.15 - vU.y ) ) ) * a; c += vec3( 0.55, 0.13, 0.02 ) * exp( -vU.y * 7.0 );
-        gl_FragColor = vec4( c, clamp( a * 1.1 + exp( -vU.y * 9.0 ), 0.0, 1.0 ) ); ${END}
+        vec3 r = normalize( vL - vE ); vec3 a = ( lo - vE ) / r, b = ( hi - vE ) / r; vec3 n = min( a, b ), f = max( a, b );
+        float t0 = max( max( n.x, max( n.y, n.z ) ), 0.0 ), t1 = min( f.x, min( f.y, f.z ) ); if ( t1 <= t0 ) discard;
+        // Along the slot the way through is long, so the steps stop growing and fade out instead.
+        float len = min( t1 - t0, 0.9 ); float dt = len / STEPS; float sum = 0.0; float hot = 0.0;
+        for ( float i = 0.5; i < STEPS; i += 1.0 ) { vec3 p = vE + r * ( t0 + i * dt ); float d = fire( p ) * dt; sum += d; hot += d * ( 1.0 - smoothstep( 0.02, 0.30, p.y - lo.y ) ); }
+        float k = 1.0 - exp( -sum * 26.0 ); float core = 1.0 - exp( -hot * 15.0 );
+        vec3 c = mix( vec3( 0.62, 0.075, 0.008 ), vec3( 1.0, 0.36, 0.035 ), smoothstep( 0.05, 0.55, k ) ); c = mix( c, vec3( 1.0, 0.70, 0.22 ), smoothstep( 0.42, 0.95, k ) * 0.8 ); c = mix( c, vec3( 1.0, 0.89, 0.56 ), core * core * 0.75 );
+        // A bed of embers under it, and a breath of blue where the gas comes out.
+        float y = ( vL.y - lo.y ); float bed = exp( -y * 34.0 );
+        vec3 glow = vec3( 0.95, 0.24, 0.03 ) * exp( -y * 5.5 ) * 0.20 + vec3( 1.0, 0.42, 0.08 ) * bed * ( 0.35 + 0.5 * noise3( vec3( vL.x * 34.0, 1.0, time * 0.7 ) ) );
+        gl_FragColor = vec4( c * k + glow * ( 1.0 - k ), k * 0.88 );
       }`,
+    defines: { STEPS: phone ? "12.0" : "22.0" },
   });
-  const o = new THREE.Group();
-  for (const [z, s] of [[0.06, 1], [-0.06, -1]]) {
-    const f = new THREE.Mesh(g, m);
-    f.position.set((x0 + x1) / 2, 0.655, -z);
-    f.scale.x = s;
-    if (s < 0) m.side = THREE.DoubleSide;
-    f.renderOrder = 4;
-    o.add(f);
-  }
-  return o;
+  const o = new THREE.Mesh(g, m);
+  o.renderOrder = 4;
+  // Sooty metal all round the inside of the slot, open at the front, warm where the fire is near it.
+  const box = new THREE.BoxGeometry(4.18, 0.49, 0.41).translate(-1.8, 0.67, 0.005);
+  const soot = new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    vertexShader: "varying vec3 vL; void main(){ vL = position; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }",
+    fragmentShader: "varying vec3 vL; void main(){ gl_FragColor = vec4( vec3( 0.030, 0.026, 0.025 ) + vec3( 0.16, 0.050, 0.012 ) * exp( ( 0.42 - vL.y ) * 7.0 ), 1.0 ); }",
+  });
+  const all = new THREE.Group();
+  all.add(new THREE.Mesh(box, soot), o);
+  return all;
 }
