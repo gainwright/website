@@ -150,7 +150,7 @@ function town(u: Shared, dense: number) {
 }
 
 /** Points of light: along the shore, up the hillsides, over the bridge and round the quay. */
-function lights(places: number[][]) {
+export function lights(places: number[][]) {
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(places.flatMap((p) => p.slice(0, 3)), 3));
   g.setAttribute("tint", new THREE.Float32BufferAttribute(places.flatMap((p) => [p[3], p[4]]), 2));
@@ -194,7 +194,8 @@ function bridge(u: Shared) {
       side: THREE.DoubleSide,
       uniforms: { sky: u.sky, skyTop: u.skyTop, glow: { value: glow } },
       vertexShader: "varying vec3 vP; void main(){ vec4 p = modelMatrix * ( \n#ifdef USE_INSTANCING\n instanceMatrix * \n#endif\n vec4( position, 1.0 ) ); vP = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }",
-      fragmentShader: `varying vec3 vP; uniform float glow; ${SKY} void main(){ vec3 n = normalize( cross( dFdx( vP ), dFdy( vP ) ) ); gl_FragColor = vec4( haze( vec3( 0.09, 0.11, 0.15 ) * ( 0.7 + 0.5 * abs( n.y ) ) + vec3( 0.30, 0.17, 0.075 ) * glow * abs( n.y ), vP, 5200.0 ), 1.0 ); ${END} }`,
+      fragmentShader: `varying vec3 vP; uniform float glow; ${SKY} void main(){ vec3 n = cross( dFdx( vP ), dFdy( vP ) ); n /= max( length( n ), 0.00001 ); // Edge on it has no slope to go by, and a plain normalize gives a white blot.
+         gl_FragColor = vec4( haze( vec3( 0.09, 0.11, 0.15 ) * ( 0.7 + 0.5 * abs( n.y ) ) + vec3( 0.30, 0.17, 0.075 ) * glow * abs( n.y ), vP, 5200.0 ), 1.0 ); ${END} }`,
     });
   group.add(new THREE.Mesh(deck, flat(1)));
   const legs = new THREE.InstancedMesh(new THREE.BoxGeometry(6, 14, 2.2), flat(0), 28);
@@ -298,10 +299,10 @@ export class Water {
   }
 }
 
-export function world(u: Shared, phone: boolean, more: number[][]) {
+export function world(u: Shared, phone: boolean) {
   const g = new THREE.Group();
   const r = rand(12);
-  const spots: number[][] = [...more];
+  const spots: number[][] = [];
   for (let i = 0; i < 620; i++) {
     const a = r() * Math.PI * 2;
     const gap = apart(a, -2.55) < 0.55;

@@ -536,6 +536,16 @@ export class Stage {
     else if (this.mode === "stand") this.head.tyaw += dt * 0.035;
     this.wake();
   }
+  /** Puts the camera round the outside at once, for an opening that steers it. `dist` is for a wide screen, `y` where it looks. */
+  pose(az: number, el: number, dist: number, y: number) {
+    if (this.mode !== "orbit") return;
+    const o = this.orbit;
+    const d = this.fitDist(dist);
+    Object.assign(o, { az, taz: az, el, tel: el, dist: d, tdist: d });
+    o.target.y = o.ttarget.y = y;
+    this.placeOrbit();
+    this.camera.updateMatrixWorld();
+  }
   /** Round the outside by hand. */
   spin(by: number) {
     if (this.mode !== "orbit") return;
