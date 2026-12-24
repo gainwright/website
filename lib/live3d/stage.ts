@@ -29,6 +29,8 @@ export type StageOptions = {
   skyRadius: number;
   /** Moves the picture over, as shares of its width and height, to leave room for words or controls. */
   shift: (aspect: number) => [number, number];
+  /** How much smaller the picture gets for each step that `aside` is past 1. */
+  shrink?: (aspect: number) => number;
   /** Half the building's width, for clearing trees from in front of it. */
   wide: number;
   /** Where the lawn ends: x, z, and how far out it starts and stops fading. */
@@ -727,7 +729,9 @@ export class Stage {
   aside = 1;
   private offset(w: number, h: number) {
     const [x, y] = this.opts.shift(this.camera.aspect);
-    this.camera.setViewOffset(w, h, -x * this.slide * w, -y * this.slide * h, w, h);
+    // Moved over further than usual, there is less room left, so the picture gets smaller too.
+    const z = 1 + Math.max(0, this.slide - 1) * (this.opts.shrink?.(this.camera.aspect) ?? 0);
+    this.camera.setViewOffset(w, h, -x * this.slide * w - ((z - 1) / 2) * w, -y * this.slide * h - ((z - 1) / 2) * h, w * z, h * z);
   }
   private lowest(az: number) {
     const low = this.opts.orbit.low ?? 0.1;
