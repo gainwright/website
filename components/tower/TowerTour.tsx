@@ -2,8 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import AllDemos from "@/components/AllDemos";
+import { ROOMS, SIZES, sizeOf } from "@/lib/tower/drawing";
 import { HOMES, height, home, pounds } from "@/lib/tower/homes";
+import { keepPlan } from "@/lib/tower/sheet";
 import type { Tower } from "@/lib/tower/tower";
+import BookVisit from "./BookVisit";
+import FloorPlan from "./FloorPlan";
+import Sheet from "./Sheet";
 
 const MARKS = 3;
 const STOPS = ["The tower", "Terrace", "Living room", "Dining room", "Kitchen", "Bedroom", "Poolside", "From the water"];
@@ -14,6 +19,10 @@ export default function TowerTour() {
   const tower = useRef<Tower | null>(null);
   const tag = useRef<HTMLDivElement>(null);
   const spots = useRef<(HTMLButtonElement | null)[]>([]);
+  const you = useRef<SVGGElement>(null);
+  const youBig = useRef<SVGGElement>(null);
+  const [sheet, setSheet] = useState<"plan" | "visit" | null>(null);
+  const [calm, setCalm] = useState(true);
   const [load, setLoad] = useState(0);
   const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
   const [level, setLevel] = useState(HOMES);
@@ -22,6 +31,7 @@ export default function TowerTour() {
   const [playing, setPlaying] = useState(false);
   const [moving, setMoving] = useState(false);
   const [moved, setMoved] = useState(false);
+  const [rise, setRise] = useState<{ floors: number; says: string } | null>(null);
   const [walked, setWalked] = useState(false);
 
   useEffect(() => {
@@ -30,7 +40,7 @@ export default function TowerTour() {
       try {
         const { Tower } = await import("@/lib/tower/tower");
         if (off || !host.current) return;
-        const t = new Tower(host.current, { onStop: (i) => (setStop(i), i > 0 && setMoved(true)), onLevel: setLevel, onOver: setOver, onPlay: setPlaying, onTouch: () => {}, onMoving: setMoving });
+        const t = new Tower(host.current, { onStop: (i) => (setStop(i), i > 0 && setMoved(true)), onLevel: setLevel, onOver: setOver, onPlay: setPlaying, onTouch: () => {}, onMoving: setMoving, onRise: setRise });
         tower.current = t;
         t.onLabels = () => {
           const at = t.tag();
@@ -38,6 +48,12 @@ export default function TowerTour() {
           if (el) {
             el.style.visibility = at ? "visible" : "hidden";
             if (at) el.style.transform = `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px)`;
+          }
+          const me = t.spot();
+          for (const g of [you.current, youBig.current]) {
+            if (!g) continue;
+            g.setAttribute("visibility", me ? "visible" : "hidden");
+            if (me) g.setAttribute("transform", `translate(${me.x.toFixed(2)} ${(-me.y).toFixed(2)}) rotate(${me.turn.toFixed(1)})`);
           }
           const l = t.labels();
           spots.current.forEach((b, i) => {
@@ -49,6 +65,7 @@ export default function TowerTour() {
           });
         };
         if (process.env.NODE_ENV !== "production") (window as unknown as { tour: Tower }).tour = t;
+        setCalm(t.stage.still);
         await t.start((s) => !off && setLoad(s));
         if (!off) setState("ready");
       } catch (e) {
@@ -64,6 +81,8 @@ export default function TowerTour() {
   }, []);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
+      // A sheet has the keyboard to itself.
+      if (document.querySelector("dialog[open]")) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const walk = /^Key[WASD]$/.test(e.code);
       // The floor slider needs the arrows itself.
@@ -89,6 +108,12 @@ export default function TowerTour() {
   const ready = state === "ready";
   const outside = stop === 0;
   const end = stop === STOPS.length - 1;
+  // The plan on show stays put while a sheet is open over it.
+  const visit = (name: string) => {
+    setSheet(null);
+    tower.current?.visit(name);
+  };
+  const it = home(level);
   const shown = home(outside ? (over ?? level) : level);
   return (
     <main className={`tw ${ready ? "ready" : ""} ${outside ? "out" : end ? "end" : "in"} ${moving ? "moving" : ""} ${moved ? "moved" : ""}`}>
@@ -116,7 +141,22 @@ export default function TowerTour() {
         </section>
       )}
 
-      {ready && (
+      {ready && rise && (
+        <section className="tw-rise">
+          <p className="tw-count" aria-hidden="true" data-on={rise.floors > 0}>
+            <b>{String(rise.floors).padStart(2, "0")}</b>
+            <span>{rise.floors === 1 ? "floor" : "floors"}</span>
+          </p>
+          <h1 key={rise.says} aria-live="polite">
+            {rise.says}
+          </h1>
+          <button className="tw-plain" onClick={() => tower.current?.skip()}>
+            Skip
+          </button>
+        </section>
+      )}
+
+      {ready && !rise && (
         <>
           <div className="tw-tag" ref={tag} aria-hidden="true">
             <p>
@@ -151,6 +191,14 @@ export default function TowerTour() {
                 <h2>That was {home(level).name.toLowerCase()}</h2>
                 <p>Skerryvane isn&apos;t real. We could build a walk like this for a place that is.</p>
               </div>
+            )}
+            {!outside && !end && (
+              <button className="tw-back" onClick={() => tower.current?.leave()}>
+                <svg viewBox="0 0 16 16" aria-hidden="true">
+                  <path d="M10 3 5 8l5 5" />
+                </svg>
+                Back outside
+              </button>
             )}
             {!outside && !end && (
               <p className="tw-here" aria-live="polite">
@@ -196,20 +244,71 @@ export default function TowerTour() {
               <button className="tw-plain" aria-pressed={playing} onClick={() => tower.current?.play(!playing)}>
                 {playing ? "Pause" : "Show me round"}
               </button>
-              {!outside && (
+              {!outside && !end && (
+                <button className="tw-main" onClick={() => setSheet("visit")}>
+                  Book a visit
+                </button>
+              )}
+              {end && (
                 <button className="tw-plain" onClick={() => tower.current?.leave()}>
-                  {end ? "Start again" : "Back outside"}
+                  Start again
                 </button>
               )}
             </div>
-            {outside && !moved && (
-              <p className="tw-hint">
-                <span className="tw-touch">Or swipe up to fly in</span>
-                <span className="tw-mouse">Or scroll to fly in</span>
-              </p>
+            {outside && (
+              <div className="tw-foot">
+                {!moved && (
+                  <p className="tw-hint">
+                    <span className="tw-touch">Or swipe up to fly in</span>
+                    <span className="tw-mouse">Or scroll to fly in</span>
+                  </p>
+                )}
+                {!calm && (
+                  <button className="tw-again" onClick={() => tower.current?.build()}>
+                    Watch it go up again
+                  </button>
+                )}
+              </div>
             )}
             {!outside && !end && !walked && <p className="tw-hint tw-mouse">Walk with W, A, S and D. Drag to look round.</p>}
           </section>
+
+          {!outside && !end && (
+            <aside className="tw-map" aria-label="Floor plan">
+              <FloorPlan here={STOPS[stop]} names={false} you={you} onRoom={(name) => (matchMedia("(pointer: fine) and (min-width: 901px)").matches ? visit(name) : setSheet("plan"))} />
+              <button onClick={() => setSheet("plan")}>Floor plan</button>
+            </aside>
+          )}
+          {sheet === "plan" && (
+            <Sheet name={`Floor plan, ${it.name}`} className="tw-floor" onClose={() => setSheet(null)}>
+              <FloorPlan here={STOPS[stop]} names you={youBig} onRoom={visit} />
+              <div className="tw-about">
+                <h2>{it.name}</h2>
+                <p>
+                  {height(level)} m above the water. {it.taken ? "Taken." : `${pounds(it.price)}, example price.`}
+                </p>
+                <ul>
+                  {ROOMS.map((r) => (
+                    <li key={r.name}>
+                      <button aria-current={r.name === STOPS[stop] || undefined} onClick={() => visit(r.name)}>
+                        <span>{r.name}</span>
+                        <span>{sizeOf(r) ? `${sizeOf(r)} m²` : r.name === "Terrace" ? `${SIZES.outside} m² in all` : `Pool ${SIZES.pool}`}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                <div className="tw-bar">
+                  <button className="tw-main" onClick={() => setSheet("visit")}>
+                    Book a visit
+                  </button>
+                  <button className="tw-plain" onClick={() => void keepPlan(level)}>
+                    Download the plan
+                  </button>
+                </div>
+              </div>
+            </Sheet>
+          )}
+          {sheet === "visit" && <BookVisit level={level} onLevel={(l) => tower.current?.pick(l)} onClose={() => setSheet(null)} />}
         </>
       )}
     </main>

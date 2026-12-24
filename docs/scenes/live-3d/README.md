@@ -12,7 +12,9 @@ Source for demo.gainwright.ai/school, /garden-rooms, /tower, /site-jobs and /lof
 
 The page code is in `lib/live3d` (shared), `lib/school`, `lib/garden`, `lib/tower`, `lib/site` and `lib/loft`.
 
-The tower (`tower.py`) is one home, lit here, in a building, bay, hills and town that the page draws itself (`lib/tower/building.ts` and `world.ts`). Before baking, run `make_dusk.py` for its sky and `make_prints.py` for its pictures. After `pack.mjs`, run `python3 tower_trees.py <website>/public/scenes`. The walls in `tower.py` and `lib/tower/plan.ts` have to match.
+The tower (`tower.py`) is one home, lit here, in a building, bay, hills and town that the page draws itself (`lib/tower/building.ts` and `world.ts`). Before baking, run `make_dusk.py` for its sky and `make_prints.py` for its pictures. After `pack.mjs`, run `python3 tower_trees.py <website>/public/scenes`. The walls in `tower.py` and `lib/tower/plan.ts` have to match, and so do the floor plan's furniture and doors (`lib/tower/drawing.ts`).
+
+The tower going up when the page opens is all drawn by the page. `lib/tower/rise.ts` is its timing, `site.ts` is the crane, netting and cloud, and each part in `building.ts` waits for its floor's turn. It has to end on the page's own first view. Change it and `tests/tower-build.test.ts` checks that. The page has a button to watch it again, and anyone who has asked for less motion starts at the finished tower.
 
 The building site (`yard.py`) is Brace & Ledger's, the recruiter demo. It wants its own downloads (`fetch_site.py`) and its sky and drawings (`yard_art.py`), and `cars.py` for the cars, then: bake, `mend.py yard`, `mats.py yard`, `yard_extra.py`, `pack.mjs`, `pack_cars.mjs ../out/cars <website>/public/scenes/site-jobs`, `tower_trees.py <website>/public/scenes site-jobs`. The crane, the digger and the vehicles are other people's models under CC BY 4.0 (`heavy.py`, `cars.py`): `ATTRIBUTION.md` says whose, and the page links to the same list. The page draws the sky, streets and town (`lib/site/world.ts`) and the traffic (`lib/site/traffic.ts`) and turns the crane, so the crane's top, its cab glass and its load are saved from the point they turn on (`MOVED`). The sum for the blue of the sky is in `yard_art.py` and `lib/site/glsl.ts`: change both. Where the jobs stand is in `lib/site/jobs.ts`, and what a flight has to go round is in `lib/site/path.ts`: move something in the model and those want checking (`tests/site.test.ts`).
 
@@ -27,6 +29,7 @@ Things that go wrong:
 - Blender darkens a texel by how much of it a wall covers, which leaves dark or speckled lines along every edge. `oidn_run.py` divides that out.
 - In a dim room many texels are black by chance. Count them as light of nought, not as gaps, or the wall comes out blotchy.
 - A tree that fades out of the way leaves a black patch where its trunk stood. `redo.py` fills it on the ground.
+- In a shader, compare floors with a gap (`abs( vF - pick ) < 0.5`), never `==`: the number arrives a hair off and the surface goes to speckles. A plain `normalize` of something with no length gives white blots.
 - Light kept at the corners of furniture is grainy with few samples, and a sofa looks like crumpled foil. The tower uses 400 and then `SOFTEN`.
 - The ends of a crane's braces are inside the posts they are welded to, so with no corners in between a brace bakes black from end to end. `heavy.cut` adds some.
 - Lettering on the digger is set into its panels like tiles. Taking it out leaves holes in the shape of the letters, so `heavy.py` paints it the colour of the panel instead.

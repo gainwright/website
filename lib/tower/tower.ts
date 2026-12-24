@@ -1,12 +1,14 @@
 import * as THREE from "three";
 import { Rail, type Key } from "@/lib/live3d/rail";
 import { Stage, at, type View } from "@/lib/live3d/stage";
-import { building, trees, type Marks } from "./building";
+import { DONE, building, trees, type Marks } from "./building";
 import { HOMES, STOREY, home, levelY } from "./homes";
 import { fireMesh, paneMaterial, poolMesh } from "./own";
 import { EAST, SOUTH, WEST, inRoom, inSuite, onTerrace } from "./plan";
 import { PLACES } from "./places";
+import { SECS, frame, poured, says } from "./rise";
 import { inside, route, stroll, type Solid } from "./route";
+import { Site } from "./site";
 import { Water, world, type Shared } from "./world";
 
 const BASE = "/scenes/tower/";
@@ -17,7 +19,7 @@ const WHEEL = 0.018;
 const PACE = 2.5;
 const RUN = 4.4;
 type File = { SOLID: Solid[] };
-type Tell = { onStop: (i: number) => void; onLevel: (level: number) => void; onOver: (level: number | null) => void; onPlay: (on: boolean) => void; onTouch: () => void; onMoving: (on: boolean) => void };
+type Tell = { onStop: (i: number) => void; onLevel: (level: number) => void; onOver: (level: number | null) => void; onPlay: (on: boolean) => void; onTouch: () => void; onMoving: (on: boolean) => void; /** The tower going up: how many floors, and what to say. Null once it is up. */ onRise: (now: { floors: number; says: string } | null) => void };
 
 export const STOPS = ["The tower", ...PLACES.map((p) => p.name), "From the water"];
 /** Rooms you can see from each place, with a spot on the floor to mark them by. */
@@ -37,7 +39,7 @@ export class Tower {
   /** Where the home is, in levels. It passes through the ones between when it moves. */
   private now = HOMES;
   private u!: Shared;
-  private marks: Marks = { own: { value: HOMES }, pick: { value: 0 }, bright: { value: 0 } };
+  private marks: Marks = { own: { value: HOMES }, pick: { value: 0 }, bright: { value: 0 }, rise: { value: DONE }, lights: { value: DONE }, site: { value: 0 } };
   private room = { cube: { value: null as THREE.CubeTexture | null }, at: { value: new THREE.Vector3() }, lo: { value: new THREE.Vector3() }, hi: { value: new THREE.Vector3() }, inside: { value: 0 } };
   private cube?: THREE.WebGLCubeRenderTarget;
   private water!: Water;
@@ -86,7 +88,7 @@ export class Tower {
   }
   /** What the water doesn't show: things you couldn't make out in it. */
   private hidden() {
-    return [this.own, this.ring, ...this.homeParts()];
+    return [this.own, this.ring, ...this.homeParts(), ...(this.site ? [this.site.unseen] : [])];
   }
   private homeParts() {
     return [...this.stage.parts.values()];
@@ -105,9 +107,11 @@ export class Tower {
     sky.needsUpdate = true;
     this.u = { sky: { value: sky }, skyTop: { value: s.file.sky.max }, time: { value: 0 } };
     const b = building(this.u, this.marks, s.phone);
-    const w = world(this.u, s.phone, b.lamps);
+    const w = world(this.u, s.phone);
+    this.glow = b.glow;
+    this.site = new Site(this.u, this.marks, s.renderer);
     this.water = new Water(this.u, s.phone ? 0.4 : 0.5);
-    s.scene.add(w.group, b.group, this.water.mesh);
+    s.scene.add(w.group, b.group, this.water.mesh, this.site.group);
     await s.trees(trees());
     for (const k of [0, 1]) {
       const t = s.parts.get(`trees${k}`) as THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
@@ -115,6 +119,8 @@ export class Tower {
       // Too low to hide the tower, so they don't fade out of the way, which looks like a cloud of dots.
       t.material.uniforms.clear = { value: new THREE.Vector4() };
       s.parts.delete(`trees${k}`);
+      const place = t.geometry.getAttribute("place") as THREE.InstancedBufferAttribute;
+      this.wood.push({ place, full: Float32Array.from(place.array) });
     }
     this.own.add(poolMesh(this.u), fireMesh(this.u, s.phone));
     s.scene.add(this.own);
@@ -131,12 +137,81 @@ export class Tower {
     for (const [z, v] of [["in", 3.7], ["suite", 4.4], ["out", 1.9]] as const) s.gain(z, v, true);
     this.put();
     await s.warm((p) => onProgress(0.8 + 0.18 * p));
+    this.site!.group.visible = false;
     this.probe();
     this.marks.pick.value = this.level;
     onProgress(1);
+    if (!s.still) this.build();
     s.go();
   }
+
+  // ---- the opening
+
+  private site?: Site;
+  private glow?: THREE.Object3D;
+  private wood: { place: THREE.InstancedBufferAttribute; full: Float32Array }[] = [];
+  /** Seconds into the tower going up, or null when it is up. */
+  private clock: number | null = null;
+  private hurry = false;
+  private told = "";
+  get rising() {
+    return this.clock !== null;
+  }
+  /** Takes the tower down to an empty quay and builds it again. */
+  build() {
+    const s = this.stage;
+    if (s.mode !== "orbit" || this.rising || !this.site) return;
+    this.play(false);
+    this.hoverAt(null);
+    this.held.clear();
+    this.rail = this.trip = undefined;
+    this.clock = 0;
+    this.hurry = false;
+    this.told = "";
+    this.marks.bright.value = 0;
+    this.raise(0);
+    s.wake();
+  }
+  /** On to the end, quickly rather than all at once. */
+  skip() {
+    this.hurry = true;
+    this.stage.wake();
+  }
+  private raise(dt: number) {
+    if (this.clock === null || !this.site) return;
+    const s = this.stage;
+    this.clock = Math.max(0, this.clock + dt * (this.hurry ? 7 : 1));
+    const t = this.clock;
+    const over = t >= SECS;
+    const o = s.opts.orbit;
+    const f = frame(t, { az: o.az, el: o.el, dist: o.dist, y: o.target.y });
+    s.pose(f.view.az, f.view.el, f.view.dist, f.view.y);
+    const m = this.marks;
+    m.rise.value = over ? DONE : f.rise;
+    m.lights.value = over ? DONE : f.lights;
+    m.site.value = f.site;
+    // The home that was lit in Blender takes its place once the lights around it are on.
+    const home = f.lights > HOMES + 2;
+    for (const p of [...this.homeParts(), this.own]) p.visible = home;
+    m.own.value = home ? this.now : -9;
+    this.glow!.visible = f.lights > 1;
+    for (const { place, full } of this.wood) {
+      const grown = 1 - f.site;
+      const ground = (s.opts.ground ?? 0) - 0.1;
+      for (let i = 0; i < full.length; i += 4) (place.array[i + 1] = ground + (full[i + 1] - ground) * grown, place.array[i + 3] = full[i + 3] * grown);
+      place.needsUpdate = true;
+    }
+    this.site.group.visible = !over;
+    if (!over) this.site.set(f, s.camera);
+    const now = { floors: poured(f.rise), says: says(t) };
+    const key = over ? "over" : now.floors + now.says;
+    if (key !== this.told) ((this.told = key), this.tell.onRise(over ? null : now));
+    if (over) this.clock = null;
+    s.wake();
+  }
+
   dispose() {
+    this.site?.dispose();
     this.water?.dispose();
     this.cube?.dispose();
     this.stage.dispose();
@@ -172,6 +247,7 @@ export class Tower {
 
   /** Picks a level. From outside it lights up; from inside the room rides there, with you in it. */
   pick(level: number) {
+    if (this.rising) return;
     const l = THREE.MathUtils.clamp(Math.round(level), 1, HOMES);
     if (l === this.level) return;
     this.play(false);
@@ -402,13 +478,17 @@ export class Tower {
     if (best !== this.at) this.tell.onStop((this.at = best));
   }
   private pull(share: number | null) {
+    // While it goes up, a swipe moves the building work along, or back.
+    if (this.clock !== null) return void (this.clock += (share ?? 0) * SWIPE * 0.7);
     if (share === null) return (this.trip?.rail ?? this.rail)?.release();
     this.aboard(share)?.push(share * SWIPE, true);
   }
   private wheel(px: number) {
+    if (this.clock !== null) return void (this.clock += px * 0.004);
     this.aboard(px)?.push(px * WHEEL, false);
   }
   go(i: number) {
+    if (this.rising) return;
     this.play(false);
     const n = THREE.MathUtils.clamp(i, 0, STOPS.length - 1);
     this.strayed = false;
@@ -476,7 +556,7 @@ export class Tower {
   private playing = false;
   private rest = 0;
   play(on: boolean) {
-    if (this.playing === on) return;
+    if (this.playing === on || (on && this.rising)) return;
     this.playing = on;
     this.tell.onPlay(on);
     this.rest = 0;
@@ -553,6 +633,7 @@ export class Tower {
   private hover(ray: THREE.Ray | null) {
     const s = this.stage;
     const el = s.renderer.domElement;
+    if (this.rising) return void (el.style.cursor = "default");
     if (s.mode === "orbit") {
       const l = ray && this.hit(ray);
       this.hoverAt(l);
@@ -568,6 +649,7 @@ export class Tower {
   }
   private tap(ray: THREE.Ray) {
     const s = this.stage;
+    if (this.rising) return;
     if (s.mode === "orbit") {
       const l = this.hit(ray);
       if (l) this.enter(l);
@@ -589,6 +671,7 @@ export class Tower {
   /** W, A, S and D or the arrows. From outside, W flies in and A and D go round. */
   key(code: string, again = false) {
     const s = this.stage;
+    if (this.rising) return /^(Escape|Space|Enter|Key[WASD]|Arrow|Page)/.test(code) && (this.skip(), true);
     if (code === "Escape" && s.mode !== "orbit") return (this.leave(), true);
     if (code === "PageDown" || code === "PageUp") return (this.step(code === "PageDown" ? 1 : -1), true);
     if (code.startsWith("Shift")) return (this.held.add("Shift"), false);
@@ -661,10 +744,18 @@ export class Tower {
       return q ? [{ ...q, name }] : [];
     });
   }
+  /** Where you are on the plan, and which way you are facing in degrees clockwise from north. Null when you aren't in the home. */
+  spot() {
+    const s = this.stage;
+    const c = s.camera.position;
+    if (s.mode === "orbit" || !inside(c.x, -c.z) || Math.abs(c.y - levelY(this.now) - EYE) > 1.6) return null;
+    const d = s.camera.getWorldDirection(new THREE.Vector3());
+    return { x: c.x, y: -c.z, turn: THREE.MathUtils.radToDeg(Math.atan2(d.x, -d.z)) };
+  }
   /** The edge of the level picked out, on the side you are looking from. */
   tag() {
     const s = this.stage;
-    if (s.mode !== "orbit") return null;
+    if (s.mode !== "orbit" || this.rising) return null;
     const l = this.over ?? this.level;
     const c = s.camera.position;
     const a = Math.atan2(c.x, c.z);
@@ -681,6 +772,7 @@ export class Tower {
   private frame(dt: number) {
     if (!this.water) return;
     const s = this.stage;
+    this.raise(dt);
     this.arrive();
     this.along();
     this.show(dt);
@@ -693,7 +785,7 @@ export class Tower {
     const y = levelY(this.now);
     const inside = c.y > y - 0.5 && c.y < y + 3 && (inRoom(c.x, -c.z) || inSuite(c.x, -c.z)) ? 1 : 0;
     this.room.inside.value += (inside - this.room.inside.value) * (1 - Math.exp(-dt * 5));
-    const lit = s.mode === "orbit" ? 1 : 0;
+    const lit = s.mode === "orbit" && !this.rising ? 1 : 0;
     this.marks.bright.value += (lit - this.marks.bright.value) * (1 - Math.exp(-dt * 6));
     const moving = s.mode === "rail" || s.mode === "fly" || this.riding;
     if (moving !== this.moving) this.tell.onMoving((this.moving = moving));
