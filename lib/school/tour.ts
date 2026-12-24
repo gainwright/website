@@ -10,6 +10,8 @@ type Tell = {
   onScore: (s: { in: number; of: number }) => void;
 };
 const BASE = "/scenes/school/";
+/** Furniture heavy enough to have a lighter copy, made by docs/scenes/live-3d/scripts/lite.mjs. */
+const LITE = ["classroom_props", "ext_props", "lab_props", "library_props", "lobby_props"];
 const ZONES = ["classroom", "lab", "library", "hall", "lobby"];
 /** How bright each zone is, seen from outside, with the roof off, and from inside a room. */
 const LIGHT = { out: { out: 1.15, sky: 1, room: 2.1 }, open: { out: 1.1, sky: 1, room: 2.6 }, in: { out: 1.55, sky: 1.35, room: 3 } };
@@ -50,6 +52,7 @@ export class Tour {
     const el = THREE.MathUtils.degToRad(36);
     this.stage = new Stage(host, {
       base: BASE,
+      lite: LITE,
       zoneOf: (p) => ZONES.find((z) => p.startsWith(z)) ?? "out",
       sun: at(Math.sin(az) * Math.cos(el), Math.cos(az) * Math.cos(el), Math.sin(el)),
       middle: at(18, 8),
@@ -73,17 +76,25 @@ export class Tour {
 
   async start(onProgress: (s: number) => void) {
     const s = this.stage;
-    await s.start(onProgress);
+    await s.start((q) => onProgress(q * 0.75));
     const f = s.file as unknown as { TREES: [number, number, number, number][]; SEATS: Record<string, number[][]>; HOOPS: number[][] };
     await s.trees([...f.TREES.map(([x, y, size, kind]) => ({ x, y, size, kind })), ...farTrees()]);
     await s.field("grass", 1.92, 2.6, [112, 142]);
     for (const r of ROOMS)
       if (r.seats) for (const [x, y, row, n] of f.SEATS[r.id] ?? []) this.seats.push({ x, y, name: r.seats.label(row, n), look: r.seats.look, eye: r.seats.eye, room: r.id });
     for (const a of ARMCHAIRS) this.seats.push({ x: a.at[0], y: a.at[1], name: "An armchair", look: a.look, eye: 1.08, room: "library" });
-    for (const r of ROOMS) s.probe(r.id, at(...r.probe), at(r.box[0], r.box[4], r.box[2]), at(r.box[3], r.box[1], r.box[5]));
+    await s.warm((q) => onProgress(0.75 + 0.15 * q));
+    for (const [i, r] of ROOMS.entries()) {
+      s.probe(r.id, at(...r.probe), at(r.box[0], r.box[4], r.box[2]), at(r.box[3], r.box[1], r.box[5]));
+      onProgress(0.9 + (0.08 * (i + 1)) / ROOMS.length);
+      await s.breath();
+    }
+    await this.pump();
+    // Again, now that the rooms have their own reflections.
+    await s.warm(() => {});
     this.light(true);
     onProgress(1);
-    s.wake();
+    s.go();
   }
   dispose() {
     this.stage.dispose();
@@ -122,8 +133,13 @@ export class Tour {
       s.roofTo = 0;
       this.tell.onRoof(false);
       this.show(r);
+      void full.then((put) => this.room === r && put && ((this.close = put), put(true)));
     });
+    // Fetched on the way down, and put in place on arrival.
+    const full = s.full(LITE.filter((p) => p.startsWith(r.id) || (r.id === "lobby" && p.startsWith("library")))).catch(() => null);
   }
+  /** Swaps the room you're in back to its light copy. */
+  private close?: (on: boolean) => void;
   leave() {
     const s = this.stage;
     if (!this.room) return;
@@ -139,6 +155,8 @@ export class Tour {
   }
   /** Only the room you're in and what you can see from it. */
   private show(r: Room | null) {
+    this.close?.(false);
+    this.close = undefined;
     for (const [n, o] of this.stage.parts) {
       const z = ZONES.find((q) => n.startsWith(q));
       o.visible = !r || !z || z === r.id || z === "lobby" || r.id === "lobby";
@@ -232,16 +250,20 @@ export class Tour {
 
   // ---- basketball
 
-  async shoot() {
+  /** Gets the ball ready before it is wanted, so the first shot doesn't stutter. */
+  private async pump() {
+    const map = await new THREE.TextureLoader().loadAsync(`${BASE}tex/ball.webp`);
+    map.colorSpace = THREE.SRGBColorSpace;
+    this.ball = new THREE.Mesh(new THREE.SphereGeometry(0.121, 40, 28), ballMaterial(map));
+    this.ball.visible = false;
+    this.stage.scene.add(this.ball);
+    this.stage.renderer.initTexture(map);
+  }
+  shoot() {
     const s = this.stage;
     if (this.toss && !this.toss.through) return;
     if (s.mode !== "stand") return;
-    if (!this.ball) {
-      const map = await new THREE.TextureLoader().loadAsync(`${BASE}tex/ball.webp`);
-      map.colorSpace = THREE.SRGBColorSpace;
-      this.ball = new THREE.Mesh(new THREE.SphereGeometry(0.121, 40, 28), ballMaterial(map));
-      s.scene.add(this.ball);
-    }
+    if (!this.ball) return;
     const cam = s.camera;
     const dir = cam.getWorldDirection(new THREE.Vector3());
     const hoops = (s.file as unknown as { HOOPS: [number, number, number][] }).HOOPS.map((h) => at(...h));
