@@ -1,22 +1,21 @@
 "use client";
 
-import { useEffect, useReducer, useRef, useState, type FormEvent, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type PointerEvent } from "react";
 import AllDemos from "@/components/AllDemos";
-import { Arrow, Client, Recruiter, SIDES, type Side } from "@/components/site/Sides";
-import { act, PEOPLE, standing, terms, type Person } from "@/lib/site/desk";
-import { JOBS, pounds, type Note } from "@/lib/site/jobs";
+import { JOBS, pounds, type Job, type Note } from "@/lib/site/jobs";
 import type { Site } from "@/lib/site/site";
 
 const LAST = JOBS.length + 1;
 const PINS = 6;
 const secs = (n: number) => (n < 60 ? `${Math.round(n)} seconds` : `${Math.floor(n / 60)} min ${Math.round(n % 60)} s`);
 
-/** Someone to follow, for a recruiter who only wants to see how it goes. The number is one that is kept for made-up people. */
-const EXAMPLE = { name: "Jo Brennan", phone: "07700 900123" };
-/** The job that shows it best: the longest open, and the one with a crane to drive. */
-const FOLLOW = JOBS.length;
+const Arrow = ({ back }: { back?: boolean }) => (
+  <svg viewBox="0 0 16 16" aria-hidden="true">
+    <path d={back ? "M10 3 5 8l5 5" : "m6 3 5 5-5 5"} />
+  </svg>
+);
 
-/** The whole page: a building site and the six jobs going on it, for whoever wants one, the recruiter and the recruiter's client. */
+/** A construction recruiter's website. The whole page is a building site: hire someone for yours, or look round the jobs on this one and apply. */
 export default function SiteJobs() {
   const host = useRef<HTMLDivElement>(null);
   const site = useRef<Site | null>(null);
@@ -27,18 +26,10 @@ export default function SiteJobs() {
   const [playing, setPlaying] = useState(false);
   const [moving, setMoving] = useState(false);
   const [moved, setMoved] = useState(false);
-  const [seen, setSeen] = useState<number[]>([]);
   const [note, setNote] = useState<Note | null>(null);
   const [landed, setLanded] = useState<number | null>(null);
   const [form, setForm] = useState(false);
   const [list, setList] = useState(false);
-  const [side, setSide] = useState<Side>("candidate");
-  const [people, move] = useReducer(act, PEOPLE);
-  /** The job that the recruiter or the client has open. */
-  const [open, setOpen] = useState(0);
-  /** Off to the job to follow someone through it: the form opens by itself when we get there. */
-  const [follow, setFollow] = useState(false);
-  const pick = useRef<(i: number) => void>(() => {});
   const opener = useRef<HTMLButtonElement>(null);
   /** Once you have a stick in your hand you know what they do. */
   const [driven, setDriven] = useState(false);
@@ -63,7 +54,6 @@ export default function SiteJobs() {
             if (on) setNote(null);
           },
           onLand: setLanded,
-          onPick: (i) => pick.current(i),
         });
         site.current = s;
         s.onPins = () => {
@@ -93,35 +83,8 @@ export default function SiteJobs() {
     };
   }, []);
 
-  const see = (to: Side, job = open) => {
-    const s = site.current;
-    setSide(to);
-    setOpen(job);
-    setForm(false);
-    setList(false);
-    setNote(null);
-    setFollow(false);
-    history.replaceState(null, "", to === "candidate" ? location.pathname : `${location.pathname}?side=${to}`);
-    s?.outside(to !== "candidate", innerWidth <= 900 || innerWidth / innerHeight < 1.1 ? 2.9 : 1.7);
-    if (to === "candidate" && job) s?.go(job);
-  };
-  useEffect(() => {
-    pick.current = (i) => (side === "candidate" ? site.current?.go(i) : setOpen(i));
-    const s = site.current;
-    if (!s) return;
-    const late = (i: number) => innerWidth < 600 ? JOBS[i - 1].short : JOBS[i - 1].name + (standing(people, i).mood === "done" ? ", filled" : `, ${terms(i).open} days`);
-    s.label = side === "recruiter" ? late : undefined;
-    s.stage.wake();
-  }, [side, people, state]);
-  // A link can open on either of the other sides.
-  useEffect(() => {
-    const to = new URLSearchParams(location.search).get("side") as Side;
-    if (state === "ready" && SIDES.includes(to) && to !== "candidate") see(to, 0);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state]);
-
   const crane = stop === JOBS.length;
-  const showAll = () => (site.current?.play(false), setForm(false), setNote(null), setList(true));
+  const open = () => (site.current?.play(false), setForm(false), setNote(null), setList(true));
   const shut = () => {
     setList(false);
     requestAnimationFrame(() => opener.current?.focus({ preventScroll: true }));
@@ -132,7 +95,6 @@ export default function SiteJobs() {
       if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|SELECT/.test((e.target as HTMLElement).tagName)) return;
       if (e.key === "Escape" && form) return setForm(false);
       if (list) return void (e.key === "Escape" && shut());
-      if (side !== "candidate") return void (e.key === "Escape" && setOpen(0));
       const k = KEYS[e.key.length === 1 ? e.key.toLowerCase() : e.key];
       if (crane && k) return (site.current?.hold(k), setDriven(true), e.preventDefault());
       if (site.current?.key(e.key)) e.preventDefault();
@@ -147,20 +109,11 @@ export default function SiteJobs() {
       removeEventListener("keydown", down);
       removeEventListener("keyup", up);
     };
-  }, [crane, form, list, side]);
-  // A job counts as looked at once you have got there.
-  useEffect(() => {
-    if (stop > 0 && stop < LAST && !moving) setSeen((s) => (s.includes(stop) ? s : [...s, stop]));
-  }, [stop, moving]);
-  useEffect(() => {
-    if (follow && stop === FOLLOW && !moving) setForm(true);
-  }, [follow, stop, moving]);
-
+  }, [crane, form, list]);
   const ready = state === "ready";
-  const mine = side === "candidate";
   const outside = stop === 0;
-  const end = mine && stop === LAST;
-  const job = mine ? JOBS[stop - 1] : undefined;
+  const end = stop === LAST;
+  const job = JOBS[stop - 1];
   const stick = (name: string, h: { slew: -1 | 1 } | { hook: -1 | 1 }, d: string) => {
     const off = () => site.current?.hold("slew" in h ? { slew: 0 } : { hook: 0 });
     return (
@@ -184,22 +137,15 @@ export default function SiteJobs() {
   };
 
   return (
-    <main className={`sj ${ready ? "ready" : ""} ${outside ? "out" : end ? "end" : "in"} ${moving ? "moving" : ""} ${form || list ? "asking" : ""} ${side}`}>
+    <main className={`sj ${ready ? "ready" : ""} ${outside ? "out" : end ? "end" : "in"} ${moving ? "moving" : ""} ${form || list ? "asking" : ""}`}>
       <div className="sj-stage" ref={host} />
       <div className="sj-shade" aria-hidden="true" />
 
       <header className="sj-top">
         <AllDemos />
-        <button className="sj-brand" onClick={() => (mine ? site.current?.leave() : setOpen(0))} aria-label="Brace & Ledger, back outside">
+        <button className="sj-brand" onClick={() => site.current?.leave()} aria-label="Brace & Ledger, back outside">
           Brace &amp; Ledger
         </button>
-        <div className="sj-sides" role="group" aria-label="Whose side to see it from">
-          {SIDES.map((v) => (
-            <button key={v} disabled={!ready} aria-pressed={side === v} onClick={() => side !== v && see(v, v === "candidate" ? 0 : open || (job ? stop : 0))}>
-              {v[0].toUpperCase() + v.slice(1)}
-            </button>
-          ))}
-        </div>
         <a href="https://gainwright.ai/book">
           <span>A made-up recruiter, by Gainwright.</span> <b>Want one<span> for yours</span>?</b>
         </a>
@@ -218,15 +164,14 @@ export default function SiteJobs() {
 
       {ready && (
         <>
-          <div className={`sj-pins ${!mine || outside || end ? "jobs" : "notes"}`}>
+          <div className={`sj-pins ${outside || end ? "jobs" : "notes"}`}>
             {Array.from({ length: PINS }, (_, i) => (
               <button
                 key={i}
                 hidden
                 ref={(b) => void (pins.current[i] = b)}
-                className={side === "recruiter" ? standing(people, i + 1).mood : undefined}
-                aria-pressed={!mine ? open === i + 1 : job ? note === job.notes[i] : undefined}
-                onClick={() => (job ? setNote((n) => (n === job.notes[i] ? null : job.notes[i])) : pick.current(i + 1))}
+                aria-pressed={!outside && !end ? note === job?.notes[i] : undefined}
+                onClick={() => (outside || end ? site.current?.go(i + 1) : setNote((n) => (n === job.notes[i] ? null : job.notes[i])))}
               >
                 <i />
                 <span />
@@ -234,7 +179,7 @@ export default function SiteJobs() {
             ))}
           </div>
 
-          {job && crane && !moving && !list && landed === null && (
+          {crane && !moving && !list && landed === null && (
             <div className="sj-sticks">
               <div>
                 {stick("Swing left", { slew: 1 }, "M10 3 5 8l5 5")}
@@ -247,7 +192,7 @@ export default function SiteJobs() {
             </div>
           )}
 
-          {job && crane && !moving && !form && !list && (landed !== null || !driven) && (
+          {crane && !moving && !form && !list && (landed !== null || !driven) && (
             <p className="sj-note sj-try" role="status">
               {landed === null ? (
                 <>
@@ -261,40 +206,27 @@ export default function SiteJobs() {
             </p>
           )}
 
-          {mine && (outside || end) && !list && (
+          {(outside || end) && !list && !form && (
             <section className="sj-dock">
               <div className="sj-hello" key={stop}>
-                {outside ? <h1>Let them stand in the job before they apply</h1> : <h2>Six jobs, one site</h2>}
-                <p>{outside ? "For construction recruiters. Follow one person from applying to an interview, from all three sides." : "The recruiter, the jobs and the pay are made up. We could build this for the sites you're filling."}</p>
+                {outside ? <h1>The right people on your site</h1> : <h2>Short of someone on yours?</h2>}
+                <p>{outside ? "Managers, trades and plant operators for building sites across London." : "Tell us who you need and we'll ring you back today."}</p>
               </div>
               <div className="sj-bar">
-                {outside ? (
-                  <>
-                    <button className="sj-main" onClick={() => (site.current?.go(FOLLOW), setFollow(true))}>
-                      Follow one hire
-                    </button>
-                    <button className="sj-plain" ref={opener} onClick={showAll}>
-                      All six jobs
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <a className="sj-main" href="https://gainwright.ai/book">
-                      Book a call
-                    </a>
-                    <button className="sj-plain" ref={opener} onClick={showAll}>
-                      All jobs
-                    </button>
-                  </>
-                )}
+                <button className="sj-main" onClick={() => (site.current?.play(false), setForm(true))}>
+                  Hire someone
+                </button>
+                <button className="sj-plain" ref={opener} onClick={open}>
+                  See the jobs
+                </button>
                 <button className="sj-plain" aria-pressed={playing} onClick={() => site.current?.play(!playing)}>
                   {playing ? "Pause" : "Show me round"}
                 </button>
               </div>
               {outside && !moved && (
                 <p className="sj-hint">
-                  <span className="sj-touch">Or swipe up to go round them all</span>
-                  <span className="sj-mouse">Or scroll to go round them all</span>
+                  <span className="sj-touch">Or swipe up to walk the site</span>
+                  <span className="sj-mouse">Or scroll to walk the site</span>
                 </p>
               )}
             </section>
@@ -329,8 +261,8 @@ export default function SiteJobs() {
                 </dl>
               </div>
               <div className="sj-bar">
-                <button className="sj-main" onClick={() => (site.current?.play(false), setFollow(false), setForm(true))}>
-                  Put me forward
+                <button className="sj-main" onClick={() => (site.current?.play(false), setForm(true))}>
+                  Apply now
                 </button>
                 {playing ? (
                   <button className="sj-plain" onClick={() => site.current?.play(false)}>
@@ -346,7 +278,7 @@ export default function SiteJobs() {
                     </button>
                   </span>
                 )}
-                <button className="sj-plain" ref={opener} onClick={showAll}>
+                <button className="sj-plain" ref={opener} onClick={open}>
                   All jobs
                 </button>
               </div>
@@ -358,7 +290,6 @@ export default function SiteJobs() {
               here={stop}
               onPick={(i) => {
                 setList(false);
-                setFollow(false);
                 if (i !== stop) site.current?.go(i);
               }}
               onOut={outside ? undefined : () => (setList(false), site.current?.leave())}
@@ -366,21 +297,7 @@ export default function SiteJobs() {
             />
           )}
 
-          {job && form && (
-            <Forward
-              key={job.id}
-              stop={stop}
-              example={follow}
-              onClose={() => (setForm(false), setFollow(false))}
-              onSend={(p) => {
-                move({ do: "apply", person: { ...p, id: `mine-${stop}`, job: stop, stood: seen.includes(stop), landed: crane && landed !== null ? landed : undefined, stage: "in", mine: true } });
-                see("recruiter", stop);
-              }}
-            />
-          )}
-
-          {side === "recruiter" && <Recruiter list={people} job={open} onJob={setOpen} onAct={move} onSide={see} />}
-          {side === "client" && <Client key={open} list={people} job={open} onJob={setOpen} onAct={move} onSide={see} />}
+          {form && (job ? <Apply key={job.id} job={job} landed={crane ? landed : null} onClose={() => setForm(false)} onMore={open} /> : <Hire onClose={() => setForm(false)} />)}
         </>
       )}
     </main>
@@ -421,7 +338,7 @@ function All({ here, onPick, onOut, onClose }: { here: number; onPick: (i: numbe
         ))}
       </ul>
       <footer>
-        {onOut && <button onClick={onOut}>See the whole site</button>}
+        {onOut ? <button onClick={onOut}>See the whole site</button> : <small>The jobs and pay are made up.</small>}
         <a href="/scenes/site-jobs/credits.txt" target="_blank" rel="noreferrer">
           3D model credits
         </a>
@@ -430,60 +347,111 @@ function All({ here, onPick, onOut, onClose }: { here: number; onPick: (i: numbe
   );
 }
 
-/** Putting yourself forward. It lands on the recruiter's side of the page, and nothing typed here goes any further. */
-function Forward({ stop, example, onClose, onSend }: { stop: number; example: boolean; onClose: () => void; onSend: (p: Pick<Person, "name" | "ticket" | "free" | "onTime">) => void }) {
-  const job = JOBS[stop - 1];
-  const top = useRef<HTMLHeadingElement>(null);
-  const first = useRef<HTMLInputElement>(null);
-  useEffect(() => (example ? top.current : first.current)?.focus({ preventScroll: true }), [example]);
-  const send = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const d = new FormData(e.currentTarget);
-    const v = (k: string) => String(d.get(k) ?? "").trim();
-    const ticket = ({ Yes: "ok", "Booked in": "booked" } as const)[v("ticket")] ?? "none";
-    onSend({ name: v("name"), ticket, free: v("free") === "Later" ? "later on" : job.start.toLowerCase().replace("monday", "Monday"), onTime: v("free") !== "Later" });
-  };
+const given = (e: FormEvent<HTMLFormElement>) => {
+  e.preventDefault();
+  const d = new FormData(e.currentTarget);
+  const v = (k: string) => String(d.get(k) ?? "").trim();
+  return { name: v("name"), phone: v("phone") };
+};
+const Close = ({ onClose }: { onClose: () => void }) => (
+  <button className="sj-close" aria-label="Close" onClick={onClose}>
+    <svg viewBox="0 0 16 16" aria-hidden="true">
+      <path d="m4 4 8 8m0-8-8 8" />
+    </svg>
+  </button>
+);
+function Pick({ name, title, from }: { name: string; title: string; from: string[] }) {
   return (
-    <section className="sj-form" role="dialog" aria-label={`Put me forward: ${job.name}`}>
-      <button className="sj-close" aria-label="Close" onClick={onClose}>
-        <svg viewBox="0 0 16 16" aria-hidden="true">
-          <path d="m4 4 8 8m0-8-8 8" />
-        </svg>
-      </button>
-      <form onSubmit={send}>
-        <h2 ref={top} tabIndex={-1}>
-          {job.name}
-        </h2>
-        {example && <p className="sj-eg">We&apos;ve filled this in for Jo, who wants the job. Send it and see where it goes.</p>}
-        <label>
-          Your name
-          <input ref={first} name="name" required maxLength={40} autoComplete="off" defaultValue={example ? EXAMPLE.name : ""} />
+    <fieldset>
+      <legend>{title}</legend>
+      {from.map((t, i) => (
+        <label key={t}>
+          <input type="radio" name={name} value={t} defaultChecked={!i} />
+          <span>{t}</span>
         </label>
-        <label>
-          Mobile
-          <input name="phone" type="tel" required maxLength={20} pattern="[\d +\(\)]{7,}" title="A phone number" autoComplete="off" defaultValue={example ? EXAMPLE.phone : ""} />
-        </label>
-        <fieldset>
-          <legend>Got your {job.ticket}?</legend>
-          {["Yes", "Booked in", "Not yet"].map((t, i) => (
-            <label key={t}>
-              <input type="radio" name="ticket" value={t} defaultChecked={!i} />
-              <span>{t}</span>
-            </label>
-          ))}
-        </fieldset>
-        <fieldset>
-          <legend>Free to start</legend>
-          {[job.start, "Later"].map((t, i) => (
-            <label key={t}>
-              <input type="radio" name="free" value={t} defaultChecked={!i} />
-              <span>{t}</span>
-            </label>
-          ))}
-        </fieldset>
-        <button className="sj-main">Put me forward</button>
-        <small>This is a demo. What you type stays on this page.</small>
-      </form>
+      ))}
+    </fieldset>
+  );
+}
+const Who = () => (
+  <>
+    <label>
+      Your name
+      <input name="name" required maxLength={60} autoComplete="off" />
+    </label>
+    <label>
+      Phone
+      <input name="phone" type="tel" required maxLength={20} pattern="[\d +\(\)]{7,}" title="A phone number" autoComplete="off" />
+    </label>
+  </>
+);
+/** A heading that takes the focus when it appears, so a keyboard or a screen reader goes with it. */
+function Head({ children }: { children: string }) {
+  const el = useRef<HTMLHeadingElement>(null);
+  useEffect(() => el.current?.focus({ preventScroll: true }), []);
+  return (
+    <h2 ref={el} tabIndex={-1}>
+      {children}
+    </h2>
+  );
+}
+
+/** For a builder who is short of people. Nothing typed here goes anywhere. */
+function Hire({ onClose }: { onClose: () => void }) {
+  const [sent, setSent] = useState<{ name: string; phone: string } | null>(null);
+  return (
+    <section className="sj-form" role="dialog" aria-label="Hire someone">
+      <Close onClose={onClose} />
+      {!sent ? (
+        <form onSubmit={(e) => setSent(given(e))}>
+          <Head>Who do you need?</Head>
+          <Pick name="who" title="For your site" from={["Site manager", "Trades", "Plant operator", "Someone else"]} />
+          <Pick name="when" title="Starting" from={["Straight away", "Next month", "Later"]} />
+          <Who />
+          <button className="sj-main">Ring me back</button>
+          <small>This is a demo. What you type stays on this page.</small>
+        </form>
+      ) : (
+        <div className="sj-sent">
+          <Head>{`Thanks, ${sent.name}`}</Head>
+          <p>We&apos;ll ring you on {sent.phone} today, with people in mind.</p>
+          <button className="sj-main" onClick={onClose}>
+            Back to the site
+          </button>
+          <small>Brace &amp; Ledger is made up, so nobody will really ring.</small>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** For someone who wants the job they are standing in. Nothing typed here goes anywhere either. */
+function Apply({ job, landed, onClose, onMore }: { job: Job; landed: number | null; onClose: () => void; onMore: () => void }) {
+  const [sent, setSent] = useState<{ name: string; phone: string } | null>(null);
+  return (
+    <section className="sj-form" role="dialog" aria-label={`Apply: ${job.name}`}>
+      <Close onClose={onClose} />
+      {!sent ? (
+        <form onSubmit={(e) => setSent(given(e))}>
+          <Head>{job.name}</Head>
+          <Who />
+          <Pick name="ticket" title={`Got your ${job.ticket}?`} from={["Yes", "Booked in", "Not yet"]} />
+          <Pick name="free" title="Free to start" from={[job.start, "Later"]} />
+          <button className="sj-main">Apply now</button>
+          <small>This is a demo. What you type stays on this page.</small>
+        </form>
+      ) : (
+        <div className="sj-sent">
+          <Head>{`Thanks, ${sent.name}`}</Head>
+          <p>
+            We&apos;ll ring you on {sent.phone} about the {job.name.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())} job.{landed !== null && ` We'll tell them you landed the load in ${secs(landed)}.`}
+          </p>
+          <button className="sj-main" onClick={onMore}>
+            See the other jobs
+          </button>
+          <small>Brace &amp; Ledger is made up, so nobody will really ring.</small>
+        </div>
+      )}
     </section>
   );
 }
