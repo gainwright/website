@@ -5,3 +5,4 @@ node_modules
 .env.local
 README.md
 READ-ME-FIRST.txt
+.claude
