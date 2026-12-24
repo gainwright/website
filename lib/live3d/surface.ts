@@ -21,6 +21,8 @@ export type Zone = {
   grain: { value: number };
   /** How strongly its lamps are on, for scenes that have an evening. */
   lamp: { value: number };
+  /** What those lamps shine. Warm, unless a scene uses its second light for something else. */
+  tint: { value: THREE.Color };
 };
 
 /** For parts that lift away: how much is left, 1 to 0. It goes in specks, so nothing has to be sorted. */
@@ -36,29 +38,28 @@ export function zone(from: THREE.Vector3, grain: number): Zone {
     from: { value: from.clone().normalize() },
     grain: { value: grain },
     lamp: { value: 0 },
+    tint: { value: new THREE.Color(1, 0.72, 0.44) },
   };
 }
 
 /** The colour of daylight, white at noon and a faint blue after dark. Everything lit by the sun and sky is multiplied by it. */
 export const day = { value: new THREE.Color(1, 1, 1) };
-/** What a scene's lamps shine: one warm colour for all of them. */
-const WARM = "vec3( 1.0, 0.72, 0.44 )";
 
 const VARY = "varying vec3 vPlace;\n";
 
 /** Makes a standard material take its light from the bake alone, and its reflections from the room. */
-export function baked(m: THREE.MeshStandardMaterial, z: Zone, perVertex: number, opts: { melts?: boolean; fade?: [number, number, number, number]; lamp?: number; lampMap?: THREE.Texture } = {}) {
+export function baked(m: THREE.MeshStandardMaterial, z: Zone, perVertex: number, opts: { melts?: boolean | { value: number }; fade?: [number, number, number, number]; lamp?: number; lampMap?: THREE.Texture } = {}) {
   m.vertexColors = perVertex > 0;
   const uVertex = { value: perVertex * Math.PI };
   const lamp = !!opts.lamp;
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { uGain: z.gain, uProbe: z.probe, uLo: z.lo, uHi: z.hi, uBoxed: z.boxed, uFrom: z.from, uGrain: z.grain, uVertex, uMelt: melt, uDay: day });
-    if (lamp) Object.assign(s.uniforms, { uLamp: z.lamp, uLampTop: { value: opts.lamp! * Math.PI }, uLampMap: { value: opts.lampMap ?? null } });
+    Object.assign(s.uniforms, { uGain: z.gain, uProbe: z.probe, uLo: z.lo, uHi: z.hi, uBoxed: z.boxed, uFrom: z.from, uGrain: z.grain, uVertex, uMelt: typeof opts.melts === "object" ? opts.melts : melt, uDay: day });
+    if (lamp) Object.assign(s.uniforms, { uLamp: z.lamp, uTint: z.tint, uLampTop: { value: opts.lamp! * Math.PI }, uLampMap: { value: opts.lampMap ?? null } });
     s.vertexShader = VARY + s.vertexShader.replace("#include <project_vertex>", "#include <project_vertex>\nvPlace = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;");
     s.fragmentShader =
       VARY +
       "uniform float uGain, uBoxed, uGrain, uVertex, uMelt; uniform vec3 uProbe, uLo, uHi, uFrom, uDay;\n" +
-      (lamp ? "uniform float uLamp, uLampTop; uniform sampler2D uLampMap;\n" : "") +
+      (lamp ? "uniform float uLamp, uLampTop; uniform vec3 uTint; uniform sampler2D uLampMap;\n" : "") +
       s.fragmentShader
         // The corner colours are light, not paint.
         .replace(
@@ -88,7 +89,7 @@ export function baked(m: THREE.MeshStandardMaterial, z: Zone, perVertex: number,
                 irradiance += vColor.rgb * vColor.rgb * uVertex;
               #endif
               irradiance *= uDay;
-              ${lamp ? `irradiance += ${WARM} * uLamp * uLampTop * ${perVertex > 0 ? "vColor.a * vColor.a" : "texture2D( uLampMap, vLightMapUv ).r"};` : ""}
+              ${lamp ? `irradiance += uTint * uLamp * uLampTop * ${perVertex > 0 ? "vColor.a * vColor.a" : "texture2D( uLampMap, vLightMapUv ).r"};` : ""}
               #ifdef USE_NORMALMAP
               {
                 vec3 l = normalize( ( viewMatrix * vec4( uFrom, 0.0 ) ).xyz );

@@ -39,11 +39,15 @@ export type StageOptions = {
   first?: (part: string) => boolean;
   /** Parts with a lighter copy, which a phone shows until `full` is asked for. */
   lite?: string[];
-  orbit: { target: THREE.Vector3; dist: number; min: number; max: number; az: number; el: number; low?: number; high?: number; /** Field of view on a tall screen, for places too tight to step back in. */ tall?: number; /** Never further out than this. */ far?: number };
+  orbit: { target: THREE.Vector3; dist: number; min: number; max: number; az: number; el: number; low?: number | ((az: number) => number); high?: number; /** Field of view on a tall screen, for places too tight to step back in. */ tall?: number; /** Never further out than this. */ far?: number };
   /** The scene makes its own sky and surroundings, so leave out the picture that stands in for them. */
   bare?: boolean;
   /** How far the camera can see, and how near, for scenes much bigger or higher up than a garden. */
   reach?: { far: number; near: () => number };
+  /** What is left of a part that lifts away, when parts don't all lift together. */
+  meltOf?: (part: string) => { value: number };
+  /** Stops along a rail where you turn round the outside, as at its ends. */
+  orbitAt?: (s: number) => boolean;
   /** Runs just before each picture is drawn. */
   onDraw?: () => void;
   onTap?: (ray: THREE.Ray) => void;
@@ -82,6 +86,8 @@ export class Stage {
   roof = 0;
   roofTo = 0;
   roofRise = 9;
+  /** Seconds for the roof to come off. */
+  roofSecs = 1.5;
   sky!: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
   skyGain = { value: 1 };
   /** From outside, trees in front of the building step out of the way: x and z of its middle, how much, and how wide it is. */
@@ -336,7 +342,7 @@ export class Stage {
     if (d.alpha === 2) Object.assign(m, { transparent: true, depthWrite: false, opacity: d.opacity ?? 1, side: d.opacity ? THREE.DoubleSide : THREE.FrontSide });
     const lawn = name === "grass" ? this.opts.lawn : undefined;
     if (lawn) Object.assign(m, { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: 1 });
-    baked(m, z, info.vertex ? (info.max ?? 1) : 0, { melts, fade: lawn, lamp: info.lamp, lampMap });
+    baked(m, z, info.vertex ? (info.max ?? 1) : 0, { melts: melts && (this.opts.meltOf?.(part) ?? true), fade: lawn, lamp: info.lamp, lampMap });
     m.userData.zone = z;
     m.userData.lampMap = lampMap;
     const l = this.mats.get(name) ?? [];
@@ -491,10 +497,13 @@ export class Stage {
     this.camera.updateProjectionMatrix();
     if (going || Math.abs(o.tyaw - o.yaw) > 1e-4) return;
     // At rest: look about freely, or round the outside at either end.
-    const end = p[6] > 0.5 && (rail.s < 0.01 || rail.s > rail.length - 0.01);
+    const part = this.opts.orbitAt?.(rail.s);
+    const end = p[6] > 0.5 && (part || rail.s < 0.01 || rail.s > rail.length - 0.01);
     if (end) {
       const q = this.orbit;
       q.target.copy(this.opts.orbit.target);
+      // Part way along, corners are rounded off, so it turns round what is really in the middle of the picture.
+      if (part) q.target.copy(this.camera.position).addScaledVector(this.camera.getWorldDirection(new THREE.Vector3()), this.camera.position.distanceTo(this.opts.orbit.target));
       q.ttarget.copy(q.target);
       const v = this.camera.position.clone().sub(q.target);
       q.dist = q.tdist = v.length();
@@ -643,7 +652,7 @@ export class Stage {
       const tilt = this.opts.onPull && e.pointerType !== "mouse" ? 0 : dy;
       if (this.mode === "orbit") {
         this.orbit.taz -= dx * 0.005;
-        this.orbit.tel = THREE.MathUtils.clamp(this.orbit.tel + tilt * 0.004, this.opts.orbit.low ?? 0.1, this.opts.orbit.high ?? 1.35);
+        this.orbit.tel = THREE.MathUtils.clamp(this.orbit.tel + tilt * 0.004, this.lowest(this.orbit.taz), this.opts.orbit.high ?? 1.35);
       } else if (this.mode === "stand") {
         const k = ((this.camera.fov * Math.PI) / 180 / this.host.clientHeight) * 1.05;
         this.turn(dx * k, tilt * k);
@@ -691,6 +700,10 @@ export class Stage {
   private offset(w: number, h: number) {
     const [x, y] = this.opts.shift(this.camera.aspect);
     this.camera.setViewOffset(w, h, -x * this.slide * w, -y * this.slide * h, w, h);
+  }
+  private lowest(az: number) {
+    const low = this.opts.orbit.low ?? 0.1;
+    return typeof low === "number" ? low : low(az);
   }
   private placeOrbit() {
     const o = this.orbit;
@@ -742,7 +755,8 @@ export class Stage {
       busy = true;
     }
     if (near(this.roof, this.roofTo, 0.0001)) {
-      const d = Math.sign(this.roofTo - this.roof) * (this.still ? 1 : dt / 1.5);
+      const gap = this.roofTo - this.roof;
+      const d = Math.sign(gap) * Math.min(Math.abs(gap), this.still ? 1 : dt / this.roofSecs);
       this.roof = THREE.MathUtils.clamp(this.roof + d, 0, 1);
       const e = ease(this.roof);
       melt.value = 1 - THREE.MathUtils.smoothstep(e, 0.35, 0.95);
@@ -771,6 +785,7 @@ export class Stage {
     } else if (this.mode === "orbit") {
       const o = this.orbit;
       if (!this.touched && !this.still) o.taz += dt * 0.035;
+      if (typeof this.opts.orbit.low === "function") o.tel = Math.max(o.tel, this.lowest(o.taz));
       if (near(o.az, o.taz, 1e-4) || near(o.el, o.tel, 1e-4) || near(o.dist, o.tdist, 0.01)) busy = true;
       o.az += (o.taz - o.az) * k(9);
       o.el += (o.tel - o.el) * k(9);

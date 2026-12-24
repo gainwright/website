@@ -29,5 +29,5 @@ Image.fromarray((np.clip(a / TOP, 0, 1) ** (1 / 2.2) * 255 + np.random.uniform(0
 O = os.path.abspath(f"{OUT}/.."); ex = [[f"{O}/sky.png", 4096, 2048, 86]]; more = {"sky": {"max": TOP}}
 if os.path.exists(f"{O}/tree0.png"): s = Image.open(f"{O}/tree0.png").size; ex += [[f"{O}/tree{k}.png", *s, 84] for k in (0, 1)]; more["tree"] = json.load(open(f"{O}/tree.json"))
 if name == "school": ex.append([os.path.abspath(f"{ART}/ball.png"), 512, 256, 85])
-if name == "garden": more["also"] = ["clad_black", "clad_sage", "clad_silver", "frame"]
+more["also"] = getattr(MOD, "ALSO", []); more["exact"] = getattr(MOD, "EXACT", [])
 json.dump(ex, open(f"{OUT}/extra.json", "w")); json.dump(more, open(f"{OUT}/more.json", "w"))

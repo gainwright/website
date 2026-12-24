@@ -11,7 +11,7 @@ for g in sorted(glob.glob(f"{D}/*_props.glb")):
         for p in me["primitives"]:
             C = acc(p["attributes"]["COLOR_0"], 4); P = acc(p["attributes"]["POSITION"], 3); T = acc(p["indices"], 1).reshape(-1, 3).astype(np.int64)
             _, w = np.unique(np.round(P * 2000).astype(np.int64), axis=0, return_inverse=True); w = w.ravel(); n = w.max() + 1; E = np.concatenate([w[T[:, [0, 1]]], w[T[:, [1, 2]]], w[T[:, [2, 0]]]]); E = np.concatenate([E, E[:, ::-1]])
-            lit = C[:, :3].max(1) > 60  # where the lamps don't reach but daylight does, no lamplight is right
+            top = C[:, :3].max(1).astype(int); lit = top > min(60, .4 * np.median(top))  # where the lamps don't reach but daylight does, no lamplight is right
             for ch in ([0, 1, 2], [3]):
                 c = C[:, ch].astype(np.float64)
                 if lit.all() or not lit.any(): continue

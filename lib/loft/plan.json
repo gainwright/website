@@ -1,0 +1,25 @@
+{
+  "build": { "roof": 0.22, "floor": 0.1, "knee": 1.0, "ceiling": 2.4, "side": 0.12, "eaves": 0.3, "setback": 0.28, "wall": 0.22, "cheek": 0.15 },
+  "houses": {
+    "terrace": { "x": -20.8, "w": 5.2, "d": 8.2, "eaves": 5.5, "pitch": 36, "hipL": false, "hipR": false, "stairs": [4.2, 1.95, 5.08, 4.35] },
+    "semi": { "x": 0, "w": 6.6, "d": 8.4, "eaves": 5.4, "pitch": 38, "hipL": false, "hipR": true, "stairs": [0.12, 1.85, 1.0, 4.25] },
+    "detached": { "x": 12, "w": 10, "d": 8.4, "eaves": 5.4, "pitch": 38, "hipL": true, "hipR": true, "stairs": [4.56, 1.85, 5.44, 4.25] }
+  },
+  "lofts": {
+    "terrace": {
+      "light": { "lights": [["f", 0.75], ["f", 2.4], ["b", 0.95], ["b", 3.1]] },
+      "dormer": { "lights": [["f", 0.75], ["f", 2.4]], "dormer": [0.35, 4.85, 0.12], "windows": [[0.75, 1.75], [2.15, 4.45]] },
+      "mansard": { "mansard": 72, "windows": [[0.75, 1.85], [3.35, 4.45]] }
+    },
+    "semi": {
+      "light": { "lights": [["f", 1.6], ["f", 3.3], ["b", 0.9], ["b", 2.7]] },
+      "dormer": { "lights": [["f", 1.6], ["f", 3.3]], "dormer": [0.35, 2.8, 0.35], "windows": [[0.75, 2.4]] },
+      "hip": { "gableR": true, "lights": [["f", 1.6], ["f", 3.5], ["f", 5.2]], "dormer": [0.6, 5.8, 0.12], "windows": [[1.0, 3.6], [4.75, 5.4]] }
+    },
+    "detached": {
+      "light": { "lights": [["f", 2.7], ["f", 6.5], ["b", 3.2], ["b", 6.0]] },
+      "dormer": { "lights": [["f", 2.7], ["f", 6.5]], "dormer": [3.58, 6.42, 0.5], "windows": [[3.95, 6.05]] },
+      "hip": { "gableL": true, "gableR": true, "lights": [["f", 1.3], ["f", 2.9], ["f", 6.3], ["b", 1.3], ["b", 3.5], ["b", 5.7], ["b", 8.5]] }
+    }
+  }
+}

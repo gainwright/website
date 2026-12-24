@@ -324,6 +324,7 @@ def light(trees=True):
 from school import cycles
 SIZE = {"garden": 2048, "lawn_s": 2048, "lawn_m": 2048, "lawn_l": 2048, **{f"in_{s}_{u}": 1024 for s in SIZES for u in USES}}; SAMPLES = lambda n: 48 if n[:3] == "in_" else 24; LAMP_K = .5; CALM = lambda n: .6 if n[:3] == "in_" else 0; VSAMPLES = lambda n: 28 if n[:4] in ("deck", "gard") else 110
 DIMS = {s: {"w": w, "d": d, "open": opening(s), "slim": slim(s)} for s, (w, d, o) in SIZES.items()}; PUBLISH = ["TREES", "SEATS_OUT", "SOLID", "DIMS"]
+ALSO = ["clad_black", "clad_sage", "clad_silver", "frame"]  # looks the page swaps in, which no part wears when it is baked
 if __name__ == "__main__":
     bpy.ops.wm.read_factory_settings(use_empty=True); obs, pr, gl = build(); light(); me = sys.modules["__main__"]
     for n, o in [*obs.items(), *pr.items()]: print("PART", o.name, len(o.data.polygons), len(o.data.vertices))
