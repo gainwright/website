@@ -77,7 +77,7 @@ export function rainMesh(u: Shared, [x, y, z]: readonly [number, number, number]
       // Each streak is as long as the drop falls in one blink, and never thinner on the screen than it can be drawn.
       vertexShader: `attribute vec2 side; uniform float time; varying vec2 vS; varying float vA; void main(){ vS = side; float top = ${(z - 0.015).toFixed(3)}; float t = fract( position.z + mod( time, 600.0 ) * 1.7 ); float y = top * ( 1.0 - t * ( 0.55 + 0.45 * t ) ); float len = 0.05 + 0.16 * t;
         vec4 a = modelMatrix * vec4( ${x.toFixed(3)} + position.x * ( 1.0 + 0.25 * t ), min( y + side.y * len, top ), ${(-y).toFixed(3)} + position.y * ( 1.0 + 0.25 * t ), 1.0 ); float away = distance( a.xyz, cameraPosition ); vec3 across = normalize( vec3( cameraPosition.z - a.z, 0.0, a.x - cameraPosition.x ) + 0.0001 ); float want = max( 0.0016, away * 0.00085 ); a.xyz += across * side.x * want;
-        vA = 0.0016 / want * smoothstep( 14.0, 9.0, away ) * smoothstep( 0.0, 0.04, y ); gl_Position = projectionMatrix * viewMatrix * a; }`,
+        vA = 0.0016 / want * smoothstep( 14.0, 9.0, away ) * smoothstep( 0.25, 0.9, away ) * smoothstep( 0.0, 0.04, y ); gl_Position = projectionMatrix * viewMatrix * a; }`,
       fragmentShader: `varying vec2 vS; varying float vA; void main(){ float a = ( 1.0 - vS.x * vS.x ) * smoothstep( 0.0, 0.25, vS.y ) * smoothstep( 1.0, 0.4, vS.y ); gl_FragColor = vec4( 1.0, 0.90, 0.76, a * vA * 0.75 ); }`,
     }),
   );

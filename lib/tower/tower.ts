@@ -64,6 +64,7 @@ export class Tower {
       skyRadius: 100,
       bare: true,
       ground: 5.4,
+      least: 1.25,
       reach: { far: 9500, near: () => (this.stage.mode === "stand" || this.near < 45 ? 0.12 : 1.5) },
       wide: 20,
       shift: (a) => (a > 1.1 ? [0.06, 0] : [0, -0.125]),
@@ -242,7 +243,9 @@ export class Tower {
     const y = levelY(this.now);
     const glass = ["glass_home", "glass_bath", "glass_mirror"].map((n) => s.parts.get(n)!);
     for (const g of glass) g.visible = false;
-    for (const r of [this.room, this.bath]) {
+    // The bathroom looks the same from every floor, so its pictures are taken once and go up and down with it.
+    const once = this.cubes.has(this.bath);
+    for (const r of once ? [this.room] : [this.room, this.bath]) {
       const cube = this.cubes.get(r) ?? new THREE.WebGLCubeRenderTarget(s.phone ? 384 : 768, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
       this.cubes.set(r, cube);
       const cam = new THREE.CubeCamera(0.05, 60, cube);
@@ -252,7 +255,7 @@ export class Tower {
     }
     s.probe("in", at(2.5, -5, y + 1.5), at(WEST, 0, y), at(EAST, SOUTH, y + 3));
     s.probe("suite", at(-5, 4.6, y + 1.5), at(WEST, 9.95, y), at(-0.6, 0.25, y + 3));
-    s.probe("bath", at(2.6, 6.6, y + 1.55), at(BATH.x0, BATH.y1, y), at(BATH.x1, BATH.y0, y + 3));
+    s[once ? "moveProbe" : "probe"]("bath", at(2.6, 6.6, y + 1.55), at(BATH.x0, BATH.y1, y), at(BATH.x1, BATH.y0, y + 3));
     for (const g of glass) g.visible = true;
     s.wake();
   }

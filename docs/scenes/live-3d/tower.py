@@ -194,7 +194,7 @@ def home():
     wall(q, WX, x1, .25, H, "plaster", [door], north=True); wall(q, WX, x1, y1, H, "plaster"); q.flat((x1, y1, 0), (0, .25 - y1, 0), (0, 0, H), "walnut", [(y1 - BDOOR[1], y1 - BDOOR[0], 0, 2.6)])
     d0, d1 = BDOOR; q.flat((BX0, d0, 0), (x1 - BX0, 0, 0), (0, 0, 2.6), "walnut_d"); q.flat((x1, d1, 0), (BX0 - x1, 0, 0), (0, 0, 2.6), "walnut_d"); q.flat((x1, d0, 2.6), (0, d1 - d0, 0), (BX0 - x1, 0, 0), "walnut_d"); q.flat((x1, d0, 0), (BX0 - x1, 0, 0), (0, d1 - d0, 0), "floor")
     y = 1.4
-    while y < 9.0: q.box(x1 - .09, y + .012, .1, x1, y + .74, 1.5, "moss_p" if False else "walnut_d", skip="e") if y < 2.8 else None; y += .76
+    while y < 9.0: q.box(x1 - .09, y + .012, .1, x1, y + .74, 1.5, "walnut_d", skip="e") if y < 2.8 else None; y += .76
     for i in range(6): pass
     hx0, hx1, hy = 2.4, 5.4, 3.6; hb = [(hx0, .25), (hx1, .25), (hx1, hy), (hx0, hy)]; sheet(q, hb, 0, "floor", turn=True); sheet(q, hb, 2.75, "ceiling", False); wall(q, hx0, hx1, .25, 2.75, "walnut", [hall], north=True); wall(q, hx0, hx1, hy, 2.75, "plaster"); q.flat((hx0, .25, 0), (0, hy - .25, 0), (0, 0, 2.75), "walnut") if False else q.flat((hx0, .25, 0), (0, hy - .25, 0), (0, 0, 2.75), "walnut"); q.flat((hx1, hy, 0), (0, .25 - hy, 0), (0, 0, 2.75), "walnut"); art(q, 3.35, 4.15, .95, 2.35, hy, (.5, 0, .75, 1)); LAMPS.append(("spot", 3.75, 2.5, 2.7, 60, 1.2, (3.75, hy, 1.4)))
     q.box(hx1 - .05, 1.3, 0, hx1, 2.5, 2.4, "frame", skip="eb"); q.box(hx1 - .07, 1.36, .005, hx1 - .05, 2.44, 2.34, "walnut_d", skip="eb"); q.box(hx1 - .11, 1.50, .85, hx1 - .09, 1.53, 1.45, "brass"); [q.box(hx1 - .09, 1.505, z, hx1 - .07, 1.525, z + .02, "brass", skip="we") for z in (.92, 1.36)]  # the front door

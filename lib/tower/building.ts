@@ -120,10 +120,11 @@ export function building(u: Shared, k: Marks, phone: boolean) {
         if ( abs( n.y ) < 0.5 ) { float y = ( vL.y + 0.70 ) / 0.67; l *= 0.75 + 0.25 * y; l += warm * ( picked( vF ) + picked( vF - 1.0 ) ) * 2.2 * ( abs( vF - pick ) < 0.5 ? smoothstep( 0.6, 1.0, y ) : smoothstep( 0.4, 0.0, y ) ); }
         // Fresh concrete, with the plywood it was poured on still down on the newest floors, until the glass has caught up.
         float bare = site * ( 1.0 - smoothstep( 4.0, 6.0, rise - f ) );
+        // Read outside the test: a picture read on only some dots of a floor's edge can come out in specks.
+        vec2 q = abs( n.y ) > 0.5 ? vL.xz : vec2( vL.x + vL.z, vL.y ), w = max( fwidth( q ), 0.001 ); float con = rough2( concrete, q / 5.0 );
         if ( bare > 0.0 ) {
-          vec2 q = abs( n.y ) > 0.5 ? vL.xz : vec2( vL.x + vL.z, vL.y ); float con = rough2( concrete, q / 5.0 );
           vec3 b = vec3( 0.44, 0.42, 0.385 ) * ( 0.45 + 1.1 * con );
-          vec2 g = q / vec2( 2.44, 1.22 ); vec2 w = max( fwidth( q ), 0.001 ), e = abs( fract( g ) - 0.5 ) * vec2( 2.44, 1.22 ); float seam = max( smoothstep( 1.20 - w.x, 1.20, e.x ) * min( 1.0, 0.05 / w.x ), smoothstep( 0.59 - w.y, 0.59, e.y ) * min( 1.0, 0.05 / w.y ) );
+          vec2 g = q / vec2( 2.44, 1.22 ); vec2 e = abs( fract( g ) - 0.5 ) * vec2( 2.44, 1.22 ); float seam = max( smoothstep( 1.20 - w.x, 1.20, e.x ) * min( 1.0, 0.05 / w.x ), smoothstep( 0.59 - w.y, 0.59, e.y ) * min( 1.0, 0.05 / w.y ) );
           vec3 ply = vec3( 0.50, 0.33, 0.175 ) * ( 0.6 + 0.4 * hash( floor( g ) + vF ) + 0.4 * con ) * ( 1.0 - 0.55 * seam );
           if ( abs( n.y ) > 0.5 ) b = mix( b, ply, n.y > 0.0 ? ( 1.0 - smoothstep( 0.9, 1.5, rise - vF ) ) * step( hash( floor( vL.xz / 7.3 ) + vF ), 0.6 ) : 0.55 );
           vec3 s3 = siteLight( vP, n ); if ( n.y > 0.5 && rise - vF > 1.0 ) s3 *= 0.35 + 0.65 * exp( -d * 0.3 ); s3 += warm * ( n.y > 0.5 ? 0.55 : n.y < -0.5 ? 0.9 : 0.1 ) * exp( -max( rise - f - 1.0, 0.0 ) * 0.5 );
