@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { PLACES } from "../lib/tower/places";
-import { inRoom, inSuite, type Pt } from "../lib/tower/plan";
+import { inBath, inRoom, inSuite, type Pt } from "../lib/tower/plan";
 import { clear, long, route, stroll, type Solid } from "../lib/tower/route";
 
 const solid = JSON.parse(readFileSync("public/scenes/tower/scene.json", "utf8")).SOLID as Solid[];
@@ -28,6 +28,12 @@ test("the terrace and the pool are a walk along the terrace, not through the hom
   assert.ok(long(route(where("Bedroom"), where("Poolside"), solid)) < 8);
 });
 
+test("the bathroom is through the bedroom, and nowhere else", () => {
+  const p = route(where("Bedroom"), where("Bathroom"), solid);
+  assert.ok(p.every(([x, y]) => inSuite(x, y) || inBath(x, y, -0.3)), `${p}`);
+  assert.ok(route(where("Kitchen"), where("Bathroom"), solid).some(([x, y]) => inSuite(x, y)));
+});
+
 /** Holds a key down: the same way for so many metres. */
 const hold = (from: Pt, way: Pt, metres: number) => {
   let p = from;
@@ -49,6 +55,7 @@ test("walking by hand never goes through a wall or the furniture", () => {
 test("walking by hand gets you through the doorways, even a little off", () => {
   for (const x of [-7.9, -7.35, -6.9]) assert.ok(inSuite(...hold([x, -1.6], [0, 1], 4)), `${x}`);
   for (const y of [-5.0, -4.3, -3.7]) assert.ok(hold([-7.4, y], [-1, 0], 3)[0] < -9, `${y}`);
+  for (const y of [7.55, 7.9, 8.3]) assert.ok(inBath(...hold([-1.6, y], [1, 0], 3)), `${y}`);
 });
 
 test("walking into a wall at a slant slides along it", () => {

@@ -15,17 +15,20 @@ MATS.update({
   "shade": (None, 1, (.9, .8, .64), .9, 0), "cream_c": (None, 1, (.80, .73, .62), .35, 0), "inky": (None, 1, (.02, .034, .042), .3, 0), "terra": (None, 1, (.46, .20, .095), .7, 0), "hob": (None, 1, (.008, .008, .009), .08, 0), "steel_b": (None, 1, (.60, .55, .48), .3, .9),
   "leaf": (None, 1, (.085, .15, .055), .7, 0), "leaf2": (None, 1, (.12, .18, .09), .75, 0), "soil": (None, 1, (.05, .036, .026), 1, 0), "slot": (None, 1, (.012, .012, .012), .8, 0),
   "e_cove": (None, 1, (1, .8, .55), 1, 0), "e_lamp": (None, 1, (1, .8, .55), 1, 0), "e_fire": (None, 1, (1, .5, .15), 1, 0), "e_down": (None, 1, (1, .85, .6), 1, 0), "e_pool": (None, 1, (.5, .95, 1), 1, 0), "glass": (None, 1, (.8, .9, .9), .03, 0),
+  "stone_b": ("marble_01", 3.0, (1.12, 1.24, 1.42), .4, 0), "tile_g": ("tile_slim", .62, (.10, .235, .18), 1, 0), "bathf": ("concrete_tiles_02", 2.4, (1.75, 1.62, 1.44), .55, 0), "china": (None, 1, (.86, .835, .79), .1, 0), "bathw": (None, 1, (.34, .56, .56), .03, 0), "towel": ("Fabric030", .35, (3.9, 3.6, 3.2), 1, 0),
 })
 # What the lit things look like on the page. The light they give comes from lamps below, which bake with less grain.
 EMIT = {"e_cove": (3.6, 2.55, 1.45), "e_lamp": (2.6, 1.75, .95), "e_fire": (4.2, 1.7, .42), "e_down": (5, 3.9, 2.6), "e_pool": (1.6, 3.2, 3.4)}
-ALPHA = {"sheer": (2, .42)}
+ALPHA = {"sheer": (2, .42), "bathw": (2, .5)}
 H = 3.0; TRAY = .28; WX, EX, SY = -8.5, 15.6, -10.1; R = 5.0; HEAD = 2.88
 def arc(cx, cy, r, a0, a1, n): return [(cx + r * math.cos(math.radians(a0 + (a1 - a0) * i / n)), cy + r * math.sin(math.radians(a0 + (a1 - a0) * i / n))) for i in range(n + 1)]
 # The line of the glass, from the north west corner round to the north east one.
 LINE = [(WX, 10.1), (WX, .1), (WX, SY + R)] + arc(WX + R, SY + R, R, 180, 270, 6)[1:] + arc(EX - R, SY + R, R, 270, 360, 6) + [(EX, 0)]
 ROOM = [(WX, 0), (WX, SY + R)] + arc(WX + R, SY + R, R, 180, 270, 18)[1:] + arc(EX - R, SY + R, R, 270, 360, 18) + [(EX, 0)]
 SLAB = arc(-11, -5.5, 6, 180, 270, 16) + arc(11, -5.5, 6, 270, 360, 16) + arc(11, 5.5, 6, 0, 90, 16) + arc(-11, 5.5, 6, 90, 180, 16)
-B = {}; P = {}; LAMPS = []; SOLID = []
+# The bathroom, north of the lobby: its walls, the way in from the bedroom, its window and where the shower starts.
+BX0, BX1, BY0, BY1 = -.35, 5.25, 3.85, 9.95; BDOOR = (7.45, 8.4); BWIN = (.95, 3.15); SHX, SHY = 3.45, 7.35
+B = {}; P = {}; LAMPS = []; SOLID = []; PANES = []; MIRRORS = []
 def bucket(n): return B.setdefault(n, Bucket(n))
 def props(n): return P.setdefault(n, Props(n))
 def solid(*q): SOLID.append(q)
@@ -188,15 +191,17 @@ def home():
     kitchen(b)
     # ---- bedroom and the little lobby
     q = bucket("suite"); y1 = 9.95; x1 = -.6; box = [(WX, .25), (x1, .25), (x1, y1), (WX, y1)]; sheet(q, box, 0, "floor", turn=True); T3 = (-6.9, 2.6, -2.2, 7.8); sheet(q, box, H, "ceiling", False, [T3]); tray(q, *T3, 24); glazing(q, gl, [(WX, y1), (WX, .1)], end=False)
-    wall(q, WX, x1, .25, H, "plaster", [door], north=True); wall(q, WX, x1, y1, H, "plaster"); q.flat((x1, y1, 0), (0, .25 - y1, 0), (0, 0, H), "walnut")
+    wall(q, WX, x1, .25, H, "plaster", [door], north=True); wall(q, WX, x1, y1, H, "plaster"); q.flat((x1, y1, 0), (0, .25 - y1, 0), (0, 0, H), "walnut", [(y1 - BDOOR[1], y1 - BDOOR[0], 0, 2.6)])
+    d0, d1 = BDOOR; q.flat((BX0, d0, 0), (x1 - BX0, 0, 0), (0, 0, 2.6), "walnut_d"); q.flat((x1, d1, 0), (BX0 - x1, 0, 0), (0, 0, 2.6), "walnut_d"); q.flat((x1, d0, 2.6), (0, d1 - d0, 0), (BX0 - x1, 0, 0), "walnut_d"); q.flat((x1, d0, 0), (BX0 - x1, 0, 0), (0, d1 - d0, 0), "floor")
     y = 1.4
-    while y < 9.0: q.box(x1 - .09, y + .012, .1, x1, y + .74, 1.5, "moss_p" if False else "walnut_d", skip="e") if not 2.8 < y < 7.4 else None; y += .76
+    while y < 9.0: q.box(x1 - .09, y + .012, .1, x1, y + .74, 1.5, "walnut_d", skip="e") if y < 2.8 else None; y += .76
     for i in range(6): pass
     hx0, hx1, hy = 2.4, 5.4, 3.6; hb = [(hx0, .25), (hx1, .25), (hx1, hy), (hx0, hy)]; sheet(q, hb, 0, "floor", turn=True); sheet(q, hb, 2.75, "ceiling", False); wall(q, hx0, hx1, .25, 2.75, "walnut", [hall], north=True); wall(q, hx0, hx1, hy, 2.75, "plaster"); q.flat((hx0, .25, 0), (0, hy - .25, 0), (0, 0, 2.75), "walnut") if False else q.flat((hx0, .25, 0), (0, hy - .25, 0), (0, 0, 2.75), "walnut"); q.flat((hx1, hy, 0), (0, .25 - hy, 0), (0, 0, 2.75), "walnut"); art(q, 3.35, 4.15, .95, 2.35, hy, (.5, 0, .75, 1)); LAMPS.append(("spot", 3.75, 2.5, 2.7, 60, 1.2, (3.75, hy, 1.4)))
+    q.box(hx1 - .05, 1.3, 0, hx1, 2.5, 2.4, "frame", skip="eb"); q.box(hx1 - .07, 1.36, .005, hx1 - .05, 2.44, 2.34, "walnut_d", skip="eb"); q.box(hx1 - .11, 1.50, .85, hx1 - .09, 1.53, 1.45, "brass"); [q.box(hx1 - .09, 1.505, z, hx1 - .07, 1.525, z + .02, "brass", skip="we") for z in (.92, 1.36)]  # the front door
     art(q, -5.2, -4.2, .95, 2.45, y1, (.75, 0, 1, 1)); LAMPS.append(("spot", -4.7, 8.8, H - .03, 50, 1.0, (-4.7, y1, 1.5)))
     for y in (1.6, 8.7): down(q, -1.5, y, 45, 1.2, (-.7, y, 1.0)); down(q, -7.6, y, 22)
     for y in (3.2, 5.2, 7.2): down(q, -1.45, y, 40, 1.1, (-.62, y, 1.3))
-    furnish(); return gl
+    furnish(); bathroom(); return gl
 def kitchen(b):
     k = props("kitchen"); y = -.66; x0, x1 = 9.1, 15.3; n0, n1 = 10.7, 13.9
     b.box(x0, y, 0, n0, 0, 2.7, "walnut", skip="nb"); b.box(n1, y, 0, x1, 0, 2.7, "walnut", skip="nb"); b.box(n0, y, 0, n1, 0, .9, "walnut", skip="nbt"); b.box(n0, y, 1.62, n1, 0, 2.7, "walnut", skip="n"); b.box(x0, y + .02, 2.7, x1, 0, H, "ceiling", skip="nt"); b.box(n0, y - .02, .9, n1, 0, .94, "green_m", skip="n"); b.flat((n0, -.012, .94), (n1 - n0, 0, 0), (0, 0, .68), "stone_t"); b.flat((n0 + .05, -.10, 1.612), (n1 - n0 - .1, 0, 0), (0, -.04, 0), "e_cove"); LAMPS.append(("bar", (n0 + n1) / 2, -.2, 1.60, n1 - n0 - .1, 0, 34))
@@ -285,6 +290,72 @@ def terrace():
     solid(px0 - e, py0 - e, px1 + e, py1 + e)
     for y in (-7.4, -2.6, 2.2, 7.0): LAMPS.append(("bulb", -9.0, y, .25, 5))
 
+def loft(rings, m, n=64, p=.82):
+    """Rounded shapes stacked up and joined, from the bottom: half width, half depth, height and how far back."""
+    v = []; f = []; sg = lambda q: math.copysign(abs(q) ** p, q)
+    for hx, hy, z, *o in rings: v += [(sg(math.cos(2 * math.pi * i / n)) * hx, sg(math.sin(2 * math.pi * i / n)) * hy + (o[0] if o else 0), z) for i in range(n)]
+    for k in range(len(rings) - 1): f += [(k * n + i, k * n + (i + 1) % n, (k + 1) * n + (i + 1) % n, (k + 1) * n + i) for i in range(n)]
+    f += [tuple(range(n))[::-1], tuple(range((len(rings) - 1) * n, len(rings) * n))]
+    me = bpy.data.meshes.new("loft"); me.from_pydata(v, [], f); me.uv_layers.new(name="UVMap"); me.materials.append(mat(m)); me.polygons.foreach_set("use_smooth", [True] * len(f)); return me
+def faced(me, axis, a): me.transform(Matrix.Rotation(a, 4, axis)); return me
+def towels(n, w=.40, d=.28, m="towel"): return soft([(-w / 2 + .006 * (i % 2), -d / 2, i * .062, w / 2 - .004 * (i % 3), d / 2, i * .062 + .06, .026, m if i % 3 != 1 else "moss") for i in range(n)])
+def arch(y, z0, z1, r, x, n=20): return [(x, y - r, z0)] + [(x, y - math.cos(math.pi * i / n) * r, z1 - r + math.sin(math.pi * i / n) * r) for i in range(n + 1)] + [(x, y + r, z0)]
+def bathroom():
+    """Off the bedroom: a bath under the window, a walk-in rain shower, two basins and a toilet behind a low marble wall."""
+    b = bucket("bath"); k = props("bath"); x0, x1, y0, y1 = BX0, BX1, BY0, BY1; box = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]; T = (.75, 4.95, 3.75, 7.75)
+    sheet(b, box, 0, "bathf"); sheet(b, box, H, "ceiling", False, [T]); tray(b, *T, 17)
+    # ---- walls: plaster, marble behind the basins, slim green tiles in the shower
+    b.flat((x0, y0, 0), (0, y1 - y0, 0), (0, 0, H), "plaster", [(BDOOR[0] - y0, BDOOR[1] - y0, 0, 2.6)]); wall(b, x0, x1, y0, H, "plaster", north=True)
+    b.flat((x1, y1, 0), (0, SHY - y1, 0), (0, 0, H), "tile_g"); b.flat((x1, SHY, 0), (0, y0 - SHY, 0), (0, 0, H), "stone_b")
+    n0, n1, nz0, nz1 = 3.85, 4.85, 1.12, 1.46; wall(b, x0, SHX, y1, H, "stone_b", [(*BWIN, 0, HEAD)]); wall(b, SHX, x1, y1, H, "tile_g", [(n0, n1, nz0, nz1)])
+    yb = y1 + .12; b.flat((n0, yb, nz0), (n1 - n0, 0, 0), (0, 0, nz1 - nz0), "stone_b"); b.flat((n0, y1, nz0), (n1 - n0, 0, 0), (0, .12, 0), "stone_b"); b.flat((n0, y1, nz1), (0, .12, 0), (n1 - n0, 0, 0), "stone_b"); b.flat((n0, y1, nz0), (0, .12, 0), (0, 0, nz1 - nz0), "stone_b"); b.flat((n1, yb, nz0), (0, -.12, 0), (0, 0, nz1 - nz0), "stone_b")
+    b.flat((n0 + .02, y1 + .10, nz1 - .004), (0, .012, 0), (n1 - n0 - .04, 0, 0), "e_cove"); LAMPS.append(("bar", (n0 + n1) / 2, y1 + .07, nz1 - .01, n1 - n0 - .06, 0, 5))
+    # ---- the window, flush with the outside
+    a, c = BWIN; b.flat((a, y1, 0), (0, .16, 0), (0, 0, HEAD), "stone_b"); b.flat((c, y1 + .16, 0), (0, -.16, 0), (0, 0, HEAD), "stone_b"); b.flat((a, y1, 0), (c - a, 0, 0), (0, .16, 0), "stone_b"); b.flat((a, y1, HEAD), (0, .16, 0), (c - a, 0, 0), "stone_b"); glazing(b, PANES, [(c, y1 + .085), (a, y1 + .085)])
+    for p, q in (((a - .10, y1 - .10), (a + .30, y1 - .10)), ((c - .30, y1 - .10), (c + .10, y1 - .10))): k.add(curtain(p, q, .04, .13), 0, 0)
+    # ---- the bath
+    tx, ty = (a + c) / 2, 8.92
+    k.add(loft([(.64, .27, 0), (.69, .30, .02), (.77, .345, .26), (.845, .385, .48), (.875, .405, .555), (.878, .407, .575), (.868, .398, .588), (.850, .381, .586), (.836, .366, .568), (.805, .345, .46), (.735, .305, .26), (.62, .23, .165), (.30, .10, .15)], "china", 72), tx, ty); k.add(loft([(.798, .340, .438), (.797, .339, .44)], "bathw", 72), tx, ty)
+    k.add(soft([(-.11, -.45, .592, .11, .45, .614, .006, "walnut")]), tx - .28, ty); k.add(books(5, 1), tx - .28, ty + .18, .614, 1.5, .8); [k.add(q, tx - .28, ty - .20, .614) for q in (turned([(.034, 0), (.036, .07), (.032, .07), (.03, .05)], "cream_c", 24), turned([(.030, .05), (.004, .052)], "e_lamp", 20, cap=False))]
+    fy = ty + .56; k.add(merge([turned([(.07, 0), (.07, .012), (.016, .02)], "brass", 28), tube([(0, 0, 0), (0, 0, .98), (0, -.02, 1.05), (0, -.07, 1.08), (0, -.24, 1.08), (0, -.27, 1.06), (0, -.28, 1.0)], .015, "brass", 14), tube([(-.09, 0, .86), (.09, 0, .86)], .016, "brass", 12), tube([(.09, 0, .86), (.09, -.03, .93), (.09, -.07, 1.02)], .011, "brass", 10), tube([(-.09, 0, .86), (-.12, 0, .90)], .009, "brass", 8)]), tx + .35, fy); solid(tx - .9, ty - .42, tx + .9, y1)
+    k.add(merge([turned([(.17, .40), (.175, .41), (.175, .435), (.17, .44)], "walnut", 40), *[tube([(math.cos(t) * .10, math.sin(t) * .10, .41), (math.cos(t) * .16, math.sin(t) * .16, 0)], .012, "brass", 8) for t in (.4, 2.5, 4.6)]]), tx + .15, ty - .78); k.add(towels(3, .26, .22), tx + .15, ty - .78, .44, .3); solid(tx - .05, ty - .98, tx + .35, ty - .55)
+    # ---- the rain shower: open at one end, so nothing to step over and no door
+    g = .012
+    for (p, q) in (((SHX, SHY), (x1, SHY)), ((SHX, y1), (SHX, 8.45))): PANES.append((Vector((*p, 0)), Vector((*q, 0)), .02, 2.3))
+    b.box(SHX - g, SHY - g, 0, x1, SHY + g, .02, "brass", skip="be"); b.box(SHX - g, SHY - g, 2.3, x1, SHY + g, 2.325, "brass", skip="e"); b.box(SHX - g, SHY - g, .02, SHX + g, SHY + g, 2.3, "brass", skip="tb"); b.box(SHX - g, 8.45, 0, SHX + g, y1, .02, "brass", skip="bn"); b.box(SHX - g, SHY + g, 2.3, SHX + g, y1, 2.325, "brass", skip="ns"); b.box(SHX - g, 8.45, .02, SHX + g, 8.45 + 2 * g, 2.3, "brass", skip="tb")
+    hx, hy, hz = RAIN; k.add(merge([tube([(0, 0, 0), (0, 0, H - hz)], .013, "brass", 12), turned([(.04, H - hz - .012), (.04, H - hz - .001)], "brass", 24), turned([(.195, -.012), (.20, -.008), (.20, .004), (.19, .012), (.03, .02)], "brass", 56), turned([(.01, -.0125), (.185, -.0125)], "slot", 48, cap=False)]), hx, hy, hz)
+    b.box(SHX + .25, y1 - .16, .0005, x1 - .25, y1 - .10, .002, "slot", skip="b")
+    for z in (1.02, 1.22): k.add(faced(turned([(.05, 0), (.052, .01), (.028, .014), (.026, .05), (.022, .055)], "brass", 28), "Y", -math.pi / 2), x1, hy, z)
+    k.add(merge([tube([(-.05, 0, .95), (-.05, 0, 1.75)], .009, "brass", 10), tube([(0, 0, .98), (-.05, 0, .98)], .008, "brass", 8), tube([(0, 0, 1.72), (-.05, 0, 1.72)], .008, "brass", 8), tube([(-.06, 0, 1.44), (-.10, 0, 1.60), (-.13, 0, 1.68)], .012, "brass", 10), faced(turned([(.045, 0), (.05, .012), (.02, .03)], "brass", 24), "Y", .55), ][:4]), x1, 9.35); k.add(faced(turned([(.05, 0), (.052, .012), (.02, .03)], "brass", 28), "Y", .95), x1 - .15, 9.35, 1.68)
+    for x, h, m in ((4.05, .17, "inky"), (4.17, .14, "terra"), (4.62, .15, "cream_c")): k.add(merge([turned([(.03, 0), (.032, .004), (.032, h * .72), (.012, h * .8), (.012, h)], m, 20)]), x, y1 + .055, nz0 + .001)
+    solid(SHX - .03, SHY - .03, x1, SHY + .03); solid(SHX - .03, 8.45, SHX + .03, y1)
+    # ---- his and hers: two basins, two taps, two mirrors
+    vx, v0, v1 = 4.69, 4.42, 7.12; b.box(vx + .03, v0 + .02, .36, x1, v1 - .02, .80, "walnut_d", skip="e"); b.box(vx - .01, v0, .80, x1, v1, .84, "stone_b", skip="e"); y = v0 + .03
+    while y < v1 - .04: b.box(vx + .008, y, .365, vx + .03, y + .024, .795, "walnut", skip="e"); y += .038
+    b.box(vx + .004, (v0 + v1) / 2 - .003, .36, vx + .031, (v0 + v1) / 2 + .003, .80, "slot", skip="e"); LAMPS.append(("bar", (vx + x1) / 2 + .05, (v0 + v1) / 2, .355, .3, 0, 7))
+    b.box(x1 - .30, v0 + .1, .3585, x1 - .27, v1 - .1, .36, "e_cove", skip="t")
+    for s in (0, 1):
+        y = (5.06, 6.48)[s]; bx = 4.95; k.add(turned([(.10, 0), (.17, .015), (.205, .07), (.212, .125), (.208, .132), (.198, .128), (.188, .08), (.14, .03), (.02, .022)], "china", 56, .92, 1.15), bx, y, .841); k.add(turned([(.022, .0225), (.022, .026), (.004, .027)], "brass", 20, cap=False), bx, y, .841)
+        k.add(tube([(0, 0, 0), (-.20, 0, 0), (-.235, 0, -.012), (-.245, 0, -.05)], .013, "brass", 14), x1, y, 1.11); k.add(faced(turned([(.03, 0), (.03, .008), (.012, .012)], "brass", 24), "Y", -math.pi / 2), x1, y, 1.11)
+        for e in (-.13, .13): k.add(faced(turned([(.026, 0), (.026, .008), (.011, .012), (.011, .035), (.022, .037), (.022, .055)], "brass", 24), "Y", -math.pi / 2), x1, y + e, 1.11)
+        MIRRORS.append(arch(y, 1.26, 2.34, .37, x1 - .04)); k.add(tube(arch(y, 1.26, 2.34, .376, x1 - .036) + [(x1 - .036, y - .376, 1.26)], .011, "brass", 10), 0, 0); k.add(tube(arch(y, 1.27, 2.33, .355, x1 - .012), .010, "e_cove", 6), 0, 0)
+    for y in (v0 + .04, 5.77, v1 - .06): k.add(faced(turned([(.045, 0), (.045, .012), (.012, .016), (.012, .10)], "brass", 24), "Y", -math.pi / 2), x1, y, 1.72); k.add(ball(.062, "e_lamp", seg=28), x1 - .13, y, 1.79); k.add(turned([(.03, 0), (.045, .012), (.012, .02)], "brass", 20), x1 - .115, y, 1.715) if False else None; LAMPS.append(("bulb", x1 - .15, y, 1.79, 11))
+    k.add(soft([(-.09, -.17, 0, .09, .17, .014, .005, "walnut_d")]), 5.02, 5.77, .841)
+    for i, (h, m) in enumerate(((.15, "inky"), (.12, "cream_c"))): k.add(merge([turned([(.03, 0), (.032, .004), (.032, h * .7), (.012, h * .8), (.012, h)], m, 24), tube([(0, 0, h), (0, 0, h + .03), (-.045, 0, h + .032)], .005, "brass", 8)]), 5.03, 5.70 + i * .10, .855)
+    k.add(load("ceramic_vase_01", decimate=.4), 5.08, 6.98, .841, 0, .55); k.add(towels(3, .22, .30), 4.98, 4.60, .841); solid(vx, v0, x1, v1); b.box(3.72, 4.95, 0, 4.42, 6.60, .014, "towel", skip="b")
+    # ---- the toilet, hung off a marble ledge, with a low wall for a bit of privacy
+    cx = .16; w0 = y1 - .20; b.box(x0, w0, 0, .67, y1, 1.16, "stone_b", skip="bnwe"); b.box(.67, 9.02, 0, .77, y1, 1.16, "stone_b", skip="bn"); b.box(cx - .12, w0 - .012, .92, cx + .12, w0, 1.07, "brass", skip="n"); b.box(cx - .002, w0 - .0135, .93, cx + .002, w0 - .012, 1.06, "slot", skip="n")
+    k.add(loft([(.10, .16, .09, .06), (.125, .20, .12, .05), (.165, .245, .25, .02), (.182, .27, .36), (.185, .275, .395), (.180, .27, .40)], "china", 56, .78), cx, w0 - .285); k.add(loft([(.180, .270, .402), (.187, .277, .406), (.187, .277, .418), (.182, .272, .422)], "china", 56, .78), cx, w0 - .285); k.add(loft([(.178, .268, .425), (.186, .276, .428), (.186, .276, .441), (.176, .266, .449), (.05, .08, .452)], "china", 56, .78), cx, w0 - .285)
+    k.add(soft([(-.13, -.10, .16, .13, .005, .39, .03, "china")]), cx, w0); k.add(faced(merge([turned([(.05, -.05), (.05, .05)], "towel", 28), tube([(0, 0, -.07), (0, 0, .07)], .010, "brass", 10)]), "X", math.pi / 2), .61, 9.42, .72); k.add(tube([(.06, .065, 0), (0, .065, 0)], .008, "brass", 8), .61, 9.42, .72)
+    k.add(pot(.085, .13, "terra"), -.12, y1 - .10, 1.161); k.add(bush(5, .10, .20, 260, .05, "leaf"), -.12, y1 - .10, 1.27); k.add(ball(.05, "e_lamp", seg=24), .50, y1 - .10, 1.215); k.add(turned([(.035, 0), (.035, .012), (.01, .015)], "brass", 24), .50, y1 - .10, 1.161); LAMPS.append(("bulb", .50, y1 - .12, 1.23, 4)); solid(x0, 9.02, .77, y1)
+    # ---- warm rails with towels, a bench and a plant along the south wall
+    lx = 3.55; k.add(merge([*[tube([(s * .26, 0, 0), (s * .26, 0, 1.75)], .012, "brass", 10) for s in (-1, 1)], *[tube([(x * .065, 0, z) for x in range(-4, 5)], .009, "brass", 8) for z in (.25, .60, .95, 1.30, 1.65)], *[tube([(s * .26, 0, z), (s * .26, -.07, z)], .008, "brass", 8) for s in (-1, 1) for z in (.2, 1.6)], soft([(-.21, -.022, .80, .21, .026, 1.32, .02, "towel"), (-.21, -.024, .28, .05, .028, .62, .02, "moss")])]), lx, y0 + .07); solid(lx - .3, y0, lx + .3, y0 + .15)
+    k.add(soft([(-.60, -.17, .38, .60, .17, .43, .012, "walnut"), (-.55, -.14, 0, -.50, .14, .38, .006, "walnut_d"), (.50, -.14, 0, .55, .14, .38, .006, "walnut_d")]), 1.75, y0 + .22); k.add(towels(4), 1.42, y0 + .22, .43); k.add(load("wooden_bowl_01", decimate=.3), 2.05, y0 + .22, .43, .5, .8); solid(1.15, y0, 2.35, y0 + .4)
+    b.box(1.37, y0, 1.12, 2.13, y0 + .045, 2.23, "walnut_d", skip="s"); b.flat((2.10, y0 + .046, 1.15), (-.70, 0, 0), (0, 0, 1.05), "art", uv=(.75, 0, 1, 1)); LAMPS.append(("spot", 1.75, y0 + .95, H - .03, 34, 1.0, (1.75, y0, 1.6)))
+    k.add(pot(.20, .34, "cream_c"), 2.80, y0 + .32, 0); k.add(bush(3, .26, .62, 700, .085, "leaf"), 2.80, y0 + .32, .34); solid(2.55, y0, 3.05, y0 + .55)
+    for x, y, e, sp in ((tx - .45, 8.75, 26, 1.1), (tx + .45, 8.75, 26, 1.1), (hx - .45, 8.9, 30, 1.2), (hx + .45, 8.9, 30, 1.2), (cx, 9.25, 20, 1.1), (4.35, 5.06, 24, 1.1), (4.35, 6.48, 24, 1.1), (.2, 6.2, 20, 1.2), (.2, 7.95, 18, 1.2), (3.4, 4.45, 18, 1.2)): down(b, x, y, e, sp)
+RAIN = (4.38, 8.72, 2.32)
+
 def finer(o, most=.34):
     """Light is kept at the corners of furniture, so a long plain side needs a few more of them."""
     bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
@@ -297,14 +368,16 @@ def build(only=None):
     gl = home(); obs = {n: b.build() for n, b in B.items()}; pr = {n: p.build() for n, p in P.items() if p.items}
     for n, o in pr.items(): o.name = n + "_props"
     for o in pr.values(): finer(o)
-    v = []; f = []
-    for p, q, z0, z1 in gl: i = len(v); v += [(p.x, p.y, z0), (q.x, q.y, z0), (q.x, q.y, z1), (p.x, p.y, z1)]; f.append((i, i + 1, i + 2, i + 3))
-    g = bpy.data.meshes.new("glass"); g.from_pydata(v, [], f); g.materials.append(mat("glass")); o = bpy.data.objects.new("glass_home", g); bpy.context.scene.collection.objects.link(o)
+    def panes(name, quads, m="glass"):
+        v = [p for q in quads for p in q]; f = []; i = 0
+        for q in quads: f.append(tuple(range(i, i + len(q)))); i += len(q)
+        g = bpy.data.meshes.new(name); g.from_pydata(v, [], f); g.materials.append(mat(m)); o = bpy.data.objects.new(name, g); bpy.context.scene.collection.objects.link(o); return o
+    up = lambda l: [[(p.x, p.y, z0), (q.x, q.y, z0), (q.x, q.y, z1), (p.x, p.y, z1)] for p, q, z0, z1 in l]; o = [panes("glass_home", up(gl)), panes("glass_bath", up(PANES)), panes("glass_mirror", MIRRORS)]
     for n, e in EMIT.items():
         if n in bpy.data.materials: bs = bpy.data.materials[n].node_tree.nodes["Principled BSDF"]; bs.inputs["Emission Color"].default_value = (*e, 1); bs.inputs["Emission Strength"].default_value = 1
     if "sheer" in bpy.data.materials:  # lets half the light through
         m = bpy.data.materials["sheer"]; bs = m.node_tree.nodes["Principled BSDF"]; bs.inputs["Alpha"].default_value = .55
-    return obs, pr, [o]
+    return obs, pr, o
 WARM = (1, .765, .52)
 def light(trees=True):
     w = bpy.data.worlds.new("w"); bpy.context.scene.world = w; w.use_nodes = True; nt = w.node_tree; bg = nt.nodes["Background"]; e = nt.nodes.new("ShaderNodeTexEnvironment"); e.image = bpy.data.images.load(f"{ART}/dusk.hdr"); nt.links.new(e.outputs[0], bg.inputs[0]); bg.inputs[1].default_value = SKY
@@ -324,13 +397,13 @@ def light(trees=True):
     for o in bpy.data.objects:  # shades glow, so the bulb inside has to get out
         if o.type == "MESH":
             for s in o.material_slots: pass
-SKY = .55; SIZE = {"home": 2048, "suite": 1024, "terrace": 1024}; SAMPLES = lambda n: 64; CALM = lambda n: 0; VSAMPLES = lambda n: 400; SOFTEN = 3
+SKY = .55; SIZE = {"home": 2048, "suite": 1024, "bath": 1024, "terrace": 1024}; SAMPLES = lambda n: 64; CALM = lambda n: 0; VSAMPLES = lambda n: 400; SOFTEN = 3
 HOMES = 34; SKYFILE = "dusk"; SKYTOP = 2.0; PUBLISH = ["SOLID"]
 if __name__ == "__main__":
     bpy.ops.wm.read_factory_settings(use_empty=True); obs, pr, gl = build(); light()
     for n, o in [*obs.items(), *pr.items()]: print("PART", o.name, len(o.data.polygons), len(o.data.vertices))
     for o in gl: o.hide_render = True
     cycles(int(os.environ.get("S", 32)), 960, 540); sc = bpy.context.scene; c = bpy.data.cameras.new("c"); co = bpy.data.objects.new("c", c); sc.collection.objects.link(co); sc.camera = co
-    V = {"living": ((1.6, -8.9, 1.6), (-4, -3, 1.2), 18), "fire": ((-5.6, -8.6, 1.6), (1.5, -2, 1.25), 18), "dining": ((2.6, -2.2, 1.6), (8, -7, 1.2), 18), "kitchen": ((8.9, -8.2, 1.6), (13, -2, 1.2), 18), "bed": ((-7.9, 1.6, 1.6), (-1.5, 6.8, 1.0), 17), "terrace": ((-9.3, 7.6, 1.6), (-14, -5, .6), 18), "west": ((3.0, -3.2, 1.6), (-7, -6, 1.2), 18)}
+    V = {"living": ((1.6, -8.9, 1.6), (-4, -3, 1.2), 18), "fire": ((-5.6, -8.6, 1.6), (1.5, -2, 1.25), 18), "dining": ((2.6, -2.2, 1.6), (8, -7, 1.2), 18), "kitchen": ((8.9, -8.2, 1.6), (13, -2, 1.2), 18), "bed": ((-7.9, 1.6, 1.6), (-1.5, 6.8, 1.0), 17), "terrace": ((-9.3, 7.6, 1.6), (-14, -5, .6), 18), "west": ((3.0, -3.2, 1.6), (-7, -6, 1.2), 18), "bath": ((.1, 4.3, 1.6), (2.75, 8.1, 1.0), 14), "shower": ((1.6, 6.6, 1.6), (4.6, 8.9, 1.2), 18), "basins": ((1.9, 7.4, 1.6), (5.2, 5.4, 1.2), 18), "loo": ((1.0, 7.6, 1.6), (.1, 9.8, .7), 18), "south": ((1.6, 8.0, 1.6), (2.6, 3.9, 1.0), 16), "way": ((-4.6, 7.9, 1.6), (2, 8.2, 1.1), 18), "door": ((3.7, -1.5, 1.6), (4.6, 3, 1.2), 18)}
     for n in (sys.argv[1].split(",") if len(sys.argv) > 1 else V):
         p, t, f = V[n]; co.location = p; co.rotation_euler = (Vector(t) - Vector(p)).to_track_quat("-Z", "Y").to_euler(); c.lens = f; c.sensor_width = 36; sc.render.filepath = f"/tmp/t_{n}.png"; bpy.ops.render.render(write_still=True)

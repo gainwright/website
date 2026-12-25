@@ -5,8 +5,11 @@ import type { Shared } from "./world";
 
 /** The parts of the home that move or reflect: glass, water and fire. */
 
+/** A picture taken all round a room, from where, the room's corners, and whether you are in it. */
+export type Mirrored = { cube: { value: THREE.CubeTexture | null }; at: { value: THREE.Vector3 }; lo: { value: THREE.Vector3 }; hi: { value: THREE.Vector3 }; inside: { value: number } };
+
 /** Window glass. From inside it holds a faint picture of the lit room, as windows do after dark; from outside, the sky. */
-export function paneMaterial(u: Shared, room: { cube: { value: THREE.CubeTexture | null }; at: { value: THREE.Vector3 }; lo: { value: THREE.Vector3 }; hi: { value: THREE.Vector3 }; inside: { value: number } }) {
+export function paneMaterial(u: Shared, room: Mirrored) {
   return new THREE.ShaderMaterial({
     name: "glass",
     transparent: true,
@@ -23,11 +26,64 @@ export function paneMaterial(u: Shared, room: { cube: { value: THREE.CubeTexture
         float f = 0.045 + 0.955 * pow( 1.0 - max( -dot( v, n ), 0.0 ), 5.0 ); vec3 c;
         vec3 far = max( ( hi - vP ) / r, ( lo - vP ) / r ); vec3 q = vP + r * max( min( min( far.x, far.y ), far.z ), 0.0 ) - at;
         // The second pane gives a second, shifted picture.
-        vec3 room = textureLod( cube, vec3( -q.x, q.y, q.z ), 0.0 ).rgb * 0.62 + textureLod( cube, vec3( -q.x, q.y + 0.05, q.z ), 1.0 ).rgb * 0.38;
+        vec3 room = textureLod( cube, q, 0.0 ).rgb * 0.62 + textureLod( cube, vec3( q.x, q.y + 0.05, q.z ), 1.0 ).rgb * 0.38;
         c = mix( skyAt( r, 1.0 ), min( room, vec3( 5.0 ) ) * 1.15, inside ); f = min( f * mix( 1.7, 1.25, inside ), 0.85 );
         gl_FragColor = vec4( c, 1.0 ); ${END} gl_FragColor = vec4( gl_FragColor.rgb * f, f * mix( 0.9, 0.55, inside ) + 0.02 );
       }`,
   });
+}
+
+/** The mirrors over the basins. They show the same picture of the room as the glass, all of it and sharp. */
+export function mirrorMaterial(room: Mirrored) {
+  return new THREE.ShaderMaterial({
+    name: "mirror",
+    side: THREE.DoubleSide,
+    uniforms: { cube: room.cube, at: room.at, lo: room.lo, hi: room.hi },
+    vertexShader: "varying vec3 vP; varying vec3 vN; void main(){ vec4 p = modelMatrix * vec4( position, 1.0 ); vP = p.xyz; vN = mat3( modelMatrix ) * normal; gl_Position = projectionMatrix * viewMatrix * p; }",
+    fragmentShader: `varying vec3 vP; varying vec3 vN; uniform samplerCube cube; uniform vec3 at, lo, hi;
+      void main(){
+        vec3 v = normalize( vP - cameraPosition ); vec3 r = reflect( v, normalize( vN ) );
+        vec3 far = max( ( hi - vP ) / r, ( lo - vP ) / r ); vec3 q = vP + r * max( min( min( far.x, far.y ), far.z ), 0.0 ) - at;
+        gl_FragColor = vec4( min( textureCube( cube, q ).rgb, vec3( 6.0 ) ) * vec3( 0.86, 0.88, 0.87 ), 1.0 ); ${END}
+      }`,
+  });
+}
+
+/** Warm rain from the shower head: streaks that fall from the head to the floor and start again. */
+export function rainMesh(u: Shared, [x, y, z]: readonly [number, number, number]) {
+  const drops: number[] = [];
+  const side: number[] = [];
+  const idx: number[] = [];
+  let seed = 9;
+  const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 150; i++) {
+    const a = r() * Math.PI * 2;
+    const d = 0.175 * Math.sqrt(r());
+    const k = r();
+    for (const [s, t] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) (drops.push(Math.cos(a) * d, Math.sin(a) * d, k), side.push(s, t));
+    idx.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(drops, 3));
+  g.setAttribute("side", new THREE.Float32BufferAttribute(side, 2));
+  g.setIndex(idx);
+  const m = new THREE.Mesh(
+    g,
+    new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      uniforms: { time: u.time },
+      // Each streak is as long as the drop falls in one blink, and never thinner on the screen than it can be drawn.
+      vertexShader: `attribute vec2 side; uniform float time; varying vec2 vS; varying float vA; void main(){ vS = side; float top = ${(z - 0.015).toFixed(3)}; float t = fract( position.z + mod( time, 600.0 ) * 1.7 ); float y = top * ( 1.0 - t * ( 0.55 + 0.45 * t ) ); float len = 0.05 + 0.16 * t;
+        vec4 a = modelMatrix * vec4( ${x.toFixed(3)} + position.x * ( 1.0 + 0.25 * t ), min( y + side.y * len, top ), ${(-y).toFixed(3)} + position.y * ( 1.0 + 0.25 * t ), 1.0 ); float away = distance( a.xyz, cameraPosition ); vec3 across = normalize( vec3( cameraPosition.z - a.z, 0.0, a.x - cameraPosition.x ) + 0.0001 ); float want = max( 0.0016, away * 0.00085 ); a.xyz += across * side.x * want;
+        vA = 0.0016 / want * smoothstep( 14.0, 9.0, away ) * smoothstep( 0.25, 0.9, away ) * smoothstep( 0.0, 0.04, y ); gl_Position = projectionMatrix * viewMatrix * a; }`,
+      fragmentShader: `varying vec2 vS; varying float vA; void main(){ float a = ( 1.0 - vS.x * vS.x ) * smoothstep( 0.0, 0.25, vS.y ) * smoothstep( 1.0, 0.4, vS.y ); gl_FragColor = vec4( 1.0, 0.90, 0.76, a * vA * 0.75 ); }`,
+    }),
+  );
+  m.frustumCulled = false;
+  m.renderOrder = 4;
+  return m;
 }
 
 /** The pool's surface. The tiles under it are lit in Blender. */

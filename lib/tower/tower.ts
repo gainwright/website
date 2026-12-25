@@ -3,8 +3,8 @@ import { Rail, type Key } from "@/lib/live3d/rail";
 import { Stage, at, type View } from "@/lib/live3d/stage";
 import { DONE, building, trees, type Marks } from "./building";
 import { HOMES, STOREY, home, levelY } from "./homes";
-import { fireMesh, paneMaterial, poolMesh } from "./own";
-import { EAST, SOUTH, WEST, inRoom, inSuite, onTerrace } from "./plan";
+import { fireMesh, mirrorMaterial, paneMaterial, poolMesh, rainMesh, type Mirrored } from "./own";
+import { BATH, EAST, SOUTH, WEST, inBath, inRoom, inSuite, onTerrace } from "./plan";
 import { PLACES } from "./places";
 import { SECS, frame, poured, says } from "./rise";
 import { inside, route, stroll, type Solid } from "./route";
@@ -28,9 +28,11 @@ const DOORS: Record<string, [string, number, number][]> = {
   "Living room": [["Dining room", 3.0, -4.6], ["Terrace", -9.6, -6.0], ["Bedroom", -7.3, 0.4]],
   "Dining room": [["Living room", 0.2, -2.0], ["Kitchen", 9.4, -5.6]],
   Kitchen: [["Dining room", 7.2, -8.2]],
-  Bedroom: [["Living room", -7.3, -1.2], ["Poolside", -9.7, 6.4]],
+  Bedroom: [["Bathroom", 0.1, 7.9], ["Living room", -7.3, -1.2], ["Poolside", -9.7, 6.4]],
+  Bathroom: [["Bedroom", -1.4, 7.9]],
   Poolside: [["Bedroom", -7.2, 5.4], ["Terrace", -10.4, -5.2]],
 };
+const mirrored = (): Mirrored => ({ cube: { value: null }, at: { value: new THREE.Vector3() }, lo: { value: new THREE.Vector3() }, hi: { value: new THREE.Vector3() }, inside: { value: 0 } });
 export type Mark = { name: string; pos: THREE.Vector3 };
 
 export class Tower {
@@ -40,8 +42,10 @@ export class Tower {
   private now = HOMES;
   private u!: Shared;
   private marks: Marks = { own: { value: HOMES }, pick: { value: 0 }, bright: { value: 0 }, rise: { value: DONE }, lights: { value: DONE }, site: { value: 0 } };
-  private room = { cube: { value: null as THREE.CubeTexture | null }, at: { value: new THREE.Vector3() }, lo: { value: new THREE.Vector3() }, hi: { value: new THREE.Vector3() }, inside: { value: 0 } };
-  private cube?: THREE.WebGLCubeRenderTarget;
+  /** What the glass in the big room and the bathroom reflects. */
+  private room = mirrored();
+  private bath = mirrored();
+  private cubes = new Map<Mirrored, THREE.WebGLCubeRenderTarget>();
   private water!: Water;
   private own = new THREE.Group();
   private ring: THREE.Mesh;
@@ -54,12 +58,13 @@ export class Tower {
   ) {
     this.stage = new Stage(host, {
       base: BASE,
-      zoneOf: (p) => (/^(suite|bed)/.test(p) ? "suite" : /^terrace/.test(p) ? "out" : "in"),
+      zoneOf: (p) => (/^(suite|bed)/.test(p) ? "suite" : /^bath/.test(p) ? "bath" : /^terrace/.test(p) ? "out" : "in"),
       sun: at(-0.86, -0.44, 0.35),
       middle: at(0, 0, 0),
       skyRadius: 100,
       bare: true,
       ground: 5.4,
+      least: 1.25,
       reach: { far: 9500, near: () => (this.stage.mode === "stand" || this.near < 45 ? 0.12 : 1.5) },
       wide: 20,
       shift: (a) => (a > 1.1 ? [0.06, 0] : [0, -0.125]),
@@ -105,7 +110,10 @@ export class Tower {
     sky.generateMipmaps = true;
     sky.minFilter = THREE.LinearMipmapLinearFilter;
     sky.needsUpdate = true;
-    this.u = { sky: { value: sky }, skyTop: { value: s.file.sky.max }, time: { value: 0 } };
+    const [mud, gravel, concrete] = await Promise.all(["site_mud", "site_gravel", "site_concrete"].map((n) => s.tex(n, false)));
+    // Seen from low down, or the far side of the quay would smear.
+    for (const t of [mud, gravel, concrete]) t.anisotropy = 8;
+    this.u = { sky: { value: sky }, skyTop: { value: s.file.sky.max }, time: { value: 0 }, mud: { value: mud }, gravel: { value: gravel }, concrete: { value: concrete } };
     const b = building(this.u, this.marks, s.phone);
     const w = world(this.u, s.phone);
     this.glow = b.glow;
@@ -122,19 +130,19 @@ export class Tower {
       const place = t.geometry.getAttribute("place") as THREE.InstancedBufferAttribute;
       this.wood.push({ place, full: Float32Array.from(place.array) });
     }
-    this.own.add(poolMesh(this.u), fireMesh(this.u, s.phone));
+    this.own.add(poolMesh(this.u), fireMesh(this.u, s.phone), rainMesh(this.u, BATH.shower));
     s.scene.add(this.own);
-    const pane = paneMaterial(this.u, this.room);
-    s.parts.get("glass_home")!.traverse((o) => {
-      const m = o as THREE.Mesh;
-      if (m.isMesh) ((m.material = pane), (m.renderOrder = 5));
-    });
+    for (const [part, m] of [["glass_home", paneMaterial(this.u, this.room)], ["glass_bath", paneMaterial(this.u, this.bath)], ["glass_mirror", mirrorMaterial(this.bath)]] as const)
+      s.parts.get(part)!.traverse((o) => {
+        const q = o as THREE.Mesh;
+        if (q.isMesh) ((q.material = m), (q.renderOrder = part === "glass_mirror" ? 0 : 5));
+      });
     // The clear side of the pool that faces the water is drawn with the others on the tower.
     // Eyes get used to lamplight, so it looks less orange than it is.
     for (const l of s.mats.values()) for (const m of l as THREE.MeshStandardMaterial[]) if (m.color) m.color.multiply(new THREE.Color(0.97, 1.0, 1.32));
     // Pale oak underfoot, so the rooms are light from the floor up.
     for (const m of (s.mats.get("floor") ?? []) as THREE.MeshStandardMaterial[]) m.color.multiplyScalar(1.7);
-    for (const [z, v] of [["in", 3.7], ["suite", 4.4], ["out", 1.9]] as const) s.gain(z, v, true);
+    for (const [z, v] of [["in", 3.7], ["suite", 4.4], ["bath", 3.4], ["out", 1.9]] as const) s.gain(z, v, true);
     this.put();
     await s.warm((p) => onProgress(0.8 + 0.18 * p));
     this.site!.group.visible = false;
@@ -213,7 +221,7 @@ export class Tower {
   dispose() {
     this.site?.dispose();
     this.water?.dispose();
-    this.cube?.dispose();
+    for (const c of this.cubes.values()) c.dispose();
     this.stage.dispose();
   }
 
@@ -225,21 +233,30 @@ export class Tower {
     this.room.at.value.copy(at(2.5, -5, y + 1.7));
     this.room.lo.value.copy(at(WEST, 0, y));
     this.room.hi.value.copy(at(EAST, SOUTH, y + 3));
+    this.bath.at.value.copy(at(2.6, 6.6, y + 1.55));
+    this.bath.lo.value.copy(at(BATH.x0, BATH.y1, y));
+    this.bath.hi.value.copy(at(BATH.x1, BATH.y0, y + 3));
   }
   /** New pictures of the rooms, for the glass and the brass to reflect. */
   private probe() {
     const s = this.stage;
     const y = levelY(this.now);
-    const glass = s.parts.get("glass_home")!;
-    glass.visible = false;
-    this.cube ??= new THREE.WebGLCubeRenderTarget(s.phone ? 384 : 768, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
-    const cam = new THREE.CubeCamera(0.05, 60, this.cube);
-    cam.position.copy(this.room.at.value);
-    cam.update(s.renderer, s.scene);
-    this.room.cube.value = this.cube.texture;
+    const glass = ["glass_home", "glass_bath", "glass_mirror"].map((n) => s.parts.get(n)!);
+    for (const g of glass) g.visible = false;
+    // The bathroom looks the same from every floor, so its pictures are taken once and go up and down with it.
+    const once = this.cubes.has(this.bath);
+    for (const r of once ? [this.room] : [this.room, this.bath]) {
+      const cube = this.cubes.get(r) ?? new THREE.WebGLCubeRenderTarget(s.phone ? 384 : 768, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+      this.cubes.set(r, cube);
+      const cam = new THREE.CubeCamera(0.05, 60, cube);
+      cam.position.copy(r.at.value);
+      cam.update(s.renderer, s.scene);
+      r.cube.value = cube.texture;
+    }
     s.probe("in", at(2.5, -5, y + 1.5), at(WEST, 0, y), at(EAST, SOUTH, y + 3));
     s.probe("suite", at(-5, 4.6, y + 1.5), at(WEST, 9.95, y), at(-0.6, 0.25, y + 3));
-    glass.visible = true;
+    s[once ? "moveProbe" : "probe"]("bath", at(2.6, 6.6, y + 1.55), at(BATH.x0, BATH.y1, y), at(BATH.x1, BATH.y0, y + 3));
+    for (const g of glass) g.visible = true;
     s.wake();
   }
 
@@ -334,7 +351,7 @@ export class Tower {
       });
     };
     const k = (x: number, z: number, look: [number, number, number], fov = 66, h = EYE): Key => ({ pos: at(x, z, y + h), look: at(look[0], look[1], y + look[2]), fov });
-    const [terrace, living, dining, kitchen, bedroom, pool] = PLACES.map((p): Key => ({ ...this.view(p), fov: p.fov, stop: true }));
+    const [terrace, living, dining, kitchen, bedroom, bathroom, pool] = PLACES.map((p): Key => ({ ...this.view(p), fov: p.fov, stop: true }));
     this.rail = new Rail([
       { ...out(first), stop: true },
       ...round(first, -1.25),
@@ -357,7 +374,16 @@ export class Tower {
       k(-3.2, -1.7, [-8.5, -1.4, 1.2]),
       k(-7.2, -1.3, [-7.0, 5, 1.2]),
       bedroom,
-      k(-7.4, 6.2, [-14, 5.4, 0.8]),
+      // Round the foot of the bed and in past the bath, then back the same way.
+      k(-5.2, 5.4, [-1.0, 7.9, 1.3]),
+      k(-3.6, 7.6, [0.6, 8.0, 1.3]),
+      k(-0.5, 7.92, [4.6, 7.0, 1.15]),
+      k(0.6, 6.9, [5.2, 5.7, 1.1]),
+      bathroom,
+      k(0.45, 6.6, [-0.4, 8.6, 1.3]),
+      k(-0.5, 7.92, [-4.5, 7.6, 1.3]),
+      k(-4.2, 7.3, [-10, 6.6, 1.1]),
+      k(-7.4, 6.35, [-14, 5.4, 0.8]),
       pool,
       // Out over the rail, under the floor above, and only then up.
       { pos: at(-17.4, -11.6, y + 2.0), look: at(-10, 4, y + 0.6), fov: 60, pace: 0.35 },
@@ -545,7 +571,8 @@ export class Tower {
     const away = at(-46, -34, y + 14);
     const pos = s.camera.position;
     const via: View[] = [];
-    if (inRoom(pos.x, -pos.z) || inSuite(pos.x, -pos.z)) via.push({ pos: at(-10.4, -pos.z > 0 ? 3 : -5.6, y + 2), look: at(-3, -4, y + 1.2) });
+    if (inBath(pos.x, -pos.z)) via.push({ pos: at(-0.5, 7.9, y + EYE), look: at(-6, 7, y + 1.4) }, { pos: at(-7.6, 6.35, y + 1.7), look: at(-14, 5, y + 1.3) });
+    if (inRoom(pos.x, -pos.z) || inSuite(pos.x, -pos.z) || inBath(pos.x, -pos.z)) via.push({ pos: at(-10.4, -pos.z > 0 ? 3 : -5.6, y + 2), look: at(-3, -4, y + 1.2) });
     this.trip = this.rail = undefined;
     this.at = 0;
     this.tell.onStop(0);
@@ -625,7 +652,7 @@ export class Tower {
     return p && this.can(p.x, -p.z) ? { x: p.x, y: -p.z } : null;
   }
   private area(x: number, y: number, by = 0) {
-    return inRoom(x, y, by) ? "room" : inSuite(x, y, by) ? "suite" : onTerrace(x, y, by) ? "terrace" : null;
+    return inRoom(x, y, by) ? "room" : inSuite(x, y, by) ? "suite" : inBath(x, y, by) ? "bath" : onTerrace(x, y, by) ? "terrace" : null;
   }
   private can(x: number, y: number) {
     return !!this.area(x, y, 0.45) && !this.file.SOLID.some((q) => x > q[0] - 0.12 && x < q[2] + 0.12 && y > q[1] - 0.12 && y < q[3] + 0.12);
@@ -662,7 +689,7 @@ export class Tower {
     // In a straight line within one room. Another room is a walk, round the corners.
     const [from, to] = [this.area(p.x, -p.z), this.area(f.x, f.y)];
     if (from === to) return s.walkTo(at(f.x, f.y, levelY(this.now) + EYE));
-    this.visit(to === "suite" ? "Bedroom" : to === "room" ? "Living room" : f.y > 0 ? "Poolside" : "Terrace");
+    this.visit(to === "suite" ? "Bedroom" : to === "bath" ? "Bathroom" : to === "room" ? "Living room" : f.y > 0 ? "Poolside" : "Terrace");
   }
   /** Keys held down, by where they are on the keyboard, so it works on any layout. */
   private held = new Set<string>();
@@ -725,7 +752,7 @@ export class Tower {
     this.rail = this.trip = undefined;
     this.strayed = true;
     const area = this.area(q[0], q[1]);
-    const name = area === "suite" ? "Bedroom" : area === "terrace" ? (q[1] > 0.6 ? "Poolside" : "Terrace") : area === "room" ? (q[0] < 2.6 ? "Living room" : q[0] < 8.5 ? "Dining room" : "Kitchen") : null;
+    const name = area === "suite" ? "Bedroom" : area === "bath" ? "Bathroom" : area === "terrace" ? (q[1] > 0.6 ? "Poolside" : "Terrace") : area === "room" ? (q[0] < 2.6 ? "Living room" : q[0] < 8.5 ? "Dining room" : "Kitchen") : null;
     const i = name ? STOPS.indexOf(name) : this.at;
     if (i !== this.at) this.tell.onStop((this.at = i));
   }
@@ -785,6 +812,7 @@ export class Tower {
     const y = levelY(this.now);
     const inside = c.y > y - 0.5 && c.y < y + 3 && (inRoom(c.x, -c.z) || inSuite(c.x, -c.z)) ? 1 : 0;
     this.room.inside.value += (inside - this.room.inside.value) * (1 - Math.exp(-dt * 5));
+    this.bath.inside.value = c.y > y - 0.5 && c.y < y + 3 && (inBath(c.x, -c.z, -0.3) || inSuite(c.x, -c.z)) ? 1 : 0;
     const lit = s.mode === "orbit" && !this.rising ? 1 : 0;
     this.marks.bright.value += (lit - this.marks.bright.value) * (1 - Math.exp(-dt * 6));
     const moving = s.mode === "rail" || s.mode === "fly" || this.riding;

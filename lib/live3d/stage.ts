@@ -44,6 +44,8 @@ export type StageOptions = {
   bare?: boolean;
   /** How far the camera can see, and how near, for scenes much bigger or higher up than a garden. */
   reach?: { far: number; near: () => number };
+  /** The fewest dots to a point on a very sharp screen, however slow it gets. Otherwise one. */
+  least?: number;
   /** What is left of a part that lifts away, when parts don't all lift together. */
   meltOf?: (part: string) => { value: number };
   /** Stops along a rail where you turn round the outside, as at its ends. */
@@ -407,11 +409,17 @@ export class Stage {
     rt.dispose();
     this.probes.get(name)?.dispose();
     this.probes.set(name, made);
+    this.moveProbe(name, pos, lo, hi);
+    for (const l of this.mats.values()) for (const m of l) if (m.userData.zone === z) (m as THREE.MeshStandardMaterial).envMap = env;
+  }
+
+  /** Moves a room's picture along with the room, when nothing in it has changed. */
+  moveProbe(name: string, pos: THREE.Vector3, lo: THREE.Vector3, hi: THREE.Vector3) {
+    const z = this.zone(name);
     z.probe.value.copy(pos);
     z.lo.value.copy(lo);
     z.hi.value.copy(hi);
     z.boxed.value = 1;
-    for (const l of this.mats.values()) for (const m of l) if (m.userData.zone === z) (m as THREE.MeshStandardMaterial).envMap = env;
   }
 
   private setSky(v: number) {
@@ -758,8 +766,10 @@ export class Stage {
       // Struggling for a while: draw fewer dots rather than fewer frames. Below one and a half dots it takes worse than 30 a
       // second, which is all a phone saving its battery gives.
       this.slow = seconds > (this.ratio > 1.5 ? 0.028 : 0.037) && seconds < 0.3 ? this.slow + 1 : Math.max(0, this.slow - 2);
-      if (this.slow > 24 && this.ratio > 1) {
-        this.ratio = Math.max(1, this.ratio - 0.25);
+      // On a phone, whose dots are three to a point, one to a point looks like a picture blown up.
+      const least = devicePixelRatio > 2.5 ? (this.opts.least ?? 1) : 1;
+      if (this.slow > 24 && this.ratio > least) {
+        this.ratio = Math.max(least, this.ratio - 0.25);
         this.slow = 0;
         this.size();
       }

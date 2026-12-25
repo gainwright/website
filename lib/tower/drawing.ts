@@ -1,4 +1,4 @@
-import { EAST, NORTH, POOL, SOUTH, WEST, arc, slab, type Pt } from "./plan";
+import { BATH, EAST, NORTH, POOL, SOUTH, WEST, arc, slab, type Pt } from "./plan";
 
 /** One floor as a drawing, from the same numbers as the rooms themselves. In metres, x east and y down the page. */
 export const BOX = [-17.7, -12.2, 35.4, 24.4] as const;
@@ -26,6 +26,7 @@ export const area = (p: Pt[]) => Math.abs(p.reduce((s, [x, y], i) => s + x * p[(
 const big: Pt[] = [[WEST, 0], ...arc(WEST + 5, SOUTH + 5, 5, 180, 270, 12), ...arc(EAST - 5, SOUTH + 5, 5, 270, 360, 12), [EAST, 0]];
 const suite = rect(WEST, 0.25, -0.6, 9.95);
 const hall = rect(2.4, 0.25, 5.4, 3.6);
+const bath = rect(BATH.x0, BATH.y0, BATH.x1, BATH.y1);
 const edge = slab(14);
 const deck = cut(edge, 0, WEST, false);
 const pool = rect(POOL.x0, POOL.y0, POOL.x1, POOL.y1);
@@ -44,15 +45,16 @@ export const ROOMS: Room[] = [
   room("Dining room", cut(cut(big, 0, DINE, true), 0, COOK, false), [5.75, -2.4]),
   room("Kitchen", cut(big, 0, COOK, true), [12.3, -2.4]),
   room("Bedroom", suite, [-4.7, 2.2]),
+  room("Bathroom", bath, [2.15, 6.5]),
   room("Poolside", cut(deck, 1, 0.6, true), [-11.8, 6.7]),
 ];
-export const SIZES = { inside: Math.round(area(big) + area(suite) + area(hall)), outside: Math.round(area(deck) - wet), pool: `${(POOL.y1 - POOL.y0).toFixed(1)} by ${(POOL.x1 - POOL.x0).toFixed(1)} m` };
+export const SIZES = { inside: Math.round(area(big) + area(suite) + area(hall) + area(bath)), outside: Math.round(area(deck) - wet), pool: `${(POOL.y1 - POOL.y0).toFixed(1)} by ${(POOL.x1 - POOL.x0).toFixed(1)} m` };
 export const sizeOf = (r: Room) => (r.name === "Terrace" || r.name === "Poolside" ? null : r.size);
 
 /** Everything drawn that isn't a room you tap, bottom first: what it is, and its shape. */
 export const LINES: { kind: "slab" | "rest" | "pool" | "rug" | "thing" | "wall" | "glass" | "door"; d: string }[] = [
   { kind: "slab", d: path(edge) },
-  { kind: "rest", d: path([[-0.4, 0.25], [2.4, 0.25], [2.4, 3.6], [5.4, 3.6], [5.4, 0.25], [EAST, 0.25], ...CORNER, [-0.4, NORTH]]) },
+  { kind: "rest", d: path([[5.4, 0.25], [EAST, 0.25], ...CORNER, [5.4, NORTH]]) + path(rect(-0.4, 0.25, 2.3, 3.7)) },
   { kind: "pool", d: path(pool) },
   { kind: "rug", d: path(rect(-5, -6.7, 0.6, -2.2)) + path(rect(3.5, -6.8, 8.5, -3.6)) + path(rect(-4.6, 3.1, -1.4, 7.3)) },
   // Sofas, armchairs and low tables.
@@ -64,13 +66,17 @@ export const LINES: { kind: "slab" | "rest" | "pool" | "rug" | "thing" | "wall" 
   { kind: "thing", d: path(rect(9.1, -0.66, 15.3, 0)) + path(rect(10.4, -5.3, 14, -4.1)) + [0, 1, 2, 3].map((i) => path(oval(10.95 + i * 0.84, -5.62, 0.21, 0.21, 16))).join("") + path(rect(5.3, -0.5, 7.7, 0)) },
   // Bed, pillows, bench, bedside tables and a chair.
   { kind: "thing", d: path(rect(-2.93, 4.22, -0.78, 6.18)) + path(rect(-1.35, 4.36, -0.85, 5.08)) + path(rect(-1.35, 5.32, -0.85, 6.04)) + path(rect(-3.48, 4.45, -3.05, 5.95)) + path(rect(-1.1, 3.5, -0.77, 4.06)) + path(rect(-1.1, 6.34, -0.77, 6.9)) + path(oval(-6.9, 8.55, 0.44, 0.44)) },
+  // The bath, the toilet, the two basins and the shower.
+  { kind: "thing", d: path(oval(2.05, 8.92, 0.88, 0.41, 40)) + path(oval(2.05, 8.92, 0.74, 0.29, 40)) + path(rect(-0.35, 9.75, 0.67, 9.95)) + path(oval(0.16, 9.47, 0.19, 0.28)) + path(rect(0.67, 9.02, 0.77, 9.95)) + path(rect(4.69, 4.42, 5.25, 7.12)) + path(oval(4.95, 5.06, 0.19, 0.24)) + path(oval(4.95, 6.48, 0.19, 0.24)) + path(oval(BATH.shower[0], BATH.shower[1], 0.2, 0.2)) },
+  // Four lifts and a stair, where the front door is.
+  { kind: "thing", d: [0, 1, 2, 3].map((i) => path(rect(7.2 + (i % 2) * 2.3, 1.1 + Math.floor(i / 2) * 2.4, 9.2 + (i % 2) * 2.3, 3.1 + Math.floor(i / 2) * 2.4)) + path([[7.2 + (i % 2) * 2.3, 1.1 + Math.floor(i / 2) * 2.4], [9.2 + (i % 2) * 2.3, 3.1 + Math.floor(i / 2) * 2.4]], false) + path([[9.2 + (i % 2) * 2.3, 1.1 + Math.floor(i / 2) * 2.4], [7.2 + (i % 2) * 2.3, 3.1 + Math.floor(i / 2) * 2.4]], false)).join("") + path(rect(12.4, 1.1, 14.8, 5.5)) + Array.from({ length: 10 }, (_, i) => path([[12.4, 1.5 + i * 0.4], [14.8, 1.5 + i * 0.4]], false)).join("") },
   // Out on the terrace: a sofa, a fire bowl and two loungers.
   { kind: "thing", d: path(rect(-12.5, -10.35, -9.9, -9.33)) + path(oval(-11.2, -8.1, 0.5, 0.5)) + path(rect(-11.72, -3.68, -9.68, -2.92)) + path(rect(-11.72, -2.08, -9.68, -1.32)) },
   // The fireplace, then the walls, with the doorways left open.
   { kind: "wall", d: path(rect(-5.6, -0.22, -3.9, 0)) + path(rect(-3.9, 0, 0.3, 0.12)) + path(rect(0.3, -0.22, 2.2, 0)) },
-  { kind: "wall", d: path(rect(WEST, 0, -8.2, 0.25)) + path(rect(-6.5, 0, 3, 0.25)) + path(rect(4.5, 0, EAST, 0.25)) + path(rect(-0.6, 0.25, -0.35, NORTH)) + path(rect(WEST, 9.95, CORNER[1][0], NORTH + 0.1)) + path(rect(2.2, 0.25, 2.4, 3.8)) + path(rect(5.4, 0.25, 5.6, 3.8)) + path(rect(2.4, 3.6, 5.4, 3.8)) },
-  { kind: "glass", d: path([[WEST, 0.25], [WEST, -3.7]], false) + path([[WEST, -4.95], ...arc(WEST + 5, SOUTH + 5, 5, 180, 270, 12), ...arc(EAST - 5, SOUTH + 5, 5, 270, 360, 12), ...CORNER], false) + path([[WEST, 0.25], [WEST, 5.75]], false) + path([[WEST, 6.95], [WEST, 9.95]], false) },
-  { kind: "door", d: path([[WEST - 0.18, -4.95], [WEST - 0.18, -2.6]], false) + path([[WEST - 0.18, 6.95], [WEST - 0.18, 4.6]], false) },
+  { kind: "wall", d: path(rect(WEST, 0, -8.2, 0.25)) + path(rect(-6.5, 0, 3, 0.25)) + path(rect(4.5, 0, EAST, 0.25)) + path(rect(-0.6, 0.25, -0.35, 7.45)) + path(rect(-0.6, 8.4, -0.35, NORTH)) + path(rect(-0.35, 3.6, 2.4, 3.85)) + path(rect(5.25, 3.6, 5.5, NORTH)) + path(rect(WEST, 9.95, BATH.window[0], NORTH + 0.1)) + path(rect(BATH.window[1], 9.95, CORNER[1][0], NORTH + 0.1)) + path(rect(2.2, 0.25, 2.4, 3.8)) + path(rect(5.4, 0.25, 5.6, 1.4)) + path(rect(5.4, 2.4, 5.6, 3.8)) + path(rect(2.4, 3.6, 5.4, 3.85)) },
+  { kind: "glass", d: path([[WEST, 0.25], [WEST, -3.7]], false) + path([[WEST, -4.95], ...arc(WEST + 5, SOUTH + 5, 5, 180, 270, 12), ...arc(EAST - 5, SOUTH + 5, 5, 270, 360, 12), ...CORNER], false) + path([[WEST, 0.25], [WEST, 5.75]], false) + path([[WEST, 6.95], [WEST, 9.95]], false) + path([[BATH.window[0], 10.03], [BATH.window[1], 10.03]], false) + path([[3.45, 9.95], [3.45, 8.45]], false) + path([[3.45, 7.35], [BATH.x1, 7.35]], false) },
+  { kind: "door", d: path([[WEST - 0.18, -4.95], [WEST - 0.18, -2.6]], false) + path([[WEST - 0.18, 6.95], [WEST - 0.18, 4.6]], false) + path([[5.5, 1.4], [5.5, 2.4]], false) },
 ];
 
 export const INK: Record<(typeof LINES)[number]["kind"], { fill: string; stroke: string; width: number }> = {
@@ -83,4 +89,4 @@ export const INK: Record<(typeof LINES)[number]["kind"], { fill: string; stroke:
   glass: { fill: "none", stroke: "#cfe0f7", width: 0.13 },
   door: { fill: "none", stroke: "#ffc988", width: 0.1 },
 };
-export const REST: { words: string[]; at: Pt } = { words: ["The rest of the floor", "isn't in this demo"], at: [10.4, 5.6] };
+export const REST: { words: string[]; at: Pt } = { words: ["Lifts and stairs"], at: [10.7, 7.1] };

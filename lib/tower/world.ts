@@ -2,7 +2,8 @@ import * as THREE from "three";
 import { END, NOISE, SKY } from "./glsl";
 
 /** Everything outside the building: the sky, the loch, the hills and the town across the water. Made here, not downloaded. */
-export type Shared = { sky: { value: THREE.Texture }; skyTop: { value: number }; time: { value: number } };
+type Pic = { value: THREE.Texture };
+export type Shared = { sky: Pic; skyTop: { value: number }; time: { value: number }; /** For the ground and the building site, in shades of grey. */ mud: Pic; gravel: Pic; concrete: Pic };
 
 const rand = (seed: number) => {
   let s = seed;
@@ -177,25 +178,33 @@ function bridge(u: Shared) {
   const pos: number[] = [];
   const idx: number[] = [];
   const lamps: number[][] = [];
+  const road: number[] = [];
+  const far = line.getLength();
   for (let i = 0; i <= n; i++) {
     const p = line.getPoint(i / n);
     const d = line.getTangent(i / n);
     const [sx, sz] = [-d.z, d.x].map((q) => (q / Math.hypot(d.x, d.z)) * 5.5);
     pos.push(p.x - sx, p.y, p.z - sz, p.x + sx, p.y, p.z + sz, p.x - sx, p.y - 1.7, p.z - sz, p.x + sx, p.y - 1.7, p.z + sz);
+    for (const s of [-5.5, 5.5, -5.5, 5.5]) road.push(s, (i / n) * far);
     if (i < n) for (const [q, w] of [[0, 1], [3, 2], [2, 0], [1, 3]]) idx.push(i * 4 + q, i * 4 + w, i * 4 + 4 + q, i * 4 + w, i * 4 + 4 + w, i * 4 + 4 + q);
     if (i % 2 === 0) for (const s of [-0.92, 0.92]) lamps.push([p.x + sx * s, p.y + 5.5, p.z + sz * s, 1.5, 0]);
   }
   const deck = new THREE.BufferGeometry();
   deck.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  deck.setAttribute("road", new THREE.Float32BufferAttribute(road, 2));
   deck.setIndex(idx);
   const group = new THREE.Group();
   const flat = (glow: number) =>
     new THREE.ShaderMaterial({
       side: THREE.DoubleSide,
-      uniforms: { sky: u.sky, skyTop: u.skyTop, glow: { value: glow } },
-      vertexShader: "varying vec3 vP; void main(){ vec4 p = modelMatrix * ( \n#ifdef USE_INSTANCING\n instanceMatrix * \n#endif\n vec4( position, 1.0 ) ); vP = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }",
-      fragmentShader: `varying vec3 vP; uniform float glow; ${SKY} void main(){ vec3 n = cross( dFdx( vP ), dFdy( vP ) ); n /= max( length( n ), 0.00001 ); // Edge on it has no slope to go by, and a plain normalize gives a white blot.
-         gl_FragColor = vec4( haze( vec3( 0.09, 0.11, 0.15 ) * ( 0.7 + 0.5 * abs( n.y ) ) + vec3( 0.30, 0.17, 0.075 ) * glow * abs( n.y ), vP, 5200.0 ), 1.0 ); ${END} }`,
+      uniforms: { sky: u.sky, skyTop: u.skyTop, concrete: u.concrete, glow: { value: glow } },
+      vertexShader: "attribute vec2 road; varying vec2 vR; varying vec3 vP; void main(){ vR = road; vec4 p = modelMatrix * ( \n#ifdef USE_INSTANCING\n instanceMatrix * \n#endif\n vec4( position, 1.0 ) ); vP = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }",
+      fragmentShader: `varying vec2 vR; varying vec3 vP; uniform float glow; uniform sampler2D concrete; ${SKY} void main(){ vec3 n = cross( dFdx( vP ), dFdy( vP ) ); n /= max( length( n ), 0.00001 ); // Edge on it has no slope to go by, and a plain normalize gives a white blot.
+         vec3 c = vec3( 0.09, 0.11, 0.15 ) * ( 0.7 + 0.5 * abs( n.y ) ) + vec3( 0.30, 0.17, 0.075 ) * glow * abs( n.y );
+         // Two lanes with their lines, a pavement either side, and light under each pair of lamps.
+         if ( glow > 0.5 && abs( n.y ) > 0.5 ) { float w = max( fwidth( vR.x ), 0.001 ); float x = abs( vR.x ); float line = smoothstep( 0.10 + w, 0.10, x ) * step( 0.5, fract( vR.y / 9.0 ) ) + smoothstep( 0.09 + w, 0.09, abs( x - 3.7 ) ); float walk = smoothstep( 4.1 - w, 4.1, x );
+           c *= ( 0.55 + 0.9 * texture2D( concrete, vR / 6.0 ).r ) * mix( 0.62, 1.15, walk ); c += vec3( 0.62, 0.56, 0.47 ) * line * min( 1.0, 0.2 / w ) * 0.8; }
+         gl_FragColor = vec4( haze( c, vP, 5200.0 ), 1.0 ); ${END} }`,
     });
   group.add(new THREE.Mesh(deck, flat(1)));
   const legs = new THREE.InstancedMesh(new THREE.BoxGeometry(6, 14, 2.2), flat(0), 28);

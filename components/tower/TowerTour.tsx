@@ -11,7 +11,7 @@ import FloorPlan from "./FloorPlan";
 import Sheet from "./Sheet";
 
 const MARKS = 3;
-const STOPS = ["The tower", "Terrace", "Living room", "Dining room", "Kitchen", "Bedroom", "Poolside", "From the water"];
+const STOPS = ["The tower", "Terrace", "Living room", "Dining room", "Kitchen", "Bedroom", "Bathroom", "Poolside", "From the water"];
 
 /** The whole page: a tower on a bay, any floor of it, and the walk round the home up there. */
 export default function TowerTour() {

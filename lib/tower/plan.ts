@@ -32,6 +32,9 @@ export function inRoom(x: number, y: number, by = 0) {
   return !corner(WEST + 5, -1) && !corner(EAST - 5, 1);
 }
 export const inSuite = (x: number, y: number, by = 0) => x > WEST + by && x < -0.6 - by && y > 0.25 + by && y < 9.95 - by;
+/** The bathroom off the bedroom, its window on the north side, and the middle of its rain shower. */
+export const BATH = { x0: -0.35, y0: 3.85, x1: 5.25, y1: 9.95, window: [0.95, 3.15], shower: [4.38, 8.72, 2.32] } as const;
+export const inBath = (x: number, y: number, by = 0) => x > BATH.x0 + by && x < BATH.x1 - by && y > BATH.y0 + by && y < BATH.y1 - by;
 export function onTerrace(x: number, y: number, by = 0) {
   if (x > WEST - by || x < -17 + by || Math.abs(y) > 11.5 - by) return false;
   return !(x < -11 && Math.abs(y) > 5.5 && Math.hypot(x + 11, Math.abs(y) - 5.5) > 6 - by);
