@@ -7,7 +7,7 @@ Marketing site for gainwright.ai: a Next.js (App Router, TypeScript) app, plus t
 - `lib/site.js` is the page's interactive behaviour (theme, menu, calculator, forms, ledger demo, 3D model), carried over from the original single-file site. `components/SiteInteractions.tsx` starts it.
 - `app/api/contact/route.ts` receives the two questions asked after someone books on `/book` and emails each submission to `hello@gainwright.ai`.
 - `public/` holds the images, the workshop film, `brand/` (mark, blueprint mark, lockup, favicon, dotted wordmark).
-- `proxy.ts` puts the lead board and the "Before our call" editor at admin.gainwright.ai (see below). `lib/leads/`, `app/leads/` and `app/api/leads/` are the lead board.
+- `proxy.ts` puts the CRM and the "Before our call" editor at admin.gainwright.ai (see below). `lib/leads/`, `lib/crm/`, `app/leads/`, `app/api/leads/` and `app/api/crm/` are the CRM.
 - `READ-ME-FIRST.txt` is the review note from before launch.
 
 ## Running it locally
@@ -32,32 +32,34 @@ In production, if these are missing the forms show their "could not send" messag
 
 ## The admin address (admin.gainwright.ai)
 
-The parts that are for us live at `admin.gainwright.ai`: the lead board at its front page, the "Before our call" editor at `/before/admin`, and the proposals editor at `/proposals/admin`. It is the same app as the public site. `proxy.ts` lets that address reach only those two and sends anything else to `gainwright.ai`; in production, on the public address, `/leads` and `/before/admin` redirect to the admin one and their APIs answer 404. The pages prospects are sent (`/for/<id>`) stay on `gainwright.ai`.
+The parts that are for us live at `admin.gainwright.ai`: the CRM at its front page, the "Before our call" editor at `/before/admin`, and the proposals editor at `/proposals/admin`. It is the same app as the public site. `proxy.ts` lets that address reach only those two and sends anything else to `gainwright.ai`; in production, on the public address, `/leads` and `/before/admin` redirect to the admin one and their APIs answer 404. The pages prospects are sent (`/for/<id>`) stay on `gainwright.ai`.
 
-- Sign-in is one key and one cookie for both (`PREPITCH_KEY`). The hostname is only an address: every request for leads or pages is refused without the cookie.
+- The two editors share one key and one cookie (`PREPITCH_KEY`). The CRM has a password of its own (below). The hostname is only an address: every request for leads or pages is refused without the cookie.
 - **To put it live, in this order:** add a DNS record for `admin.gainwright.ai` pointing where `gainwright.ai` points, add `https://admin.gainwright.ai` to this app's domains in Coolify, check it answers, and only then deploy this code. Deployed first, the editor's old address would redirect to a hostname that does not exist yet.
 - In development both answer on localhost: http://localhost:3000/leads and http://localhost:3000/before/admin. `ADMIN_HOST` and `SITE_URL` change the two hostnames.
 
-### The lead board
+### The CRM
 
-Everyone we are talking to, or mean to, as a board with one column per status.
+Everyone we are talking to, or mean to, what has been said with each, and who needs chasing. It is the front page of the admin address: Today, Boards (sales, client work, partners and introductions) and People. It never sends anything.
 
-- `lib/leads/store.ts`: the record for one lead and how the board is saved. `lib/leads/page.ts`: the page. `app/api/leads/`: what the board calls. `public/leads/`: its script and styles.
-- **Storage.** One file, `/data/leads/leads.json`, on the same Coolify volume as the pages. It is not in git and must never be: this repository is public. Local dev uses `.data/leads`; set `LEADS_DIR` to use another folder.
-- **Backups.** "Download a copy" saves the whole board as a JSON file, and "Import a file" reads one back in. Importing skips anyone whose name is already on the board, so the same file can be imported twice safely.
+- `lib/leads/store.ts`: one person, still called a lead in the code, and their stage on each board. An empty stage means they are not on that board. `lib/crm/conversations.ts`: what has been said, who is waiting for a reply, and the new names Claude suggests. `lib/crm/access.ts`: the sign-in. `app/api/leads/`, `app/api/crm/`: what the page calls. `lib/leads/page.ts`, `public/leads/`: the page, its script and styles.
+- **Its own password.** The CRM holds what people wrote to us, so the editor key does not open it. The first visit asks for the editor key, then for a new password, kept only as a hash in `/data/crm/access.json`. Changing it (People, at the bottom) signs every other browser out. **Forgotten it?** Delete that one file on the server and the first visit starts again; nothing else is lost.
+- **Conversations are summaries**, with a link to the original. Claude logs them through the connector. Each has the original's id as its `source`, so logging the same email twice changes one entry.
+- **Storage.** `/data/leads/leads.json` and `/data/crm/*.json`, on the same Coolify volume as the pages. They are not in git and must never be: this repository is public. Local dev uses `.data/`; set `LEADS_DIR` and `CRM_DIR` to use other folders.
+- **Backups.** "Download a copy" on People saves everyone and everything said as one JSON file, and "Import a file" reads one back in. Importing skips anyone whose name is already there.
 
 ### Claude connector (MCP)
 
-Claude can read and change the lead board as a custom connector, at `https://admin.gainwright.ai/mcp`. It has four lead tools (`list_leads`, `get_lead`, `add_lead`, `update_lead`) and six proposal tools (`list_proposals`, `get_proposal`, `create_proposal`, `update_proposal`, `delete_proposal`, `start_proposal_upload`; see "Proposals" below). No tool emails anyone, and a lead cannot be deleted: removing a lead stays on the board, and sending a proposal stays in the editor. `delete_proposal` removes only a proposal that has not been sent.
+Claude can read and change the CRM as a custom connector, at `https://admin.gainwright.ai/mcp`. It has seven CRM tools (`list_leads`, `get_lead`, `add_lead`, `update_lead`, `log_conversations`, `remove_conversation`, `suggest_people`) and six proposal tools (`list_proposals`, `get_proposal`, `create_proposal`, `update_proposal`, `delete_proposal`, `start_proposal_upload`; see "Proposals" below). No tool emails anyone, and a lead cannot be deleted: removing a person stays in the CRM, and sending a proposal stays in the editor. `delete_proposal` removes only a proposal that has not been sent.
 
 - **Same code as the board.** The tools (`lib/mcp/tools.ts`) save through `lib/leads/store.ts`, the same functions and the same queue the board's API uses, so a lead added from Claude is saved exactly as one added on the board. They check every value first (`checkEdits` in the store) and say which field is wrong instead of quietly dropping it. `update_lead`'s `note` adds a dated line to the end of the notes in the same save.
-- **Sign-in.** OAuth 2.1, built to the MCP authorization spec (2025-11-25) and Claude's connector docs: protected-resource and authorization-server metadata under `/.well-known/`, dynamic client registration at `/oauth/register`, PKCE (S256) only, tokens bound to the `/mcp` address. Codes are only ever sent to Claude's callback (`https://claude.ai/api/mcp/auth_callback`; add others with `MCP_REDIRECT_URIS`). The approval page at `/oauth/authorize` asks for the admin key (`PREPITCH_KEY`), with the same limit on wrong tries as the board, or just asks you to Allow if this browser is already signed in to the board. A token only works on `/mcp`; it does not open the board, the editor or anything else.
+- **Sign-in.** OAuth 2.1, built to the MCP authorization spec (2025-11-25) and Claude's connector docs: protected-resource and authorization-server metadata under `/.well-known/`, dynamic client registration at `/oauth/register`, PKCE (S256) only, tokens bound to the `/mcp` address. Codes are only ever sent to Claude's callback (`https://claude.ai/api/mcp/auth_callback`; add others with `MCP_REDIRECT_URIS`). The approval page at `/oauth/authorize` asks for the CRM's password (or `PREPITCH_KEY` if none has been chosen yet), with the same limit on wrong tries as the CRM. A connection approved before the password was chosen keeps working. A token only works on `/mcp`; it does not open the board, the editor or anything else.
 - **Tokens.** Access tokens are signed (with `MCP_TOKEN_SECRET`), last an hour and are not stored. Refresh tokens last 30 days, work once each, and only their hashes are kept, in `/data/mcp/grants.json` on the same volume (`.data/mcp` locally; `MCP_DIR` to change). Using a refresh token twice cancels that sign-in.
 - **To sign Claude out everywhere**, change `MCP_TOKEN_SECRET` (or `PREPITCH_KEY`) and redeploy. Claude then asks to be approved again. Removing the connector in Claude also stops it.
 - **Switched off** unless both `PREPITCH_KEY` and `MCP_TOKEN_SECRET` (32 characters or more) are set.
 - Code: `lib/mcp/` (`server.ts` the endpoint, `oauth.ts` the sign-in, `consent.ts` the approval page, `tokens.ts`, `grants.ts`, `config.ts`), `app/mcp/`, `app/oauth/`, `app/.well-known/`. `proxy.ts` serves them on the admin address only.
 
-To add it in Claude (web; it then works in the Claude apps too): Settings → Connectors → Add custom connector. Name it "Gainwright leads", URL `https://admin.gainwright.ai/mcp`, leave the OAuth client fields empty, and press Add, then Connect. Claude opens the approval page: enter the admin key and press Allow.
+To add it in Claude (web; it then works in the Claude apps too): Settings → Connectors → Add custom connector. Name it "Gainwright leads", URL `https://admin.gainwright.ai/mcp`, leave the OAuth client fields empty, and press Add, then Connect. Claude opens the approval page: enter the CRM password and press Allow.
 
 To try it locally: `npm run dev`, then `npx @modelcontextprotocol/inspector` and connect to `http://localhost:3000/mcp` (Streamable HTTP). Outside production a callback on localhost is allowed, so the Inspector's sign-in works.
 

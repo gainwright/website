@@ -1,20 +1,20 @@
-// The lead board's page: a shell with nothing private in it. Every request its script makes needs
-// the editor's sign-in cookie. Kept free of imports because proxy.ts serves it too.
+// The CRM's page: a shell with nothing private in it. Every request its script makes needs the CRM's
+// sign-in. Kept free of imports because proxy.ts serves it too.
 const HTML = `<!doctype html>
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>Leads · Gainwright</title>
+<title>CRM · Gainwright</title>
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/before/admin.css?v=2">
-<link rel="stylesheet" href="/leads/board.css?v=1">
+<link rel="stylesheet" href="/before/admin.css?v=4">
+<link rel="stylesheet" href="/leads/crm.css?v=1">
 </head>
 <body>
-<header><span><b>Gainwright</b> · Leads</span><nav><a href="" aria-current="page">Leads</a><a href="/before/admin">Before our call</a><a href="/proposals/admin">Proposals</a></nav></header>
+<header><a href="#/today"><b>Gainwright</b> · CRM</a><nav><a href="#/today">Today</a><a href="#/boards">Boards</a><a href="#/people">People</a><a class="apart" href="/before/admin">Before our call</a><a href="/proposals/admin">Proposals</a></nav></header>
 <main id="app" class="wide"><p class="muted">Loading…</p></main>
-<script src="/leads/board.js?v=1"></script>
+<script src="/leads/crm.js?v=1"></script>
 </body>
 </html>`;
 

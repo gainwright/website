@@ -4,7 +4,8 @@
 // PKCE with S256 only, tokens bound to the /mcp address they were issued for (RFC 8707), and
 // refresh tokens that work once.
 import { createHash } from "node:crypto";
-import { clientAddress, keyMatches, lockedOut, recordFailure } from "@/lib/prepitch/auth";
+import { passwordMatches, passwordSet } from "@/lib/crm/access";
+import { clientAddress, forgiveFailure, keyMatches, lockedOut, recordFailure } from "@/lib/prepitch/auth";
 import { ACCESS_TTL, CODE_TTL, CONSENT_TTL, mcpEnabled, origin, redirectAllowed, resourceUrl, SCOPE } from "./config";
 import { issueRefresh, revokeRefresh, rotateRefresh } from "./grants";
 import { consentPage, errorPage } from "./consent";
@@ -149,15 +150,15 @@ export async function authorizePost(req: Request): Promise<Response> {
 
   // Always the key, never the board's sign-in cookie: otherwise anyone could start a connection in their
   // own Claude, send Don the link, and one click on Allow from his signed-in browser would approve it.
-  // The same key, and the same limit on wrong tries, as the board's own sign-in.
+  // The same limit on wrong tries as the CRM's own sign-in.
   const address = clientAddress(req);
   const key = String(form.get("key") || "").trim().slice(0, 200);
   const again = (note: string, status: number) => consentPage({ clientName: r.n, redirectHost: new URL(r.ru).host, request: String(form.get("request")), error: note }, status);
   if (lockedOut(address)) return again("Too many tries. Wait a quarter of an hour.", 429);
-  if (!keyMatches(key)) {
-    recordFailure(address);
-    return again("That key is not right.", 401);
-  }
+  // Once the CRM has its own password, that is what opens it to Claude too: a connection reads what people wrote.
+  recordFailure(address);
+  if (!((await passwordSet()) ? await passwordMatches(key) : keyMatches(key))) return again("That is not right.", 401);
+  forgiveFailure(address);
   const code = seal("code", { cid: r.cid, ru: r.ru, cc: r.cc, sc: r.sc, res: r.res }, CODE_TTL);
   return back({ code });
 }

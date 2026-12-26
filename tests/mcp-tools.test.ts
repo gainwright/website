@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { callTool, TOOLS } from "@/lib/mcp/tools";
 import { blank, create, type Lead } from "@/lib/leads/store";
 import { GET as boardList } from "@/app/api/leads/route";
-import { cookieValue, COOKIE } from "@/lib/prepitch/auth";
+import { CRM_COOKIE, newCookie, passwordSet, setPassword } from "@/lib/crm/access";
 
 const run = async (name: string, args?: unknown) => {
   const r = await callTool(name, args);
@@ -15,15 +15,16 @@ const run = async (name: string, args?: unknown) => {
 };
 const leadOf = (r: { data?: Record<string, unknown> }) => r.data!.lead as Lead;
 const onBoard = async (): Promise<Lead[]> => {
-  const res = await boardList(new Request("http://localhost/api/leads", { headers: { cookie: `${COOKIE}=${cookieValue()}` } }));
+  if (!(await passwordSet())) await setPassword("a-crm-password", null);
+  const res = await boardList(new Request("http://localhost/api/leads", { headers: { cookie: `${CRM_COOKIE}=${await newCookie()}` } }));
   return (await res.json()).leads;
 };
 const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London" }).format(new Date());
 
-test("there are four lead tools, six proposal tools and four showcase tools, and none sends or deletes a lead", () => {
-  assert.deepEqual(TOOLS.map((t) => t.name), ["list_leads", "get_lead", "add_lead", "update_lead", "list_proposals", "get_proposal", "create_proposal", "update_proposal", "delete_proposal", "start_proposal_upload", "list_showcases", "get_showcase", "get_showcase_visits", "save_showcase"]);
+test("there are seven CRM tools, six proposal tools and four showcase tools, and none sends or deletes a lead", () => {
+  assert.deepEqual(TOOLS.map((t) => t.name), ["list_leads", "get_lead", "add_lead", "update_lead", "log_conversations", "remove_conversation", "suggest_people", "list_proposals", "get_proposal", "create_proposal", "update_proposal", "delete_proposal", "start_proposal_upload", "list_showcases", "get_showcase", "get_showcase_visits", "save_showcase"]);
   assert.ok(TOOLS.every((t) => !/send|email/.test(t.name)));
-  assert.deepEqual(TOOLS.filter((t) => /delete|remove/.test(t.name)).map((t) => t.name), ["delete_proposal"], "only an unsent proposal can be deleted; leads cannot");
+  assert.deepEqual(TOOLS.filter((t) => /delete|remove/.test(t.name)).map((t) => t.name), ["remove_conversation", "delete_proposal"], "a logged entry and an unsent proposal can go; a lead cannot");
   assert.match(TOOLS.find((t) => t.name === "add_lead")!.description, /new prospect/);
 });
 

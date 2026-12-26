@@ -6,6 +6,7 @@ import path from "node:path";
 
 const root = mkdtempSync(path.join(tmpdir(), "gw-mcp-test-"));
 process.env.LEADS_DIR = path.join(root, "leads");
+process.env.CRM_DIR = path.join(root, "crm");
 process.env.MCP_DIR = path.join(root, "mcp");
 process.env.PREPITCH_DIR = path.join(root, "prepitch");
 process.env.SHOWCASE_DIR = path.join(root, "showcase");

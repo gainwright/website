@@ -1,4 +1,4 @@
-// The tools Claude can call over MCP: four for the lead board, six for proposals and three for showcase pages. The lead tools go
+// The tools Claude can call over MCP: seven for the CRM, six for proposals and three for showcase pages. The lead tools go
 // through lib/leads/store.ts, the same code the board's own API uses, so a lead added or changed here is
 // saved exactly as one from the board would be. The proposal tools save through lib/prepitch/store.ts,
 // as the editor does. Nothing here emails anyone, and a lead cannot be deleted: that and sending are
@@ -6,7 +6,8 @@
 // film or Don's video on a proposal when asked, with a short-lived upload ticket (lib/prepitch/ticket.ts).
 import { clearVisits, visitsTo } from "@/lib/showcase/visits";
 import { AssetError, keepLogos } from "@/lib/showcase/assets";
-import { CHANNELS, checkEdits, create, get, LeadError, LIMITS, list, STATUSES, update, validId, type Lead } from "@/lib/leads/store";
+import { ConversationError, KINDS as TALK_KINDS, LIMITS as TALK_LIMITS, listAll, listFor, log, remove as removeConversation, standings, suggest } from "@/lib/crm/conversations";
+import { byEmail, CHANNELS, checkEdits, CLIENT_STAGES, create, get, LeadError, LIMITS, list, MAX_EMAILS, PARTNER_STAGES, STATUSES, update, validId, type Lead } from "@/lib/leads/store";
 import { applyEdits, blank, checkProposal, list as listPages, load as loadPage, proposalId, remove as removePage, save as savePage, validId as validPageId, type Rec } from "@/lib/prepitch/store";
 import { isProposal, urlFor } from "@/lib/prepitch/page";
 import { ADMIN_HOST } from "./config";
@@ -27,14 +28,19 @@ const FIELDS = {
     maxLength: LIMITS.relationship,
     description: "How we know them, or who referred them (for example \"Met at the Xero meetup\" or \"Intro from Lee\"). This is the board's only field for where a lead came from.",
   },
-  status: { type: "string", enum: [...STATUSES], description: "Where they are on the board. A new lead starts as \"To send\" unless told otherwise." },
+  status: { type: "string", enum: [...STATUSES, ""], description: "Where they are on the sales board. A new lead starts as \"To send\" unless told otherwise. Empty for someone who is not a sale, such as a partner or a contact at a client. Moving someone to \"Client\" also puts them on the client board." },
+  clientStage: { type: "string", enum: [...CLIENT_STAGES, ""], description: "Where their work is on the client board. Empty for not on it." },
+  partnerStage: { type: "string", enum: [...PARTNER_STAGES, ""], description: "Where they are on the board of partners and people who make introductions. Empty for not on it." },
+  emails: { type: "array", maxItems: MAX_EMAILS, items: { type: "string", maxLength: 254 }, description: "Their email addresses. Conversations are matched to them by these, so add one whenever it is known. Replaces the whole list." },
+  phone: { type: "string", maxLength: LIMITS.phone, description: "Their phone number." },
+  linkedin: { type: "string", maxLength: LIMITS.linkedin, description: "Their LinkedIn address, starting https://." },
   channel: { type: "string", enum: [...CHANNELS], description: "How we reach them. Empty for not yet known." },
   notes: { type: "string", maxLength: LIMITS.notes, description: "Free text about them. On add_lead, put any context the user gave here, such as what they do or why they are worth talking to." },
   dateSent: { type: "string", description: "The day we first sent them something, as YYYY-MM-DD. Empty to clear." },
   followUp: { type: "string", description: "The day to chase them next, as YYYY-MM-DD. Empty to clear." },
 } as const;
 
-const LEAD_OUT = "Each lead has: id, name, company, relationship, status, channel, notes, dateSent, followUp, createdAt, updatedAt.";
+const LEAD_OUT = "Each lead has: id, name, company, relationship, status, clientStage, partnerStage, emails, phone, linkedin, channel, notes, dateSent, followUp, createdAt, updatedAt.";
 
 const str = (max: number, description: string) => ({ type: "string", maxLength: max, description });
 const PROPOSAL_SCHEMA = {
@@ -111,7 +117,7 @@ export const TOOLS = [
     description:
       "List the people on Don's Gainwright lead board, most recently changed first. Use this to answer questions about the pipeline (who is at which stage, who needs chasing), " +
       "and to find a lead's id before get_lead or update_lead. Before add_lead, search by name here so you don't add someone twice. " +
-      `Filter by status and/or search text matched against name and company. Notes are shortened to 200 characters here; use get_lead for the full record. ${LEAD_OUT}`,
+      `Filter by status and/or search text matched against name and company. Notes are shortened to 200 characters here; use get_lead for the full record. \`talk\` says when we last spoke, what is booked next, and whether they are waiting on a reply. ${LEAD_OUT}`,
     inputSchema: {
       type: "object",
       properties: {
@@ -126,7 +132,7 @@ export const TOOLS = [
   {
     name: "get_lead",
     title: "Get a lead",
-    description: `Get one lead from the board by its id, with every field and the full notes. Find the id with list_leads first. ${LEAD_OUT}`,
+    description: `Get one lead by its id, with every field, the full notes, and what has been said with them (the latest 40 conversations, newest first). Find the id with list_leads first. ${LEAD_OUT}`,
     inputSchema: {
       type: "object",
       properties: { id: { type: "string", description: "The lead's id: 12 lower-case letters and digits, from list_leads." } },
@@ -171,6 +177,70 @@ export const TOOLS = [
       additionalProperties: false,
     },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+  },
+  {
+    name: "log_conversations",
+    title: "Log conversations",
+    description:
+      "Keep a record of emails, calls and messages with people in the CRM, up to 50 at a time. Use it when Don pastes a WhatsApp or LinkedIn message, tells you about a call, or when going through his email and call notes. " +
+      "Give each one a lead's id, or the email address of the other person and it is matched for you. Any whose person is not in the CRM come back as unmatched and are not saved. " +
+      "Write a summary of what matters, not the whole message. With a source, logging the same thing again updates the entry, so going over the same days twice is safe. All are saved, or, if one is wrong, none.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        entries: {
+          type: "array", minItems: 1, maxItems: 50,
+          items: {
+            type: "object",
+            properties: {
+              id: { type: "string", description: "The lead's id. Leave out to match by email." },
+              email: { type: "string", maxLength: 254, description: "The other person's email address, to match them by." },
+              at: { type: "string", description: "When it happened, with its zone: 2026-12-14T10:00:00Z. A date alone if the time is not known. A time in the future is a call that is booked." },
+              kind: { type: "string", enum: [...TALK_KINDS] },
+              direction: { type: "string", enum: ["in", "out", ""], description: "\"in\" from them, \"out\" from Don, empty for a call or meeting." },
+              title: { type: "string", maxLength: TALK_LIMITS.title, description: "A few words: the subject of the email, or what the call was." },
+              summary: { type: "string", maxLength: TALK_LIMITS.summary, description: "What was said and agreed, and any next step, in a few plain sentences. Only what the original says." },
+              link: { type: "string", maxLength: TALK_LIMITS.link, description: "The https:// address of the original." },
+              source: { type: "string", maxLength: TALK_LIMITS.source, description: "The original's own id, with where it is from: gmail:<message id>, granola:<note id>, calendar:<event id>. When a booked call has happened, log its notes with the same source as the booking so it stays one entry." },
+              needsReply: { type: "boolean", description: "True only if they asked something or are plainly waiting to hear from Don. A thank you or a newsletter is not." },
+            },
+            required: ["at", "kind"], additionalProperties: false,
+          },
+        },
+      },
+      required: ["entries"], additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  },
+  {
+    name: "remove_conversation",
+    title: "Remove a conversation",
+    description: "Take one entry out of a lead's conversations: a booked call that was cancelled, or something logged by mistake. It cannot be undone. Find its id with get_lead.",
+    inputSchema: { type: "object", properties: { id: { type: "string", description: "The conversation's id, from get_lead." } }, required: ["id"], additionalProperties: false },
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
+  },
+  {
+    name: "suggest_people",
+    title: "Suggest people for the CRM",
+    description: "Put forward people Don has spoken to who are not in the CRM. They appear on his Today page to add or ignore; nobody is added by this. Someone already in the CRM, already suggested or once ignored is left out. Real people with a business reason only: no newsletters, no suppliers' automatic emails, no friends or family.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        people: {
+          type: "array", minItems: 1, maxItems: 50,
+          items: {
+            type: "object",
+            properties: {
+              name: { type: "string", minLength: 1, maxLength: TALK_LIMITS.name }, email: { type: "string", maxLength: 254 }, company: { type: "string", maxLength: TALK_LIMITS.company },
+              why: { type: "string", maxLength: TALK_LIMITS.why, description: "One line: how they came up." },
+            },
+            required: ["name"], additionalProperties: false,
+          },
+        },
+      },
+      required: ["people"], additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },
   {
     name: "list_proposals",
@@ -309,7 +379,9 @@ async function listLeads(args: Args): Promise<ToolResult> {
     .filter((l) => !args.status || l.status === args.status)
     .filter((l) => !needle || l.name.toLowerCase().includes(needle) || l.company.toLowerCase().includes(needle))
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-  const leads = found.slice(0, limit).map((l) => ({ ...l, notes: l.notes.length > 200 ? `${l.notes.slice(0, 199)}…` : l.notes }));
+  const all = standings(await listAll());
+  const talk = (id: string) => ({ last: all[id]?.last?.at ?? "", lastTitle: all[id]?.last?.title ?? "", next: all[id]?.next?.at ?? "", needsReply: !!all[id]?.waiting });
+  const leads = found.slice(0, limit).map((l) => ({ ...l, talk: talk(l.id), notes: l.notes.length > 200 ? `${l.notes.slice(0, 199)}…` : l.notes }));
   const what = [args.status && `status "${args.status}"`, needle && `matching "${needle}"`].filter(Boolean).join(", ");
   const summary = found.length ? `${found.length} lead${found.length === 1 ? "" : "s"}${what ? ` (${what})` : ""}${found.length > limit ? `, showing the first ${limit}` : ""}.` : `No leads${what ? ` (${what})` : ""}.`;
   return ok(summary, { total: found.length, leads });
@@ -320,7 +392,66 @@ async function getLead(args: Args): Promise<ToolResult> {
   const id = leadId(args);
   const lead = await get(id);
   if (!lead) throw noSuchLead(id);
-  return ok(`${lead.name} (${lead.status}).`, { lead });
+  const said = await listFor(id);
+  return ok(`${lead.name} (${lead.status || lead.clientStage || lead.partnerStage || "on no board"}). ${said.length} conversation${said.length === 1 ? "" : "s"}.`, { lead, conversations: said.slice(0, 40) });
+}
+
+const rowsOf = (args: Args, key: string): Args[] => {
+  only(args, [key]);
+  const rows = args[key];
+  if (!Array.isArray(rows) || !rows.length || rows.length > 50) throw new ToolInputError(`${key}: a list of 1 to 50.`);
+  if (rows.some((r) => !r || typeof r !== "object" || Array.isArray(r))) throw new ToolInputError(`${key}: every one must be an object.`);
+  return rows as Args[];
+};
+
+async function logConversations(args: Args): Promise<ToolResult> {
+  const leads = await list();
+  const matched: { personId: string; body: Args }[] = [], unmatched: Args[] = [];
+  for (const [i, row] of rowsOf(args, "entries").entries()) {
+    only(row, ["id", "email", "at", "kind", "direction", "title", "summary", "link", "source", "needsReply"]);
+    const { id, email, ...body } = row;
+    if (id === undefined && (typeof email !== "string" || !email.trim())) throw new ToolInputError(`entries[${i}]: give the lead's id or the other person's email.`);
+    const lead = id !== undefined ? leads.find((l) => l.id === id) : byEmail(leads, email as string);
+    if (!lead && id !== undefined) throw new ToolInputError(`entries[${i}].id: no lead has that id. Find it with list_leads.`);
+    if (lead) matched.push({ personId: lead.id, body });
+    else unmatched.push({ email, title: row.title ?? "" });
+  }
+  let done: Awaited<ReturnType<typeof log>> = [];
+  try {
+    if (matched.length) done = await log(matched);
+  } catch (e) {
+    if (e instanceof ConversationError) throw new ToolInputError(`Nothing was saved. ${e.message}`);
+    throw e;
+  }
+  const added = done.filter((d) => d.added).length;
+  return ok(`Logged ${added} new, updated ${done.length - added}, ${unmatched.length} from people not in the CRM.`, {
+    logged: done.map(({ entry, added: isNew }) => ({ id: entry.id, lead: entry.personId, title: entry.title, new: isNew })), unmatched,
+  });
+}
+
+async function dropConversation(args: Args): Promise<ToolResult> {
+  only(args, ["id"]);
+  if (typeof args.id !== "string" || !(await removeConversation(args.id.trim()))) throw new ToolInputError("id: no conversation has that id. Find it with get_lead.");
+  return ok("Removed.", { id: args.id, removed: true });
+}
+
+async function suggestPeople(args: Args): Promise<ToolResult> {
+  const leads = await list();
+  const rows = rowsOf(args, "people").map((row, i) => {
+    only(row, ["name", "email", "company", "why"]);
+    const text = (key: "name" | "company" | "why" | "email", max: number) => {
+      const v = row[key] ?? "";
+      if (typeof v !== "string" || v.trim().length > max) throw new ToolInputError(`people[${i}].${key}: must be text of at most ${max} characters.`);
+      return v.replace(/\s+/g, " ").trim();
+    };
+    const p = { name: text("name", TALK_LIMITS.name), email: text("email", 254).toLowerCase(), company: text("company", TALK_LIMITS.company), why: text("why", TALK_LIMITS.why) };
+    if (!p.name) throw new ToolInputError(`people[${i}].name: required.`);
+    if (p.email && checkEdits({ emails: [p.email] }).length) throw new ToolInputError(`people[${i}].email: not an email address.`);
+    return p;
+  });
+  const strangers = rows.filter((p) => !(p.email && byEmail(leads, p.email)) && !leads.some((l) => l.name.toLowerCase() === p.name.toLowerCase()));
+  const fresh = await suggest(strangers);
+  return ok(`${fresh.length} put forward, ${rows.length - fresh.length} already known.`, { suggested: fresh.map((s) => ({ name: s.name, email: s.email })) });
 }
 
 async function addLead(args: Args): Promise<ToolResult> {
@@ -503,6 +634,9 @@ const HANDLERS: Record<string, (args: Args) => Promise<ToolResult>> = {
   get_lead: getLead,
   add_lead: addLead,
   update_lead: updateLead,
+  log_conversations: logConversations,
+  remove_conversation: dropConversation,
+  suggest_people: suggestPeople,
 };
 
 export const hasTool = (name: unknown): name is string => typeof name === "string" && Object.hasOwn(HANDLERS, name);

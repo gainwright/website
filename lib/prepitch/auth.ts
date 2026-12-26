@@ -33,6 +33,10 @@ export function recordFailure(address: string): void {
   if (fails.size > 4000) for (const key of fails.keys()) { fails.delete(key); if (fails.size <= 2000) break; }
   fails.set(address, [...(fails.get(address) || []).filter(fresh), Date.now()]);
 }
+/** Takes back the latest count, for a sign-in that is counted before a slow check and then turns out right. */
+export function forgiveFailure(address: string): void {
+  fails.get(address)?.pop();
+}
 export function clientAddress(req: Request): string {
   const cf = req.headers.get("cf-connecting-ip");
   if (cf) return cf.trim();

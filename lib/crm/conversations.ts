@@ -1,0 +1,138 @@
+// What has been said with each person: a short summary of every email, call and message, and a link to the
+// original. Also the people Claude came across who are not in the CRM, for Don to add or ignore.
+import { randomBytes } from "node:crypto";
+import { jsonFile } from "./file";
+
+export const KINDS = ["Email", "Call", "Meeting", "WhatsApp", "LinkedIn", "Note"] as const;
+export type Kind = (typeof KINDS)[number];
+export type Conversation = {
+  id: string;
+  personId: string;
+  /** When it happened, or will. ISO, UTC. */
+  at: string;
+  kind: Kind;
+  /** "in" is from them, "out" is from us, empty is both ways (a call) or neither. */
+  direction: "" | "in" | "out";
+  title: string;
+  summary: string;
+  link: string;
+  /** The original's own id, such as "gmail:18c2…". Logging it again changes this entry instead of adding one. */
+  source: string;
+  /** They are waiting to hear from us. Cleared by anything we send later, or by Don. */
+  needsReply: boolean;
+  createdAt: string;
+};
+export type Suggestion = { id: string; name: string; email: string; company: string; why: string; createdAt: string; ignored: boolean };
+
+export const LIMITS = { title: 200, summary: 3000, link: 500, source: 200, why: 400, name: 120, company: 120 } as const;
+export const MAX_CONVERSATIONS = 20_000;
+const MAX_SUGGESTIONS = 2000;
+
+const newId = () => Array.from(randomBytes(12), (b) => "abcdefghjkmnpqrstuvwxyz23456789"[b % 31]).join("");
+const isList = (v: unknown): v is never[] => Array.isArray(v);
+const talks = jsonFile<Conversation[]>("conversations.json", () => [], isList);
+const found = jsonFile<Suggestion[]>("suggestions.json", () => [], isList);
+
+export class ConversationError extends Error {}
+const FIELDS = ["at", "kind", "direction", "title", "summary", "link", "source", "needsReply"] as const;
+type Fields = Pick<Conversation, (typeof FIELDS)[number]>;
+
+/** Reads the fields of an entry, refusing anything wrong rather than dropping it. `base` is the entry being changed. */
+export function readFields(body: Record<string, unknown>, base?: Conversation): Fields {
+  const str = (key: "title" | "summary" | "link" | "source") => {
+    const v = body[key] === undefined ? (base?.[key] ?? "") : body[key];
+    if (typeof v !== "string") throw new ConversationError(`${key}: must be text.`);
+    const s = key === "summary" ? v.replace(/\r\n?/g, "\n").trim() : v.replace(/\s+/g, " ").trim();
+    if (s.length > LIMITS[key]) throw new ConversationError(`${key}: is ${s.length} characters; the most is ${LIMITS[key]}.`);
+    return s;
+  };
+  const when = body.at === undefined ? base?.at : body.at;
+  // A time must carry its zone: without one, 14:00 would mean different moments on different machines.
+  if (typeof when !== "string" || !/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2}))?$/.test(when) || isNaN(Date.parse(when))) throw new ConversationError("at: must be a date (YYYY-MM-DD) or a time with its zone (2026-12-14T10:00:00Z).");
+  const kind = body.kind === undefined ? base?.kind : body.kind;
+  if (!(KINDS as readonly unknown[]).includes(kind)) throw new ConversationError(`kind: must be one of: ${KINDS.join(", ")}.`);
+  const direction = body.direction === undefined ? (base?.direction ?? "") : body.direction;
+  if (direction !== "" && direction !== "in" && direction !== "out") throw new ConversationError('direction: must be "in" (from them), "out" (from us) or empty.');
+  const needsReply = body.needsReply === undefined ? (base?.needsReply ?? false) : body.needsReply;
+  if (typeof needsReply !== "boolean") throw new ConversationError("needsReply: must be true or false.");
+  const link = str("link");
+  if (link && !/^https:\/\/[^\s]+$/.test(link)) throw new ConversationError("link: must be an https:// address.");
+  const title = str("title"), summary = str("summary");
+  if (!title && !summary) throw new ConversationError("title: give a title or a summary.");
+  return { at: new Date(when).toISOString(), kind: kind as Kind, direction, title, summary, link, source: str("source"), needsReply };
+}
+
+const newestFirst = (a: Conversation, b: Conversation) => b.at.localeCompare(a.at) || b.createdAt.localeCompare(a.createdAt);
+export const listAll = () => talks.read();
+export const listFor = async (personId: string) => (await talks.read()).filter((c) => c.personId === personId).sort(newestFirst);
+
+/** Adds entries in one save, or changes the one already there with the same person and source. All of them, or none. */
+export function log(rows: { personId: string; body: Record<string, unknown> }[]): Promise<{ entry: Conversation; added: boolean }[]> {
+  return talks.change((all) => {
+    const out = rows.map(({ personId, body }) => {
+      const source = typeof body.source === "string" ? body.source.replace(/\s+/g, " ").trim() : "";
+      const old = source ? all.find((c) => c.personId === personId && c.source === source) : undefined;
+      // What Don cleared stays cleared when the same email is logged again.
+      if (old) return { entry: Object.assign(old, readFields({ ...body, needsReply: old.needsReply && body.needsReply !== false }, old)), added: false };
+      if (all.length >= MAX_CONVERSATIONS) throw new ConversationError("The CRM is full.");
+      const entry: Conversation = { id: newId(), personId, ...readFields(body), createdAt: new Date().toISOString() };
+      all.push(entry);
+      return { entry, added: true };
+    });
+    return out;
+  });
+}
+export function change(id: string, body: Record<string, unknown>): Promise<Conversation | null> {
+  return talks.change((all) => {
+    const c = all.find((x) => x.id === id);
+    return c ? Object.assign(c, readFields(body, c)) : null;
+  });
+}
+const cut = (test: (c: Conversation) => boolean) => talks.change((all) => {
+  const keep = all.filter((c) => !test(c)), gone = all.length - keep.length;
+  all.splice(0, all.length, ...keep);
+  return gone;
+});
+export const remove = async (id: string) => (await cut((c) => c.id === id)) > 0;
+export const removeFor = (personId: string) => cut((c) => c.personId === personId);
+
+export type Standing = { count: number; last: Conversation | null; next: Conversation | null; waiting: Conversation | null };
+/** Where things are with each person: the last thing said, the next thing booked, and anything they are waiting on us for. */
+export function standings(all: Conversation[], now = new Date().toISOString()): Record<string, Standing> {
+  const out: Record<string, Standing> = {};
+  for (const c of [...all].sort(newestFirst)) {
+    const s = (out[c.personId] ??= { count: 0, last: null, next: null, waiting: null });
+    s.count++;
+    if (c.at > now) s.next = c; // newest first, so the one kept is the soonest
+    else {
+      if (!s.last) s.last = c;
+      // Anything we did later answers it, and so does a call.
+      const answered = all.some((o) => o.personId === c.personId && o.at > c.at && o.at <= now && (o.direction === "out" || o.kind === "Call" || o.kind === "Meeting"));
+      if (c.needsReply && !s.waiting && !answered) s.waiting = c;
+    }
+  }
+  return out;
+}
+
+export const suggestions = async () => (await found.read()).filter((s) => !s.ignored);
+/** Keeps people Claude came across. An address already suggested, or ignored, is left as it is. Returns the ones that are new. */
+export function suggest(rows: { name: string; email: string; company: string; why: string }[]): Promise<Suggestion[]> {
+  return found.change((all) => {
+    const fresh: Suggestion[] = [];
+    for (const r of rows) {
+      if (all.some((s) => (r.email ? s.email === r.email : !s.email && s.name.toLowerCase() === r.name.toLowerCase())) || all.length >= MAX_SUGGESTIONS) continue;
+      const s = { id: newId(), ...r, createdAt: new Date().toISOString(), ignored: false };
+      all.push(s);
+      fresh.push(s);
+    }
+    return fresh;
+  });
+}
+/** Takes a suggestion off the list. It is kept, marked, so the same address is not suggested again. */
+export function settle(id: string): Promise<Suggestion | null> {
+  return found.change((all) => {
+    const s = all.find((x) => x.id === id && !x.ignored);
+    if (s) s.ignored = true;
+    return s ?? null;
+  });
+}

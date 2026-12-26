@@ -21,6 +21,8 @@ test("on the public address in production they answer 404", () => {
     for (const p of PATHS) assert.equal(at("gainwright.ai", p).status, 404, p);
     // What was there before is unchanged.
     assert.equal(at("gainwright.ai", "/api/leads").status, 404);
+    assert.equal(at("gainwright.ai", "/api/crm/people/abc").status, 404);
+    assert.ok(passes(at("admin.gainwright.ai", "/api/crm/login")));
     assert.ok(passes(at("gainwright.ai", "/")));
     assert.ok(passes(at("admin.gainwright.ai", "/api/before/login")));
   } finally {
@@ -79,7 +81,7 @@ test("the demos' old addresses on the public site go to Fieldhouse, and the real
     assert.equal(board.status, 307);
     assert.equal(board.headers.get("location"), "https://admin.gainwright.ai/");
     assert.equal(at("admin.gainwright.ai", "/leads").status, 200);
-    assert.ok(passes(at("admin.gainwright.ai", "/leads/board.js")));
+    assert.ok(passes(at("admin.gainwright.ai", "/leads/crm.js")));
   } finally {
     env.NODE_ENV = was;
   }
