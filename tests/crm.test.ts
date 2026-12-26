@@ -38,6 +38,11 @@ test("the first time it takes the editor key, then a password, and after that on
   assert.equal(cold.status, 401);
   assert.equal((await cold.json()).needs, "key");
   assert.equal((await (await overview(req("GET", undefined, EDITOR))).json()).needs, "setup");
+  // Until there is a password, nothing people wrote is kept.
+  const early = (await create({ name: "Early" }))!;
+  assert.match((await tool("log_conversations", { entries: [{ id: early.id, at: "2026-12-14", kind: "Note", title: "x" }] })).text, /not chosen the CRM's password/);
+  assert.match((await tool("suggest_people", { people: [{ name: "Too Soon" }] })).text, /not chosen/);
+  assert.equal((await listAll()).length, 0);
   assert.equal((await password(req("POST", { password: "long-enough-pass" }, ""))).status, 401, "not without the editor key");
   assert.equal((await password(req("POST", { password: "short" }, EDITOR))).status, 400);
   assert.equal((await password(req("POST", { password: process.env.PREPITCH_KEY }, EDITOR))).status, 400, "not the editor key itself");
