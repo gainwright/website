@@ -101,10 +101,10 @@ export function baked(m: THREE.MeshStandardMaterial, z: Zone, perVertex: number,
   const uVertex = { value: perVertex * Math.PI };
   const lamp = !!opts.lamp;
   const { floor, worn } = opts;
-  const wet = !!floor?.wet;
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, { uGain: z.gain, uProbe: z.probe, uLo: z.lo, uHi: z.hi, uBoxed: z.boxed, uFrom: z.from, uGrain: z.grain, uVertex, uMelt: typeof opts.melts === "object" ? opts.melts : melt, uDay: day, ...mistUniforms });
     if (floor) Object.assign(s.uniforms, { uSeen: floor.seen, uSeenAt: floor.place, uShow: floor.on, uLevel: floor.level, uPolish: { value: new THREE.Vector2(floor.gloss, floor.blur) }, uWet: floor.wet ?? { value: 0 } });
+    if (worn) Object.assign(s.uniforms, { uWorn: { value: new THREE.Vector2(worn[0] * 2, worn[1]) } });
     if (lamp) Object.assign(s.uniforms, { uLamp: z.lamp, uTint: z.tint, uLampTop: { value: opts.lamp! * Math.PI }, uLampMap: { value: opts.lampMap ?? null } });
     s.vertexShader = VARY + s.vertexShader.replace("#include <project_vertex>", "#include <project_vertex>\nvPlace = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;");
     s.fragmentShader =
@@ -112,7 +112,7 @@ export function baked(m: THREE.MeshStandardMaterial, z: Zone, perVertex: number,
       "uniform float uGain, uBoxed, uGrain, uVertex, uMelt; uniform vec3 uProbe, uLo, uHi, uFrom, uDay;\n" +
       (lamp ? "uniform float uLamp, uLampTop; uniform vec3 uTint; uniform sampler2D uLampMap;\n" : "") +
       MIST +
-      (worn || wet ? SPOTS : "") +
+      (worn ? "uniform vec2 uWorn;\n" : "") + (worn || floor ? SPOTS : "") +
       (floor ? "uniform sampler2D uSeen; uniform mat4 uSeenAt; uniform float uShow, uLevel, uWet; uniform vec2 uPolish; float puddle = 0.0;\n" : "") +
       s.fragmentShader
         // The corner colours are light, not paint.
@@ -122,9 +122,9 @@ export function baked(m: THREE.MeshStandardMaterial, z: Zone, perVertex: number,
             // The lawn thins out at its edge, into the field in the sky picture.
             (opts.fade ? `diffuseColor.a *= 1.0 - smoothstep( ${opts.fade[2].toFixed(1)}, ${opts.fade[3].toFixed(1)}, length( vPlace.xz - vec2( ${opts.fade[0].toFixed(1)}, ${opts.fade[1].toFixed(1)} ) ) );\n` : "") +
             // Seen from the side, a wall has no floor to go by, so height takes its place.
-            (worn ? `{ vec2 q = vec2( vPlace.x + vPlace.y * 0.31, vPlace.z + vPlace.y ) / ${worn[1].toFixed(2)}; float k = blotch( q ) * 0.5 + blotch( q * 2.7 + 5.0 ) * 0.3 + blotch( q * 7.9 ) * 0.2 - 0.5; diffuseColor.rgb *= 1.0 + ${(worn[0] * 2).toFixed(3)} * k * vec3( 1.0, 0.94, 0.82 ); }\n` : "") +
+            (worn ? `if ( uWorn.x > 0.0 ) { vec2 q = vec2( vPlace.x + vPlace.y * 0.31, vPlace.z + vPlace.y ) / uWorn.y; float k = blotch( q ) * 0.5 + blotch( q * 2.7 + 5.0 ) * 0.3 + blotch( q * 7.9 ) * 0.2 - 0.5; diffuseColor.rgb *= 1.0 + uWorn.x * k * vec3( 1.0, 0.94, 0.82 ); }\n` : "") +
             // Wet stone and timber are darker than dry, and the low places hold water.
-            (wet ? "if ( uWet > 0.0 ) { float low = blotch( vPlace.xz * 0.62 ) * 0.6 + blotch( vPlace.xz * 1.9 + 3.0 ) * 0.28 + blotch( vPlace.xz * 9.0 ) * 0.12; puddle = uWet * smoothstep( 0.50, 0.62, low ); diffuseColor.rgb *= mix( 1.0, 0.62 - 0.14 * puddle, uWet ); }\n" : ""),
+            (floor ? "if ( uWet > 0.0 ) { float low = blotch( vPlace.xz * 0.62 ) * 0.6 + blotch( vPlace.xz * 1.9 + 3.0 ) * 0.28 + blotch( vPlace.xz * 9.0 ) * 0.12; puddle = uWet * smoothstep( 0.50, 0.62, low ); diffuseColor.rgb *= mix( 1.0, 0.62 - 0.14 * puddle, uWet ); }\n" : ""),
         )
         .replace(
           "#include <envmap_physical_pars_fragment>",
@@ -166,7 +166,7 @@ export function baked(m: THREE.MeshStandardMaterial, z: Zone, perVertex: number,
         .replace("#include <opaque_fragment>", "outgoingLight = any( isnan( outgoingLight ) ) ? vec3( 0.0 ) : misty( clamp( outgoingLight, 0.0, 8.0 ), vPlace );\n#include <opaque_fragment>")
         .replace("#include <colorspace_fragment>", `#include <colorspace_fragment>\n${floor ? SHOW : ""}`);
   };
-  m.customProgramCacheKey = () => `baked${perVertex > 0 ? "v" : "l"}${opts.melts ? "m" : ""}${lamp ? "e" : ""}${opts.fade?.join() ?? ""}${worn ? `w${worn.join()}` : ""}${floor ? (wet ? "f" : "p") : ""}`;
+  m.customProgramCacheKey = () => `baked${perVertex > 0 ? "v" : "l"}${opts.melts ? "m" : ""}${lamp ? "e" : ""}${opts.fade?.join() ?? ""}${worn ? "w" : ""}${floor ? "f" : ""}`;
 }
 
 /**

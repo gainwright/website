@@ -63,6 +63,7 @@ export class Loft {
       skyRadius: 150,
       film: { glow: 0.3, from: 0.93, darks: new THREE.Vector3(0, 0.003, 0.012), lights: new THREE.Vector3(0.016, 0.008, -0.01), punch: 0.1, edge: 0.12 },
       coat: { door_d: 0.9, door_s: 0.9, door_t: 0.9, bin_b: 0.3, bin_g: 0.3, upvc: 0.25, teal_t: 0.8, cer: 0.6 },
+      bumps: ["cover", "cheek"],
       worn: { grass: [0.5, 3.2], road: [0.3, 4], pave: [0.26, 1.7], drive: [0.3, 2.6], patio: [0.26, 1.9], redb: [0.24, 2.2], warmb: [0.24, 2.2], stock: [0.24, 2.2], render: [0.12, 2.4], cover: [0.3, 2.1], clay: [0.3, 2.1], slate: [0.26, 2.1], fence: [0.35, 1.7], chip: [0.2, 1.1], hedge: [0.4, 0.5] },
       floor: { on: { lfloor: { gloss: 0.42, blur: 2.8 }, tile_w: { gloss: 0.5, blur: 2.2 } }, at: () => (this.stage.mode !== "orbit" && this.stage.camera.position.distanceTo(this.middle) < 6.5 ? floorOf(this.choice.house) : null), hide: () => [this.floor, this.ring] },
       wide: 9,
@@ -123,10 +124,11 @@ export class Loft {
     await s.field("grass", 1.75, 2.6, [70, 130]);
     await this.dress();
     this.light(true);
-    await s.warm((p) => onProgress(0.8 + 0.18 * p));
+    // The old loft takes no pictures of itself, so what those need can wait for the first new one.
+    await s.warm((p) => onProgress(0.8 + 0.18 * p), false);
     this.fit();
     this.near(0);
-    await s.warm(() => {});
+    await s.warm(() => {}, false);
     // Let everything come to rest before anyone sees it, the trees that step aside above all.
     for (let i = 0; i < 60; i++) s.step(0.05);
     onProgress(1);
@@ -191,7 +193,7 @@ export class Loft {
 
   private skin(k: keyof typeof SKIN) {
     const d = this.stage.file.mats[SKIN[k][0]];
-    return Promise.all([this.stage.tex(d.map!, true), d.nor && this.stage.bumpy(d.nor) ? this.stage.tex(d.nor, false) : null, this.stage.tex(d.arm!, false)]);
+    return Promise.all([this.stage.tex(d.map!, true), d.nor && this.stage.bumpy("cover") ? this.stage.tex(d.nor, false) : null, this.stage.tex(d.arm!, false)]);
   }
   /** Lays the chosen covering on the roof and hangs the chosen walls on its dormer. The other houses keep what they have. */
   private async dress() {

@@ -46,6 +46,8 @@ A scene asks for these in its `StageOptions`; one that asks for none looks as it
 - `film` (`lib/live3d/film.ts`): glow round lamps, fire and lit windows, then contrast, tinted darks and lights, and slightly darker corners. The scene is drawn once, straight to the screen, and copied from there, so its edges stay smooth.
 - `floor` (`lib/live3d/mirror.ts`): floors and wet paving that show the room, from a second, smaller picture taken from below. `at()` gives the height, or null when it isn't worth drawing the scene twice, as from right across the road.
 - `coat`: lacquer over paint. `worn`: surfaces that vary from place to place. `mist` in `surface.ts` is shared by everything drawn, trees and grass too.
+- What a floor shows comes and goes over most of a second (`Stage.polish`). Switched on at a distance, it looked as if the floor's picture had only just loaded.
+- Every new kind of surface is a shader more to prepare before a scene opens, and a phone takes longest. Give amounts as uniforms, not as numbers written into the shader. A phone goes without `coat`, and has bumps only on floors and what `bumps` names. `warm()` prepares the shaders for the room pictures as well, side by side with the rest.
 - No motion blur and no film grain: you steer these yourself, and both look like a fault.
 - A device that falls behind loses sharpness down to 1.5, then the floor reflections, then more sharpness, then the glow (`Stage`, the ticker).
 - The floor picture is marked `isXRRenderTarget` so three.js draws it with the same shaders as the screen. It then needs `internalFormat = "RGBA8"` as well, or smoothing its edges fails (`glBlitFramebuffer` in the console) and the floors reflect nothing.
