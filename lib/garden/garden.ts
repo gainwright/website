@@ -1,7 +1,8 @@
 import * as THREE from "three";
 import { Rail, type Key } from "@/lib/live3d/rail";
 import { Stage, at, type View } from "@/lib/live3d/stage";
-import { baked } from "@/lib/live3d/surface";
+import { film } from "@/lib/live3d/film";
+import { baked, mist } from "@/lib/live3d/surface";
 import { bladeMaterial, glassMaterial } from "@/lib/live3d/extras";
 import { Doors } from "./doors";
 import { START, type Choice } from "./options";
@@ -33,6 +34,8 @@ export class Garden {
   private blades?: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial>;
   private ring: THREE.Mesh;
   private turn = 0;
+  /** It rains a little before dark, so the deck shines. */
+  private damp = { value: 0 };
 
   constructor(
     host: HTMLElement,
@@ -48,6 +51,9 @@ export class Garden {
       middle: at(0, -2, 0),
       ground: G,
       skyRadius: 120,
+      film: DAY,
+      floor: { on: { floor: { gloss: 0.42, blur: 2.8 }, deck: { gloss: 0.3, blur: 2, wet: this.damp }, paving: { gloss: 0.3, blur: 2, wet: this.damp } }, at: () => (this.inside || this.stage.dusk > 0.02 ? 0 : null), hide: () => (this.blades ? [this.blades] : []) },
+      worn: { grass: [0.42, 2.6], deck: [0.3, 1.8], paving: [0.25, 1.4], clad: [0.16, 1.6], fence: [0.35, 1.7], brick: [0.22, 2.4], slate: [0.2, 1.2] },
       wide: 7,
       shift: (a) => (a > 1.1 ? [-0.125, 0] : [0, -0.15]),
       orbit: { target: at(0, -0.4, 0.75), dist: 11.2, min: 5.5, max: 12.6, far: 12.8, tall: 66, az: -0.42, el: 0.2, low: 0.05, high: 1.3 },
@@ -169,11 +175,11 @@ export class Garden {
     s.duskTo = this.evening ? 1 : 0;
     if (now) s.dusk = s.duskTo;
     const eve = this.evening;
-    s.gain("out", eve ? 1.25 : this.inside ? 1.45 : 1.05, now);
+    s.gain("out", eve ? 2.1 : this.inside ? 1.45 : 1.05, now);
     s.gain("sky", eve ? 2.4 : this.inside ? 1.3 : 1, now);
-    s.gain("in", eve ? 1.5 : this.inside ? 3.7 : 2.5, now);
-    s.lamp("out", eve ? 5.5 : 0.5, now);
-    s.lamp("in", eve ? (this.inside ? 5 : 5.5) : 2.6, now);
+    s.gain("in", eve ? (this.inside ? 1.5 : 2.3) : this.inside ? 3.7 : 2.5, now);
+    s.lamp("out", eve ? 8 : 0.5, now);
+    s.lamp("in", eve ? (this.inside ? 5 : 8) : 2.6, now);
   }
   dusk(on: boolean) {
     this.evening = on;
@@ -405,7 +411,21 @@ export class Garden {
     return true;
   }
 
+  /** The look of the evening comes on with the evening. */
+  private mood() {
+    const s = this.stage;
+    const k = s.dusk;
+    this.damp.value = k * 0.9;
+    mist.color.value.setRGB(0.1, 0.17, 0.3);
+    mist.much.value.set(k * 0.03, G, 2.6);
+    const f = s.develop?.film;
+    if (!f) return;
+    for (const n of ["glow", "from", "punch", "edge"] as const) f[n] = DAY[n] + (EVENING[n] - DAY[n]) * k;
+    f.darks.lerpVectors(DAY.darks, EVENING.darks, k);
+    f.lights.lerpVectors(DAY.lights, EVENING.lights, k);
+  }
   private frame(dt: number) {
+    this.mood();
     this.along();
     this.show(dt);
     if (this.ajar === this.ajarTo || !this.doors) return;
@@ -472,10 +492,12 @@ export class Garden {
   }
 }
 
+const DAY = film({ glow: 0.3, from: 0.93, darks: new THREE.Vector3(0, 0.003, 0.01), lights: new THREE.Vector3(0.014, 0.008, -0.008), punch: 0.08, edge: 0.12 });
+const EVENING = film({ glow: 1.0, from: 0.72, darks: new THREE.Vector3(0.0, 0.01, 0.034), lights: new THREE.Vector3(0.02, 0.006, -0.012), punch: 0.08, edge: 0.12 });
 const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
 const CLAD_MAPS = (c: Choice, s: Stage) => {
   const d = s.file.mats[CLAD[c.clad][0]];
-  return [s.tex(d.map!, true), s.phone ? Promise.resolve(null as never) : s.tex(d.nor!, false), s.tex(d.arm!, false)];
+  return [s.tex(d.map!, true), s.tex(d.nor!, false), s.tex(d.arm!, false)];
 };
 /** Trees past the gardens. */
 function beyond() {

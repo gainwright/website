@@ -39,6 +39,19 @@ Things that go wrong:
 - A picture three.js takes all round a room (`WebGLCubeRenderTarget`) is read the way round it was taken. Flipping x, as for a loaded cube picture, swaps left and right in a mirror.
 - A room's light is dimmer than a garden's, so `mend.py` goes by what is usual in that part. With one fixed limit it called half the furniture unlit.
 
+## Making it look filmed
+
+A scene asks for these in its `StageOptions`; one that asks for none looks as it was drawn.
+
+- `film` (`lib/live3d/film.ts`): glow round lamps, fire and lit windows, then contrast, tinted darks and lights, and slightly darker corners. The scene is drawn once, straight to the screen, and copied from there, so its edges stay smooth.
+- `floor` (`lib/live3d/mirror.ts`): floors and wet paving that show the room, from a second, smaller picture taken from below. `at()` gives the height, or null when it isn't worth drawing the scene twice, as from right across the road.
+- `coat`: lacquer over paint. `worn`: surfaces that vary from place to place. `mist` in `surface.ts` is shared by everything drawn, trees and grass too.
+- No motion blur and no film grain: you steer these yourself, and both look like a fault.
+- A device that falls behind loses sharpness down to 1.5, then the floor reflections, then more sharpness, then the glow (`Stage`, the ticker).
+- The floor picture is marked `isXRRenderTarget` so three.js draws it with the same shaders as the screen. It then needs `internalFormat = "RGBA8"` as well, or smoothing its edges fails (`glBlitFramebuffer` in the console) and the floors reflect nothing.
+- A floor must be hidden while its own picture is taken. `Stage` does that for everything named in `floor.on`.
+- `mend_loft_sky.py` touches up the lofts' sky after a bake. Run it again after `pack.mjs`.
+
 ## Keeping a phone smooth
 
 - Only `Ticker` (`lib/live3d/ticker.ts`) asks for frames. Asking from inside a frame as well doubled the drawing every frame, which froze the school on the first basketball shot. `tests/ticker.test.ts` covers it.

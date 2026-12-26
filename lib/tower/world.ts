@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { Mirror } from "@/lib/live3d/mirror";
 import { END, NOISE, SKY } from "./glsl";
 
 /** Everything outside the building: the sky, the loch, the hills and the town across the water. Made here, not downloaded. */
@@ -229,18 +230,13 @@ function bridge(u: Shared) {
  */
 export class Water {
   readonly mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
-  private rt: THREE.WebGLRenderTarget;
-  private eye = new THREE.PerspectiveCamera();
-  private m = new THREE.Matrix4();
-  constructor(
-    u: Shared,
-    private share: number,
-  ) {
-    this.rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+  private mirror: Mirror;
+  constructor(u: Shared, share: number) {
+    this.mirror = new Mirror(share, true);
     this.mesh = new THREE.Mesh(
       new THREE.PlaneGeometry(16000, 16000).rotateX(-Math.PI / 2),
       new THREE.ShaderMaterial({
-        uniforms: { sky: u.sky, skyTop: u.skyTop, time: u.time, seen: { value: this.rt.texture }, place: { value: this.m } },
+        uniforms: { sky: u.sky, skyTop: u.skyTop, time: u.time, seen: this.mirror.seen, place: this.mirror.place },
         vertexShader: "uniform mat4 place; varying vec4 vQ; varying vec3 vP; void main(){ vP = position; vQ = place * vec4( position, 1.0 ); gl_Position = projectionMatrix * viewMatrix * vec4( position, 1.0 ); }",
         fragmentShader: `varying vec4 vQ; varying vec3 vP; uniform sampler2D seen; uniform float time; ${SKY}${NOISE}${SHORE}
           // Ripples too small to see from here are left out, or they flicker. "foot" is how much water one dot covers.
@@ -269,42 +265,10 @@ export class Water {
   }
   /** Takes the picture from under the water. `hide` stays out of it. */
   look(r: THREE.WebGLRenderer, scene: THREE.Scene, cam: THREE.PerspectiveCamera, hide: THREE.Object3D[]) {
-    const w = Math.max(2, Math.round(r.domElement.width * this.share));
-    const h = Math.max(2, Math.round(r.domElement.height * this.share));
-    if (this.rt.width !== w || this.rt.height !== h) this.rt.setSize(w, h);
-    cam.updateMatrixWorld();
-    const e = this.eye;
-    // Reflecting twice, once in the water and once left to right, keeps faces the right way round.
-    const flip = new THREE.Matrix4().makeScale(1, -1, 1);
-    e.matrixAutoUpdate = false;
-    e.matrixWorldAutoUpdate = false;
-    e.matrixWorld.multiplyMatrices(flip, cam.matrixWorld).multiply(new THREE.Matrix4().makeScale(1, -1, 1));
-    e.matrixWorldInverse.copy(e.matrixWorld).invert();
-    const p = cam.projectionMatrix.clone();
-    p.elements[9] *= -1;
-    e.projectionMatrix.copy(p);
-    // Only what is above the water: bend the near plane on to it.
-    const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0.05).applyMatrix4(e.matrixWorldInverse);
-    const c = new THREE.Vector4(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant);
-    const q = new THREE.Vector4((Math.sign(c.x) + p.elements[8]) / p.elements[0], (Math.sign(c.y) + p.elements[9]) / p.elements[5], -1, (1 + p.elements[10]) / p.elements[14]);
-    c.multiplyScalar(2 / c.dot(q));
-    const el = e.projectionMatrix.elements;
-    [el[2], el[6], el[10], el[14]] = [c.x, c.y, c.z + 1, c.w];
-    e.projectionMatrixInverse.copy(e.projectionMatrix).invert();
-    this.m.multiplyMatrices(e.projectionMatrix, e.matrixWorldInverse);
-    const was = hide.map((o) => o.visible);
-    hide.forEach((o) => (o.visible = false));
-    this.mesh.visible = false;
-    const before = r.getRenderTarget();
-    r.setRenderTarget(this.rt);
-    r.clear();
-    r.render(scene, e);
-    r.setRenderTarget(before);
-    this.mesh.visible = true;
-    hide.forEach((o, i) => (o.visible = was[i]));
+    this.mirror.look(r, scene, cam, 0, [...hide, this.mesh]);
   }
   dispose() {
-    this.rt.dispose();
+    this.mirror.dispose();
   }
 }
 
