@@ -96,6 +96,26 @@ const cut = (test: (c: Conversation) => boolean) => talks.change((all) => {
 export const remove = async (id: string) => (await cut((c) => c.id === id)) > 0;
 export const removeFor = (personId: string) => cut((c) => c.personId === personId);
 
+type Booked = Pick<Conversation, "personId" | "at" | "kind" | "title" | "link" | "source">;
+/** Makes the calls booked between two moments the same as the calendar's: adds, moves and takes off. Anything typed on an entry stays. */
+export async function syncBooked(wanted: Booked[], from: string, to: string): Promise<void> {
+  const mine = (c: Conversation, w: Booked) => c.personId === w.personId && c.source === w.source;
+  const gone = (c: Conversation) => c.source.startsWith("calendar:") && c.at > from && c.at < to && !wanted.some((w) => mine(c, w));
+  const differs = (c: Conversation, w: Booked) => c.at !== w.at || c.kind !== w.kind || c.title !== w.title || c.link !== w.link;
+  const now = await talks.read();
+  // Most of the time nothing has changed, and nothing is written.
+  if (!now.some(gone) && wanted.every((w) => now.some((c) => mine(c, w) && !differs(c, w)))) return;
+  await talks.change((all) => {
+    const keep = all.filter((c) => !gone(c));
+    all.splice(0, all.length, ...keep);
+    for (const w of wanted) {
+      const old = all.find((c) => mine(c, w));
+      if (old) Object.assign(old, w);
+      else if (all.length < MAX_CONVERSATIONS) all.push({ id: newId(), direction: "", summary: "", needsReply: false, createdAt: new Date().toISOString(), ...w });
+    }
+  });
+}
+
 export type Standing = { count: number; last: Conversation | null; next: Conversation | null; waiting: Conversation | null };
 /** Where things are with each person: the last thing said, the next thing booked, and anything they are waiting on us for. */
 export function standings(all: Conversation[], now = new Date().toISOString()): Record<string, Standing> {

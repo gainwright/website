@@ -4,6 +4,7 @@
 // as the editor does. Nothing here emails anyone, and a lead cannot be deleted: that and sending are
 // done by Don, on the board and in the editor. A proposal can be deleted only before it is sent. Claude can put a cover
 // film or Don's video on a proposal when asked, with a short-lived upload ticket (lib/prepitch/ticket.ts).
+import { setup as calendarSetup } from "@/lib/crm/google";
 import { clearVisits, visitsTo } from "@/lib/showcase/visits";
 import { AssetError, keepLogos } from "@/lib/showcase/assets";
 import { ConversationError, KINDS as TALK_KINDS, LIMITS as TALK_LIMITS, listAll, listFor, log, remove as removeConversation, standings, suggest } from "@/lib/crm/conversations";
@@ -118,7 +119,7 @@ export const TOOLS = [
     description:
       "List the people on Don's Gainwright lead board, most recently changed first. Use this to answer questions about the pipeline (who is at which stage, who needs chasing), " +
       "and to find a lead's id before get_lead or update_lead. Before add_lead, search by name here so you don't add someone twice. " +
-      `Filter by status and/or search text matched against name and company. Notes are shortened to 200 characters here; use get_lead for the full record. \`talk\` says when we last spoke, what is booked next, and whether they are waiting on a reply. ${LEAD_OUT}`,
+      `Filter by status and/or search text matched against name and company. Notes are shortened to 200 characters here; use get_lead for the full record. \`talk\` says when we last spoke, what is booked next, and whether they are waiting on a reply. \`calendarConnected\` true means the CRM reads Don's calendar itself: do not log booked calls, or take off ones that are there. ${LEAD_OUT}`,
     inputSchema: {
       type: "object",
       properties: {
@@ -385,7 +386,7 @@ async function listLeads(args: Args): Promise<ToolResult> {
   const leads = found.slice(0, limit).map((l) => ({ ...l, talk: talk(l.id), notes: l.notes.length > 200 ? `${l.notes.slice(0, 199)}…` : l.notes }));
   const what = [args.status && `status "${args.status}"`, needle && `matching "${needle}"`].filter(Boolean).join(", ");
   const summary = found.length ? `${found.length} lead${found.length === 1 ? "" : "s"}${what ? ` (${what})` : ""}${found.length > limit ? `, showing the first ${limit}` : ""}.` : `No leads${what ? ` (${what})` : ""}.`;
-  return ok(summary, { total: found.length, leads });
+  return ok(summary, { total: found.length, leads, calendarConnected: (await calendarSetup()).connected });
 }
 
 async function getLead(args: Args): Promise<ToolResult> {
@@ -414,13 +415,17 @@ async function logConversations(args: Args): Promise<ToolResult> {
   await mustBeLocked();
   const leads = await list();
   const matched: { personId: string; body: Args }[] = [], unmatched: Args[] = [];
+  // Once the CRM reads the calendar itself, a booking logged here too would show twice. A call that has happened is still logged.
+  const readsCalendar = (await calendarSetup()).connected;
+  let booked = 0;
   for (const [i, row] of rowsOf(args, "entries").entries()) {
     only(row, ["id", "email", "at", "kind", "direction", "title", "summary", "link", "source", "needsReply"]);
     const { id, email, ...body } = row;
     if (id === undefined && (typeof email !== "string" || !email.trim())) throw new ToolInputError(`entries[${i}]: give the lead's id or the other person's email.`);
     const lead = id !== undefined ? leads.find((l) => l.id === id) : byEmail(leads, email as string);
     if (!lead && id !== undefined) throw new ToolInputError(`entries[${i}].id: no lead has that id. Find it with list_leads.`);
-    if (lead) matched.push({ personId: lead.id, body });
+    if (readsCalendar && typeof row.source === "string" && row.source.trim().startsWith("calendar:") && typeof row.at === "string" && Date.parse(row.at) > Date.now()) booked++;
+    else if (lead) matched.push({ personId: lead.id, body });
     else unmatched.push({ email, title: row.title ?? "" });
   }
   let done: Awaited<ReturnType<typeof log>> = [];
@@ -431,7 +436,7 @@ async function logConversations(args: Args): Promise<ToolResult> {
     throw e;
   }
   const added = done.filter((d) => d.added).length;
-  return ok(`Logged ${added} new, updated ${done.length - added}, ${unmatched.length} from people not in the CRM.`, {
+  return ok(`Logged ${added} new, updated ${done.length - added}, ${unmatched.length} from people not in the CRM.${booked ? ` ${booked} booked in the calendar left out: the CRM reads the calendar itself.` : ""}`, {
     logged: done.map(({ entry, added: isNew }) => ({ id: entry.id, lead: entry.personId, title: entry.title, new: isNew })), unmatched,
   });
 }

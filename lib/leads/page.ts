@@ -9,12 +9,12 @@ const HTML = `<!doctype html>
 <title>CRM · Gainwright</title>
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/before/admin.css?v=4">
-<link rel="stylesheet" href="/leads/crm.css?v=1">
+<link rel="stylesheet" href="/leads/crm.css?v=2">
 </head>
 <body>
-<header><a href="#/today"><b>Gainwright</b> · CRM</a><nav><a href="#/today">Today</a><a href="#/boards">Boards</a><a href="#/people">People</a><a class="apart" href="/before/admin">Before our call</a><a href="/proposals/admin">Proposals</a></nav></header>
+<header><a href="#/today"><b>Gainwright</b> · CRM</a><nav><a href="#/today">Today</a><a href="#/boards">Boards</a><a href="#/people">People</a><a href="#/calendar">Calendar</a><a class="apart" href="/before/admin">Before our call</a><a href="/proposals/admin">Proposals</a></nav></header>
 <main id="app" class="wide"><p class="muted">Loading…</p></main>
-<script src="/leads/crm.js?v=1"></script>
+<script src="/leads/crm.js?v=2"></script>
 </body>
 </html>`;
 
