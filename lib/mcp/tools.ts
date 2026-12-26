@@ -7,6 +7,7 @@
 import { clearVisits, visitsTo } from "@/lib/showcase/visits";
 import { AssetError, keepLogos } from "@/lib/showcase/assets";
 import { ConversationError, KINDS as TALK_KINDS, LIMITS as TALK_LIMITS, listAll, listFor, log, remove as removeConversation, standings, suggest } from "@/lib/crm/conversations";
+import { passwordSet } from "@/lib/crm/access";
 import { byEmail, CHANNELS, checkEdits, CLIENT_STAGES, create, get, LeadError, LIMITS, list, MAX_EMAILS, PARTNER_STAGES, STATUSES, update, validId, type Lead } from "@/lib/leads/store";
 import { applyEdits, blank, checkProposal, list as listPages, load as loadPage, proposalId, remove as removePage, save as savePage, validId as validPageId, type Rec } from "@/lib/prepitch/store";
 import { isProposal, urlFor } from "@/lib/prepitch/page";
@@ -404,7 +405,13 @@ const rowsOf = (args: Args, key: string): Args[] => {
   return rows as Args[];
 };
 
+/** Nothing people wrote is kept until the CRM is locked: before that, whoever holds the editor key could choose the password. */
+async function mustBeLocked() {
+  if (!(await passwordSet())) throw new ToolInputError("Don has not chosen the CRM's password yet, so nothing was saved. Ask him to open admin.gainwright.ai and choose one, then try again.");
+}
+
 async function logConversations(args: Args): Promise<ToolResult> {
+  await mustBeLocked();
   const leads = await list();
   const matched: { personId: string; body: Args }[] = [], unmatched: Args[] = [];
   for (const [i, row] of rowsOf(args, "entries").entries()) {
@@ -436,6 +443,7 @@ async function dropConversation(args: Args): Promise<ToolResult> {
 }
 
 async function suggestPeople(args: Args): Promise<ToolResult> {
+  await mustBeLocked();
   const leads = await list();
   const rows = rowsOf(args, "people").map((row, i) => {
     only(row, ["name", "email", "company", "why"]);
