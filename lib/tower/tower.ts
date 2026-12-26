@@ -67,6 +67,10 @@ export class Tower {
       least: 1.25,
       reach: { far: 9500, near: () => (this.stage.mode === "stand" || this.near < 45 ? 0.12 : 1.5) },
       wide: 20,
+      film: { glow: 0.45, from: 0.94, darks: new THREE.Vector3(0, 0.004, 0.016), lights: new THREE.Vector3(0.02, 0.006, -0.012), punch: 0.1, edge: 0.12 },
+      coat: { green_m: 0.9, china: 0.6, inky: 0.8, cream_c: 0.5, walnut_d: 0.3 },
+      // It has just rained up here: the terrace holds the light from the rooms.
+      floor: { on: { floor: { gloss: 0.5, blur: 2.6 }, bathf: { gloss: 0.42, blur: 2.4 }, deckstone: { gloss: 0.4, blur: 2.2, wet: { value: 0.8 } } }, at: () => (this.stage.mode !== "orbit" && this.near < 6 ? levelY(this.now) : null) },
       shift: (a) => (a > 1.1 ? [0.06, 0] : [0, -0.125]),
       orbit: { target: at(0, 0, 74), dist: 262, min: 90, max: 420, far: 520, az: -0.80, el: 0.13, low: 0.02, high: 0.9 },
       onTap: (r) => this.tap(r),

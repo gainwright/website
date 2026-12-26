@@ -3,7 +3,9 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { GroundedSkybox } from "three/examples/jsm/objects/GroundedSkybox.js";
 import { reportCrash } from "@/lib/crash/browser";
-import { agxPunchy, baked, day, melt, zone, type Look, type Zone } from "./surface";
+import { Develop, film, type Film } from "./film";
+import { Mirror } from "./mirror";
+import { agxPunchy, baked, day, melt, zone, type Floor, type Look, type Worn, type Zone } from "./surface";
 import { Rail, type Pose } from "./rail";
 import { Ticker } from "./ticker";
 import { fieldMaterial, glassMaterial, treeMaterial } from "./extras";
@@ -53,6 +55,14 @@ export type StageOptions = {
   orbitAt?: (s: number) => boolean;
   /** Runs just before each picture is drawn. */
   onDraw?: () => void;
+  /** Glow, colour and contrast for the finished picture. Left out, it is shown as it was drawn. */
+  film?: Partial<Film>;
+  /** Lacquer over paint, by surface: a sharp reflection on top of the soft one. 0 to 1. */
+  coat?: Record<string, number>;
+  /** Surfaces that vary from place to place. */
+  worn?: Record<string, Worn>;
+  /** Level surfaces that show what stands on them, and the height they are at just now, or null when it isn't worth it. */
+  floor?: { on: Record<string, { gloss: number; blur: number; wet?: { value: number } }>; at: () => number | null; hide?: () => THREE.Object3D[] };
   onTap?: (ray: THREE.Ray) => void;
   onHover?: (ray: THREE.Ray | null) => void;
   onFrame?: (dt: number) => void;
@@ -106,6 +116,13 @@ export class Stage {
   private flight?: Flight;
   private orbit = { az: 0, el: 0, dist: 0, taz: 0, tel: 0, tdist: 0, target: new THREE.Vector3(), ttarget: new THREE.Vector3() };
   private head = { yaw: 0, pitch: 0, tyaw: 0, tpitch: 0, pos: new THREE.Vector3(), tpos: new THREE.Vector3(), fov: 62 };
+  readonly develop?: Develop;
+  /** What the floors show, and how much of it is on. */
+  private mirror?: Mirror;
+  private mirrors?: Mirror;
+  private shown = { value: 0 };
+  private level = { value: 0 };
+  private floors: THREE.Mesh[] = [];
   /** Nothing is drawn until everything is in. */
   private ready = false;
   private touched = false;
@@ -128,6 +145,8 @@ export class Stage {
     // Mostly a phone short of memory. The picture freezes or goes black, and nothing else would say why.
     this.renderer.domElement.addEventListener("webglcontextlost", () => reportCrash(new Error("The graphics card stopped drawing (WebGL context lost)"), "the 3D view stopped"), { signal: this.gone.signal });
     this.pmrem = new THREE.PMREMGenerator(this.renderer);
+    if (opts.film) this.develop = new Develop(film(opts.film));
+    if (opts.floor) this.mirror = this.mirrors = new Mirror(this.phone ? 0.34 : 0.5);
     const o = opts.orbit;
     Object.assign(this.orbit, { az: o.az, taz: o.az, el: o.el, tel: o.el, dist: o.dist, tdist: o.dist });
     this.orbit.target.copy(o.target);
@@ -319,6 +338,7 @@ export class Stage {
         m.material = await made.get(key)!;
         m.matrixAutoUpdate = true;
         if (name === "glass") m.renderOrder = 5;
+        if (this.opts.floor?.on[name]) this.floors.push(m);
       }),
     );
     const tops: THREE.Object3D[] = [];
@@ -334,13 +354,19 @@ export class Stage {
     this.parts.set(part, root);
   }
 
+  /** Whether to fetch a surface's bumps. A phone has them for walls and floors, not for every kettle. */
+  bumpy(nor: string) {
+    return !this.phone || !/_1k$/.test(nor);
+  }
   /** One surface. `part` picks its light, so the same oak is a different material in each room. */
   async material(name: string, part: string, z: Zone, info: { max?: number; vertex?: number; lamp?: number }, lm: THREE.Texture | undefined, melts: boolean, lampMap?: THREE.Texture): Promise<THREE.Material> {
     const d = this.file.mats[name] ?? { color: [0.5, 0.5, 0.5], rough: 0.8, metal: 0 };
-    if (name === "glass") return glassMaterial(this.flatSky, this.file.sky.max, this.skyGain);
+    if (name === "glass") return glassMaterial(this.flatSky, this.file.sky.max, this.skyGain, part.endsWith("_far"));
     if (d.emit) return new THREE.MeshBasicMaterial({ name, color: Array.isArray(d.emit) ? new THREE.Color(...(d.emit as [number, number, number])) : new THREE.Color(3.2, 3.05, 2.8) });
-    const [map, nor, arm] = await Promise.all([d.map ? this.tex(d.map, true) : null, d.nor && !this.phone ? this.tex(d.nor, false) : null, d.arm ? this.tex(d.arm, false) : null]);
-    const m = new THREE.MeshStandardMaterial({ name, color: new THREE.Color(...(d.color as [number, number, number])), roughness: d.rough, metalness: d.metal, map, normalMap: nor, roughnessMap: arm, metalnessMap: d.armK === "gb" ? arm : null, envMap: this.env });
+    const [map, nor, arm] = await Promise.all([d.map ? this.tex(d.map, true) : null, d.nor && this.bumpy(d.nor) ? this.tex(d.nor, false) : null, d.arm ? this.tex(d.arm, false) : null]);
+    const coat = this.opts.coat?.[name];
+    const m = new (coat ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial)({ name, color: new THREE.Color(...(d.color as [number, number, number])), roughness: d.rough, metalness: d.metal, map, normalMap: nor, roughnessMap: arm, metalnessMap: d.armK === "gb" ? arm : null, envMap: this.env });
+    if (coat) Object.assign(m, { clearcoat: coat, clearcoatRoughness: 0.06 });
     // Lightmap steel would have no light of its own, so metals keep a little paint.
     if (d.metal > 0.9 && !arm) m.metalness = 0.85;
     if (lm) {
@@ -351,7 +377,9 @@ export class Stage {
     if (d.alpha === 2) Object.assign(m, { transparent: true, depthWrite: false, opacity: d.opacity ?? 1, side: d.opacity ? THREE.DoubleSide : THREE.FrontSide });
     const lawn = name === "grass" ? this.opts.lawn : undefined;
     if (lawn) Object.assign(m, { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: 1 });
-    baked(m, z, info.vertex ? (info.max ?? 1) : 0, { melts: melts && (this.opts.meltOf?.(part) ?? true), fade: lawn, lamp: info.lamp, lampMap });
+    const f = this.opts.floor?.on[name];
+    const floor: Floor | undefined = f && this.mirror && { ...f, seen: this.mirror.seen, place: this.mirror.place, on: this.shown, level: this.level };
+    baked(m, z, info.vertex ? (info.max ?? 1) : 0, { melts: melts && (this.opts.meltOf?.(part) ?? true), fade: lawn, lamp: info.lamp, lampMap, floor, worn: this.opts.worn?.[name] });
     m.userData.zone = z;
     m.userData.lampMap = lampMap;
     const l = this.mats.get(name) ?? [];
@@ -397,6 +425,7 @@ export class Stage {
   /** Takes a picture all round a spot, for the shiny things in that zone to reflect. */
   probe(name: string, pos: THREE.Vector3, lo: THREE.Vector3, hi: THREE.Vector3) {
     const z = this.zone(name);
+    this.shown.value = 0;
     const rt = new THREE.WebGLCubeRenderTarget(this.phone ? 128 : 256, { type: THREE.HalfFloatType });
     const cam = new THREE.CubeCamera(0.05, 500, rt);
     cam.position.copy(pos);
@@ -771,10 +800,14 @@ export class Stage {
       this.slow = seconds > (this.ratio > 1.5 ? 0.028 : 0.037) && seconds < 0.3 ? this.slow + 1 : Math.max(0, this.slow - 2);
       // On a phone, whose dots are three to a point, one to a point looks like a picture blown up.
       const least = devicePixelRatio > 2.5 ? (this.opts.least ?? 1) : 1;
-      if (this.slow > 24 && this.ratio > least) {
-        this.ratio = Math.max(least, this.ratio - 0.25);
+      if (this.slow > 24) {
+        // What the floors show goes before the picture gets soft, and the glow goes last.
+        if (this.ratio > Math.max(1.5, least) || (this.ratio > least && !this.mirror)) {
+          this.ratio = Math.max(least, this.ratio - 0.25);
+          this.size();
+        } else if (this.mirror) this.dull();
+        else if (this.develop) this.develop.on = false;
         this.slow = 0;
-        this.size();
       }
       this.render();
       return more;
@@ -783,7 +816,21 @@ export class Stage {
   );
   render() {
     this.opts.onDraw?.();
+    this.reflect();
     this.renderer.render(this.scene, this.camera);
+    this.develop?.draw(this.renderer);
+  }
+  private reflect() {
+    const y = this.mirror ? this.opts.floor!.at() : null;
+    this.shown.value = y === null ? 0 : 1;
+    if (y !== null) this.level.value = y;
+    // The floors stay out of it: a picture can't be drawn from itself.
+    if (y !== null) this.mirror!.look(this.renderer, this.scene, this.camera, y, [...this.floors, ...(this.opts.floor!.hide?.() ?? [])], 0.03);
+  }
+  /** Plain floors from here on. */
+  private dull() {
+    this.shown.value = 0;
+    this.mirror = undefined;
   }
 
   /** Moves everything on. True while there is more to come. */
@@ -896,6 +943,8 @@ export class Stage {
     });
     for (const t of this.texes.values()) void t.then((x) => x.dispose(), () => {});
     this.pmrem.dispose();
+    this.develop?.dispose();
+    this.mirrors?.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();
   }

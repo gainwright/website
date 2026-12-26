@@ -43,6 +43,11 @@ export class Site {
       middle: at(0, 0, 0),
       skyRadius: 100,
       bare: true,
+      film: { glow: 0.32, from: 0.94, darks: new THREE.Vector3(0, 0.004, 0.014), lights: new THREE.Vector3(0.018, 0.008, -0.012), punch: 0.1, edge: 0.12 },
+      coat: { cat: 0.55, haty: 0.8, hatb: 0.8, hatw: 0.8, site_van: 0.9, site_pickup: 0.9, bluem: 0.4, crane_w: 0.3, mug: 0.6 },
+      worn: { mud: [0.42, 5], gravel: [0.3, 4], road: [0.3, 5], conc_f: [0.26, 2.6], conc: [0.2, 3], brick: [0.24, 2.6], cabin: [0.12, 2], hoard: [0.14, 3], ply: [0.3, 1.8], board: [0.3, 1.6], phen: [0.3, 2.2], cat: [0.2, 0.9], tc: [0.2, 2] },
+      // Rain in the night: puddles in the mud and on the road, and the office floor has been mopped.
+      floor: { on: { mud: { gloss: 0.1, blur: 2.4, wet: { value: 0.75 } }, gravel: { gloss: 0.1, blur: 2.4, wet: { value: 0.6 } }, road: { gloss: 0.12, blur: 2.4, wet: { value: 0.6 } }, floor_o: { gloss: 0.42, blur: 2.6 } }, at: () => this.level() },
       reach: { far: 6000, near: () => (this.stage.mode === "orbit" ? 2 : this.close() ? 0.06 : 0.3) },
       // The trees here are too low to hide anything, so none has to step aside.
       wide: 0.01,
@@ -55,6 +60,14 @@ export class Site {
       onWheel: (px) => this.aboard()?.push(px * WHEEL, false),
       onTouch: () => ((this.idle = 0), this.play(false)),
     });
+  }
+  /** The floor to show things in: the office's when you are in it, and the ground when you can see the puddles. */
+  private level() {
+    const p = this.stage.camera.position;
+    // From right across the road the puddles are a few dots each, and the whole town would be drawn twice for them.
+    if (this.stage.mode === "orbit") return null;
+    if (p.x > -14 && p.x < -2 && p.z > 23 && p.z < 29 && p.y > 3 && p.y < 5.6) return 3.05;
+    return p.y < 9 || p.y > 22 ? 0 : null;
   }
   /** Whether something could be right in front of your nose. */
   private close() {

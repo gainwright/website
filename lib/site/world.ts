@@ -44,7 +44,15 @@ const GROUND = `
         float grain = mix( 0.88 + 0.24 * noise( p * 1.7 ), 1.0, smoothstep( 0.2, 1.0, foot ) ) * ( 0.92 + 0.16 * noise( p * 0.13 ) );
         // Gardens and parks between the houses.
         vec3 yard = mix( vec3( 0.105, 0.165, 0.048 ), vec3( 0.17, 0.215, 0.085 ), noise( p * 0.09 ) );
-        vec3 c = mix( yard, vec3( 0.36, 0.35, 0.33 ), path ); c = mix( c, vec3( 0.125, 0.130, 0.138 ), road );
+        // Up close, grass is tufts, clover and bald patches, mown in stripes, longer and darker where it meets the path.
+        float near = 1.0 - smoothstep( 0.08, 0.5, foot ); float mid = 1.0 - smoothstep( 0.5, 3.0, foot );
+        float tuft = noise( p * 2.6 ) * 0.5 + noise( p * 7.3 + 11.0 ) * 0.32 + noise( p * 17.0 + 5.0 ) * 0.18; yard *= 1.0 + ( tuft - 0.5 ) * 0.85 * near;
+        float dry = smoothstep( 0.52, 0.8, noise( p * 0.31 + 40.0 ) * 0.65 + noise( p * 1.1 ) * 0.35 ); yard = mix( yard, vec3( 0.225, 0.20, 0.105 ), dry * 0.28 * mid );
+        yard *= 1.0 + 0.09 * mid * smoothstep( -0.25, 0.25, sin( ( p.x + p.y * 0.18 ) * 1.35 ) ) - 0.045 * mid;
+        yard *= mix( 1.0, 0.72, ( 1.0 - smoothstep( 0.0, 1.3, min( s.x, s.y ) - ROAD * 0.5 ) ) * mid ) * vec3( 0.86, 0.9, 0.86 );
+        // Slabs on the path, patches and tyre-dark lanes on the road.
+        vec2 slab = abs( fract( p / 0.9 ) - 0.5 ) * 0.9; float joint = smoothstep( 0.45 - 0.02 - foot, 0.45, max( slab.x, slab.y ) );
+        vec3 c = mix( yard, vec3( 0.36, 0.35, 0.33 ) * ( 0.92 + 0.16 * hash( floor( p / 0.9 ) ) * near ) * ( 1.0 - 0.35 * joint * near ), path ); c = mix( c, vec3( 0.125, 0.130, 0.138 ) * ( 0.8 + 0.3 * smoothstep( 0.35, 0.6, noise( p * 0.21 + 9.0 ) ) ) * ( 1.0 - 0.12 * smoothstep( 1.1, 0.2, abs( min( s.x, s.y ) - 2.4 ) ) ), road );
         // A broken white line, away from the crossings.
         float line = ( 1.0 - smoothstep( 0.07, 0.07 + e, s.x ) ) * step( 0.5, fract( p.y / 6.0 ) ) * step( 9.0, s.y ) + ( 1.0 - smoothstep( 0.07, 0.07 + e, s.y ) ) * step( 0.5, fract( p.x / 6.0 ) ) * step( 9.0, s.x );
         c = mix( c, vec3( 0.7 ), line * ( 1.0 - smoothstep( 0.1, 0.5, foot ) ) );
