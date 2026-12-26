@@ -40,11 +40,12 @@ The parts that are for us live at `admin.gainwright.ai`: the CRM at its front pa
 
 ### The CRM
 
-Everyone we are talking to, or mean to, what has been said with each, and who needs chasing. It is the front page of the admin address: Today, Boards (sales, client work, partners and introductions) and People. It never sends anything.
+Everyone we are talking to, or mean to, what has been said with each, and who needs chasing. It is the front page of the admin address: Today, Boards (sales, client work, partners and introductions), People and Calendar. It never sends anything.
 
 - `lib/leads/store.ts`: one person, still called a lead in the code, and their stage on each board. An empty stage means they are not on that board. `lib/crm/conversations.ts`: what has been said, who is waiting for a reply, and the new names Claude suggests. `lib/crm/access.ts`: the sign-in. `app/api/leads/`, `app/api/crm/`: what the page calls. `lib/leads/page.ts`, `public/leads/`: the page, its script and styles.
 - **Its own password.** The CRM holds what people wrote to us, so the editor key does not open it. The first visit asks for the editor key, then for a new password, kept only as a hash in `/data/crm/access.json`. Changing it (People, at the bottom) signs every other browser out. **Forgotten it?** Delete that one file on the server and the first visit starts again; nothing else is lost.
 - **Conversations are summaries**, with a link to the original. Claude logs them through the connector. Each has the original's id as its `source`, so logging the same email twice changes one entry.
+- **Calendar.** `lib/crm/google.ts` holds the link to Google (a web client that is internal to our Workspace, uploaded and connected on the Calendar page; steps are there), `lib/crm/calendar.ts` the week and its rules. The file `/data/crm/google.json` holds a secret and is left out of backups. Copies the calendar sync makes of other calendars are sent to the page only as "Busy" unless they are with someone in the CRM. Nobody is ever invited or told: an event with guests, booked through Calendly or copied from elsewhere is changed where it was booked. Once connected, the CRM puts booked calls on people's pages itself (every five minutes at most, when it is open).
 - **Storage.** `/data/leads/leads.json` and `/data/crm/*.json`, on the same Coolify volume as the pages. They are not in git and must never be: this repository is public. Local dev uses `.data/`; set `LEADS_DIR` and `CRM_DIR` to use other folders.
 - **Backups.** "Download a copy" on People saves everyone and everything said as one JSON file, and "Import a file" reads one back in. Importing skips anyone whose name is already there.
 

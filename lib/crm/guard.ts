@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { isAdmin } from "@/lib/prepitch/auth";
 import { ConversationError } from "./conversations";
+import { CalendarError } from "./google";
 import { passwordSet, signedIn } from "./access";
 
 export const json = (body: Record<string, unknown>, status = 200) => NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
@@ -15,6 +16,7 @@ export async function guarded(req: Request, run: () => Promise<Response>): Promi
     return await run();
   } catch (e) {
     if (e instanceof ConversationError) return json({ ok: false, error: e.message }, 400);
+    if (e instanceof CalendarError) return json({ ok: false, error: e.message }, e.status);
     console.error("CRM request failed", e);
     return json({ ok: false, error: "The CRM's files could not be read or saved." }, 500);
   }

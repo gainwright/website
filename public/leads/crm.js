@@ -182,13 +182,121 @@
           h("label",{class:"f"},[h("span",{text:"Chase on"}), chase]),
           select("status","Sales","Not on this board"), select("clientStage","Client work","Not on this board"), select("partnerStage","Partners and intros","Not on this board"),
           h("button",{class:"btn ghost", type:"button", text:"Edit details", onclick:function(){ edit(p); }})]),
-        h("div",{},[h("div",{class:"head"},[h("h2",{style:"margin:0;font-size:22px", text:"Conversations"}), h("button",{class:"btn", type:"button", text:"Log one", onclick:function(){ talk(p); }})]),
+        h("div",{},[h("div",{class:"head"},[h("h2",{style:"margin:0;font-size:22px", text:"Conversations"}), h("div",{class:"bar"},[h("button",{class:"btn ghost", type:"button", text:"Book a call", onclick:function(){ book(p); }}), h("button",{class:"btn", type:"button", text:"Log one", onclick:function(){ talk(p); }})])]),
           r.conversations.length ? h("ol",{class:"line"}, r.conversations.map(function(c){ var ahead=c.at>now;
             return h("li",{colour:COLOURS[c.kind]},[h("article",{class:"talk"+(ahead?" ahead":"")},[
               h("div",{class:"top"},[h("b",{text:c.kind+(c.direction==="in"?" from them":c.direction==="out"?" from you":"")+(ahead?", booked":"")}), h("span",{text:words(c.at,true)})]),
               c.title?h("h3",{text:c.title}):null, c.summary?h("p",{text:c.summary}):null,
               h("div",{class:"acts"},[c.needsReply?h("span",{class:"tag warn", text:"Needs a reply"}):null, c.link?h("a",{href:c.link, target:"_blank", rel:"noopener noreferrer", text:"Open"}):null, link("Edit",function(){ talk(p,c); })])])]); }))
           : h("p",{class:"card muted", text:"Nothing logged yet. Claude adds emails and calls. Paste a WhatsApp or LinkedIn message with Log one."})])])]);
+    });
+  }
+
+  /* calendar */
+  var WHY={copy:"This is a copy from another calendar, so change it where it was booked.", calendly:"This was booked through Calendly, so change it there and they are told.",
+    guests:"Someone else is invited, so change it in Google Calendar, where you can let them know.", readonly:"The CRM can only read this calendar."};
+  var weekOf="", cal=null;
+  function plus(d, n){ return new Date(Date.parse(d+"T00:00:00Z")+n*864e5).toISOString().slice(0,10); }
+  function named(d, opt){ return new Intl.DateTimeFormat("en-GB",Object.assign({timeZone:"UTC"},opt)).format(new Date(d+"T00:00:00Z")); }
+  // The time on a London clock, wherever this browser is.
+  function london(iso){ return day(new Date(iso))+"T"+new Intl.DateTimeFormat("en-GB",{timeZone:TZ, hour:"2-digit", minute:"2-digit", hourCycle:"h23"}).format(new Date(iso)); }
+  function mins(l){ return +l.slice(11,13)*60+ +l.slice(14,16); }
+  function clock(m){ return ("0"+Math.floor(m/60)).slice(-2)+":"+("0"+m%60).slice(-2); }
+  function drawCalendar(sub, how, words_){
+    var mine=++turn;
+    if(sub==="settings") return calendarSettings(how, words_);
+    if(/^\d{4}-\d{2}-\d{2}$/.test(sub||"")) weekOf=sub; else if(!weekOf) weekOf=today();
+    api("GET","/api/crm/calendar?day="+weekOf).then(function(r){
+      if(mine!==turn) return;
+      if(r.status===401) return failed(r);
+      if(!r.ok) return show([h("div",{class:"head"},[h("h1",{text:"Calendar"})]), h("p",{class:"err", role:"alert", text:r.error||"Could not load."}), h("p",{},[link("Try again",function(){ drawCalendar(); }), " or look at ", h("a",{href:"#/calendar/settings", text:"calendar settings"}), "."])]);
+      if(!r.setup.connected) return calendarSettings();
+      cal=r; weekOf=r.monday; drawWeek();
+    });
+  }
+  function drawWeek(){
+    var days=[0,1,2,3,4,5,6].map(function(n){ return plus(cal.monday,n); }), last=days[6], from=8*60, to=19*60;
+    // Each event as the pieces that fall on each day, in minutes from midnight.
+    var pieces=days.map(function(d){ return cal.events.filter(function(e){ return !e.allDay; }).map(function(e){
+      var a=london(e.start), b=london(e.end); if(a.slice(0,10)>d || b<=d+"T00:00") return null;
+      return {e:e, a:a.slice(0,10)<d?0:mins(a), b:b.slice(0,10)>d?1440:mins(b)}; }).filter(Boolean).sort(function(x,y){ return x.a-y.a || y.b-x.b; }); });
+    pieces.forEach(function(ps){ ps.forEach(function(p){ if(p.b<=p.a) p.b=p.a+15; from=Math.min(from,Math.floor(p.a/60)*60); to=Math.max(to,Math.ceil(p.b/60)*60); }); });
+    // Side by side where they overlap.
+    pieces.forEach(function(ps){ var group=[], end=-1;
+      function close(){ var lanes=[]; group.forEach(function(p){ var i=0; while(lanes[i]>p.a) i++; lanes[i]=Math.max(p.b,p.a+30); p.lane=i; }); group.forEach(function(p){ p.of=lanes.length; }); group=[]; }
+      ps.forEach(function(p){ if(p.a>=end) close(); group.push(p); end=Math.max(group.length===1?0:end, p.b, p.a+30); }); close(); });
+    var tall=(to-from)/60*52, now=london(new Date().toISOString()), hours=[]; for(var t=from;t<=to;t+=60) hours.push(t);
+    function chip(e, time){ var p=person(e.person);
+      return [h("b",{text:e.title}), time?h("span",{text:time}):null, p && plainName(e.title).indexOf(plainName(p.name))<0?h("span",{text:p.name}):null]; }
+    function look(e){ return "ev"+(e.person?" with":"")+(e.busy?" busy":"")+(e.free?" free":""); }
+    function span(e){ return london(e.start).slice(11)+" to "+london(e.end).slice(11); }
+    show([h("div",{class:"head"},[h("h1",{text:named(cal.monday,{day:"numeric", month:last.slice(5,7)===cal.monday.slice(5,7)?undefined:"short"})+" to "+named(last,{day:"numeric", month:"long", year:"numeric"})}),
+        h("div",{class:"bar"},[h("a",{class:"btn ghost", href:"#/calendar/"+plus(cal.monday,-7), "aria-label":"The week before", text:"‹"}), h("a",{class:"btn ghost", href:"#/calendar/"+today(), text:"This week"}), h("a",{class:"btn ghost", href:"#/calendar/"+plus(cal.monday,7), "aria-label":"The week after", text:"›"}),
+          h("button",{class:"btn", type:"button", text:"Add a call", onclick:function(){ book(); }})])]), said(),
+      h("div",{class:"week"},[h("div",{class:"hours", "aria-hidden":"true"},[h("div",{class:"dayname"}), h("div",{class:"slots", style:"height:"+tall+"px"},hours.map(function(m){ return h("i",{style:"top:"+(m-from)/60*52+"px", text:clock(m%1440)}); }))])].concat(days.map(function(d,i){
+        var whole=cal.events.filter(function(e){ return e.allDay && e.start<=d && e.end>d; }), none=!whole.length && !pieces[i].length;
+        var slots=h("div",{class:"slots", style:"height:"+tall+"px", onclick:function(ev){ if(ev.target!==slots) return; var m=from+Math.floor(ev.offsetY/26)*30; book(null, d+"T"+clock(Math.min(m,1410))); }},pieces[i].map(function(p){
+          return h("button",{type:"button", class:look(p.e)+(p.b-p.a<45?" brief":""), style:"top:"+(p.a-from)/60*52+"px;height:"+Math.max((p.b-p.a)/60*52-2,24)+"px;left:"+p.lane/p.of*100+"%;width:calc("+100/p.of+"% - 3px)", "aria-label":p.e.title+", "+span(p.e), onclick:function(){ open(p.e); }},chip(p.e, span(p.e))); })
+          .concat(d===now.slice(0,10) && mins(now)>=from && mins(now)<=to?[h("hr",{style:"top:"+(mins(now)-from)/60*52+"px"})]:[]));
+        return h("section",{class:"day"+(d===now.slice(0,10)?" now":"")+(none?" empty":"")},[h("h2",{class:"dayname"},[h("span",{text:named(d,{weekday:"short"})}), h("b",{text:named(d,{day:"numeric"})})]),
+          whole.length?h("div",{class:"whole"},whole.map(function(e){ return h("button",{type:"button", class:look(e), onclick:function(){ open(e); }},chip(e)); })):null, slots]); }))),
+      h("div",{class:"bar key"},[h("span",{class:"k with", text:"With someone in your CRM"}), h("span",{class:"k", text:"Yours"}), h("span",{class:"k busy", text:"Busy, copied from another calendar"}), h("a",{href:"#/calendar/settings", text:"Calendar settings"})])]);
+  }
+  function plainName(s){ return " "+s.toLowerCase().replace(/[^a-z0-9\u00c0-\uffff]+/g," ").trim()+" "; }
+  function whoFor(f, id){ return choice(f,"person","Who with",[["","No one in the CRM"]].concat(D.people.slice().sort(function(a,b){ return a.name.localeCompare(b.name); }).map(function(p){ return [p.id, p.name+(p.company?", "+p.company:"")]; })), id||""); }
+  function lengths(f, m){ var all=[15,20,30,45,60,90,120,180]; if(all.indexOf(m)<0) all=all.concat(m).sort(function(a,b){ return a-b; }); return choice(f,"minutes","How long",all.map(function(n){ return [String(n), n<60?n+" minutes":n%60?Math.floor(n/60)+" h "+n%60+" min":n/60+(n===60?" hour":" hours")]; }),String(m)); }
+  function book(p, start){
+    if(!cal) return api("GET","/api/crm/calendar?day="+today()).then(function(r){ if(!r.ok) return failed(r); if(!r.setup.connected){ location.hash="#/calendar"; return; } cal=r; book(p, start); });
+    var f={}, can=cal.calendars.filter(function(c){ return c.writable && cal.setup.calendars.indexOf(c.id)>=0; }), meet=h("input",{type:"checkbox"}); meet.checked=true;
+    if(!can.length) return dialog("Add a call",[h("p",{text:"The CRM can only read the calendars you have ticked. Tick one it can change in Calendar settings."})],function(){ location.hash="#/calendar/settings"; return Promise.resolve({ok:true}); },"Open settings");
+    var soon=new Date(Math.ceil((Date.now()+18e5)/18e5)*18e5).toISOString();
+    dialog("Add a call",[whoFor(f,p&&p.id), field(f,"title","What it is",p?"Call with "+p.name:""), h("div",{class:"row2"},[field(f,"start","When, London time",start||london(soon),"datetime-local"), lengths(f,30)]),
+      can.length>1?choice(f,"calendar","Calendar",can.map(function(c){ return [c.id,c.name]; }),(can.filter(function(c){ return c.primary; })[0]||can[0]).id):null, field(f,"notes","Note to yourself","","textarea"),
+      h("label",{class:"check"},[meet, "Add a Google Meet link"]), h("p",{class:"muted", text:"This goes in your calendar only. No one is invited, so send them the link yourself."})],
+      function(){ return api("POST","/api/crm/calendar/events",{calendar:f.calendar?f.calendar.value:can[0].id, person:f.person.value, title:f.title.value, start:f.start.value, minutes:+f.minutes.value, notes:f.notes.value, meet:meet.checked}).then(function(r){ if(r.ok) notice="Added to your calendar."; return r; }); },"Add it");
+    var was=f.title.value; f.person.addEventListener("change",function(){ if(f.title.value!==was) return; var q=person(f.person.value); was=f.title.value=q?"Call with "+q.name:""; });
+  }
+  function open(e){
+    var f={}, a=e.allDay?"":london(e.start), len=e.allDay?0:Math.round((Date.parse(e.end)-Date.parse(e.start))/6e4), can=!e.fixed && !e.allDay, p=person(e.person);
+    function out(href, text){ return href?h("a",{href:href, target:"_blank", rel:"noopener noreferrer", text:text}):null; }
+    dialog(e.title,[h("p",{class:"muted", text:e.allDay?named(e.start,{weekday:"long", day:"numeric", month:"long"}):words(e.start,true)+" to "+london(e.end).slice(11)}),
+      h("div",{class:"bar links"},[out(e.link,"Join"), p?h("a",{href:"#/person/"+p.id, text:"See "+p.name, onclick:function(ev){ ev.target.closest("dialog").close(); }}):null, out(e.reschedule,"Reschedule in Calendly"), out(e.cancel,"Cancel in Calendly"), out(e.open,"Open in Google")]),
+      whoFor(f,e.person), can?field(f,"title","What it is",e.title):null, can?h("div",{class:"row2"},[field(f,"start","When, London time",a,"datetime-local"), lengths(f,len)]):null,
+      can?(e.repeats?h("p",{class:"muted", text:"This one repeats. Moving or cancelling it changes this day only."}):null):h("p",{class:"muted", text:WHY[e.fixed]||"Change an all-day entry in Google Calendar."})],
+      function(){ var v={calendar:e.calendar, id:e.id}; if(f.person.value!==e.person) v.person=f.person.value;
+        if(can){ if(f.title.value!==e.title) v.title=f.title.value; if(f.start.value!==a || +f.minutes.value!==len){ v.start=f.start.value; v.minutes=+f.minutes.value; } }
+        if(Object.keys(v).length===2) return Promise.resolve({ok:true});
+        return api("PUT","/api/crm/calendar/events",v); }, "Save", can?function(){ return api("DELETE","/api/crm/calendar/events",{calendar:e.calendar, id:e.id}); }:null, "Take it out of the calendar");
+  }
+  function calendarSettings(how, why){
+    var mine=++turn, told={signin:"Sign in to the CRM, then press Connect again.", stale:"That took too long or came from another window. Press Connect again.", refused:"You pressed Cancel at Google, so nothing was connected.", failed:"Google did not finish the sign-in. Press Connect again."}[how];
+    api("GET","/api/crm/calendar?settings=1").then(function(r){
+      if(mine!==turn) return;
+      if(r.status===401) return failed(r);
+      var s=r.setup||{client:true, connected:false}, err=h("p",{class:"err", role:"alert", text:how==="connected"?"":(how==="failed"&&why?decodeURIComponent(why):told)||(r.ok?"":r.error)||""});
+      function go(b){ b.disabled=true; api("POST","/api/crm/calendar/connect").then(function(x){ if(x.ok) location.href=x.url; else { b.disabled=false; err.textContent=x.error; } }); }
+      function ext(href, text){ return h("a",{href:href, target:"_blank", rel:"noopener noreferrer", text:text}); }
+      var file=h("input",{type:"file", accept:"application/json,.json", "aria-label":"The client file from Google", onchange:function(){ var x=file.files[0]; if(!x) return; err.textContent="";
+        x.text().then(function(t){ var data; try{ data=JSON.parse(t); }catch(e){ err.textContent="That is not the file from Google."; return; }
+          api("POST","/api/crm/calendar/client",data).then(function(y){ file.value=""; if(y.ok) calendarSettings(); else err.textContent=y.error; }); }); }});
+      var connect=h("button",{class:"btn", type:"button", text:s.lapsed?"Connect again":"Connect Google Calendar", onclick:function(){ go(connect); }});
+      if(!r.ok || s.connected){
+        var ticks=(r.calendars||[]).map(function(c){ var t=h("input",{type:"checkbox", value:c.id}); t.checked=s.calendars.indexOf(c.id)>=0; return h("label",{class:"check"},[t, c.name+(c.writable?"":" (the CRM can only read it)")]); });
+        return show([h("div",{class:"head"},[h("h1",{text:"Calendar settings"}), h("a",{class:"btn ghost", href:"#/calendar", text:"Back to the week"})]), how==="connected"?h("p",{class:"good", role:"status", text:"Connected. Tick the calendars you want to see."}):said(), h("div",{class:"card settings"},[
+          s.account?h("p",{text:"Connected as "+s.account+"."}):null, h("div",{},ticks), err, h("div",{class:"bar"},[
+          ticks.length?h("button",{class:"btn", type:"button", text:"Save", onclick:function(){ api("PUT","/api/crm/calendar",{calendars:ticks.map(function(l){ return l.firstChild; }).filter(function(t){ return t.checked; }).map(function(t){ return t.value; })}).then(function(x){ if(x.ok) location.hash="#/calendar"; else err.textContent=x.error; }); }}):connect,
+          link("Disconnect",function(){ if(confirm("Disconnect Google Calendar? Nothing in the calendar changes.")) api("DELETE","/api/crm/calendar").then(function(){ calendarSettings(); }); },true)])])]);
+      }
+      function step(done, title, kids){ return h("li",{class:done?"done":""},[h("h2",{text:title})].concat(kids)); }
+      var copy=h("input",{type:"text", readonly:true, value:s.redirect, "aria-label":"Redirect address", onclick:function(){ copy.select(); }});
+      show([h("div",{class:"head"},[h("h1",{text:"Connect your calendar"})]), h("div",{class:"card settings"},[s.lapsed?h("p",{class:"err", text:"Google has ended the CRM's access. Connect it again."}):null, h("ol",{class:"steps"},[
+        step(s.client,"Share your personal calendar with your Gainwright account",[h("p",{},["In ",ext("https://calendar.google.com/calendar/r/settings","your personal Google Calendar's settings"),", pick your calendar, then Shared with, then Add people. Add your Gainwright address and choose Make changes to events. Then open the email Google sends to Gainwright and add the calendar."])]),
+        step(s.client,"Make a project in Google, signed in as Gainwright",[h("p",{},[ext("https://console.cloud.google.com/projectcreate","Create a project")," called Gainwright CRM, with gainwright.ai as its organisation. Then ",ext("https://console.cloud.google.com/apis/library/calendar-json.googleapis.com","turn on the Google Calendar API"),"."])]),
+        step(s.client,"Say who may use it",[h("p",{},["In ",ext("https://console.cloud.google.com/auth/overview","Google Auth Platform"),", press Get started, name it Gainwright CRM and choose Internal."])]),
+        step(s.client,"Create the client file",[h("p",{},["In ",ext("https://console.cloud.google.com/auth/clients","Clients"),", create a Web application. Add this under Authorised redirect URIs, press Create, then download the JSON file. Google only offers it once."]), copy]),
+        step(s.client,s.client?"File added":"Add the file here",[s.client?h("p",{class:"muted", text:"Choose another if you need to replace it."}):null, file]),
+        step(false,"Connect",[h("p",{text:"Choose your Gainwright account and tick both boxes."}), connect])]), err])]);
+      connect.disabled=!s.client;
     });
   }
 
@@ -248,7 +356,7 @@
     turn++;
     var at=(location.hash.replace(/^#\/?/,"")||"today").split("/");
     [].forEach.call(document.querySelectorAll("header nav a"), function(a){ var on=a.getAttribute("href")==="#/"+(at[0]==="person"?"people":at[0]); on?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"); });
-    if(at[0]==="boards") drawBoard(at[1]); else if(at[0]==="people") drawPeople(); else if(at[0]==="person") drawPerson(at[1]); else drawToday();
+    if(at[0]==="boards") drawBoard(at[1]); else if(at[0]==="people") drawPeople(); else if(at[0]==="person") drawPerson(at[1]); else if(at[0]==="calendar") drawCalendar(at[1], at[2], at[3]); else drawToday();
   }
   window.addEventListener("hashchange", function(){ draw(); window.scrollTo(0,0); });
   // Left open overnight, it catches up when looked at again. Not while a form is open.
