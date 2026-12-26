@@ -53,6 +53,7 @@ export class Garden {
       skyRadius: 120,
       film: DAY,
       floor: { on: { floor: { gloss: 0.42, blur: 2.8 }, deck: { gloss: 0.3, blur: 2, wet: this.damp }, paving: { gloss: 0.3, blur: 2, wet: this.damp } }, at: () => (this.inside || this.stage.dusk > 0.02 ? 0 : null), hide: () => (this.blades ? [this.blades] : []) },
+      bumps: ["clad"],
       worn: { grass: [0.42, 2.6], deck: [0.3, 1.8], paving: [0.25, 1.4], clad: [0.16, 1.6], fence: [0.35, 1.7], brick: [0.22, 2.4], slate: [0.2, 1.2] },
       wide: 7,
       shift: (a) => (a > 1.1 ? [-0.125, 0] : [0, -0.15]),
