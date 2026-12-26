@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import AllDemos from "@/components/AllDemos";
+import { reportCrash } from "@/lib/crash/browser";
 import type { Garden } from "@/lib/garden/garden";
 import { CLADS, DOORS, SIZES, START, USES, pounds, total, type Choice } from "@/lib/garden/options";
 
@@ -46,7 +47,9 @@ export default function GardenRoom() {
         if (!off) setState("ready");
       } catch (e) {
         console.error(e);
-        if (!off) setState("failed");
+        if (off) return;
+        setState("failed");
+        reportCrash(e, "the garden did not open");
       }
     })();
     return () => {
@@ -68,7 +71,10 @@ export default function GardenRoom() {
 
   const pick = useCallback((change: Partial<Choice>) => {
     setChoice((c) => ({ ...c, ...change }));
-    garden.current?.set(change).catch((e) => console.error(e));
+    garden.current?.set(change).catch((e) => {
+      console.error(e);
+      reportCrash(e, "a choice did not show");
+    });
   }, []);
   const dusk = (on: boolean) => {
     setEvening(on);

@@ -1,13 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
-import { cleanBag, optedOut } from "@/lib/stats";
-
-// PostHog, EU hosting. This is the project's public key: it can only send events, not read them.
-const KEY = "phc_pTr3YHSEuQT2KmPfWft7TzRcaMafcz6cBBHeuo4WezwY";
-const HOST = "https://eu.i.posthog.com";
-/** Only the public site is counted. Not localhost, and not the admin address. Fieldhouse counts its own. */
-const COUNTED = /^gainwright\.ai$/;
+import { COUNTED, loadPostHog, quietPage } from "@/lib/posthog";
+import { optedOut } from "@/lib/stats";
 
 /** The interactive pieces, by the element that holds each one. */
 const WIDGETS: [string, string][] = [
@@ -40,6 +35,7 @@ declare global {
  * returning visitor counts as new. It loads after the page has, so it never slows the first paint.
  * Heatmaps are on and visit recordings are off: the ICO lets grouped figures be counted without consent,
  * as long as we say so and give a way to refuse (the button on /privacy). Recordings would need consent.
+ * The settings are in lib/posthog.ts. Crashes are lib/crash/browser.ts's, and don't wait for this.
  */
 export default function Analytics() {
   useEffect(() => {
@@ -48,29 +44,9 @@ export default function Analytics() {
     let cancelled = false;
 
     const start = async () => {
-      const { default: posthog } = await import("posthog-js");
+      const posthog = await loadPostHog();
       if (cancelled) return;
-      // Pages where people type about themselves or their business: the booking page (whose address can
-      // carry a name and email). There PostHog counts the visit and nothing else.
-      const quiet = /^\/(book|call)(\/|$)/.test(location.pathname);
-      posthog.init(KEY, {
-        api_host: HOST,
-        persistence: "memory",
-        person_profiles: "identified_only",
-        respect_dnt: true,
-        capture_pageview: true,
-        capture_pageleave: true,
-        autocapture: !quiet,
-        capture_heatmaps: !quiet,
-        disable_session_recording: true,
-        before_send: (event) => {
-          // Checked on every event, so saying no takes effect at once and not on the next page.
-          if (!event || optedOut(document.cookie)) return null;
-          // Addresses are sent without their query string, so nothing typed into a link reaches PostHog.
-          for (const bag of [event.properties, event.$set, event.$set_once]) cleanBag(bag);
-          return event;
-        },
-      });
+      const quiet = quietPage(location.pathname);
       const capture: Capture = (event, props) => posthog.capture(event, props);
       window.gwTrack = capture;
 
@@ -116,7 +92,7 @@ export default function Analytics() {
       };
     };
 
-    const idle = () => ("requestIdleCallback" in window ? window.requestIdleCallback(() => void start(), { timeout: 4000 }) : setTimeout(() => void start(), 2000));
+    const idle = () => ("requestIdleCallback" in window ? window.requestIdleCallback(() => void start().catch(() => {}), { timeout: 4000 }) : setTimeout(() => void start().catch(() => {}), 2000));
     if (document.readyState === "complete") idle();
     else window.addEventListener("load", idle, { once: true });
     return () => {

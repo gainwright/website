@@ -41,4 +41,5 @@ These come from Don, the owner. Each one is here because he had to say it. Follo
 
 **Privacy**
 - No cookies and nothing kept in the visitor's browser beyond their own light or dark choice, and one cookie if they ask on /privacy not to be counted. The one exception is Calendly on /book, which is covered in the privacy policy. Nothing goes between a visitor and the calendar: no banner, no button to show it (Don, 17 December 2026). Analytics is PostHog in memory mode; nothing a visitor types goes to it, and addresses are sent without query strings. Heatmaps are on; visit recordings stay off, because those need consent and we do not ask for it (Don, 17 December 2026). Keep the opt-out button on /privacy: heatmaps without consent depend on it.
+- Crashes on the site and the live 3D demos go to PostHog (Don, 26 December 2026): the page, the error with anything quoted taken out, and the browser. Nothing from admin.gainwright.ai or the CRM is ever sent. See "Crashes" in the README.
 - `.data/` never goes in git. The repo is public.

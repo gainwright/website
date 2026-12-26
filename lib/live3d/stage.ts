@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { GroundedSkybox } from "three/examples/jsm/objects/GroundedSkybox.js";
+import { reportCrash } from "@/lib/crash/browser";
 import { agxPunchy, baked, day, melt, zone, type Look, type Zone } from "./surface";
 import { Rail, type Pose } from "./rail";
 import { Ticker } from "./ticker";
@@ -124,6 +125,8 @@ export class Stage {
     this.ratio = Math.min(devicePixelRatio, 2);
     this.renderer.domElement.setAttribute("aria-hidden", "true");
     host.appendChild(this.renderer.domElement);
+    // Mostly a phone short of memory. The picture freezes or goes black, and nothing else would say why.
+    this.renderer.domElement.addEventListener("webglcontextlost", () => reportCrash(new Error("The graphics card stopped drawing (WebGL context lost)"), "the 3D view stopped"), { signal: this.gone.signal });
     this.pmrem = new THREE.PMREMGenerator(this.renderer);
     const o = opts.orbit;
     Object.assign(this.orbit, { az: o.az, taz: o.az, el: o.el, tel: o.el, dist: o.dist, tdist: o.dist });

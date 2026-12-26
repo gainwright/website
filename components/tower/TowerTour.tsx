@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import AllDemos from "@/components/AllDemos";
+import { reportCrash } from "@/lib/crash/browser";
 import { ROOMS, SIZES, sizeOf } from "@/lib/tower/drawing";
 import { HOMES, height, home, pounds } from "@/lib/tower/homes";
 import { keepPlan } from "@/lib/tower/sheet";
@@ -70,7 +71,9 @@ export default function TowerTour() {
         if (!off) setState("ready");
       } catch (e) {
         console.error(e);
-        if (!off) setState("failed");
+        if (off) return;
+        setState("failed");
+        reportCrash(e, "the tower did not open");
       }
     })();
     return () => {

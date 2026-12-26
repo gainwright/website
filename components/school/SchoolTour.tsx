@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import AllDemos from "@/components/AllDemos";
+import { reportCrash } from "@/lib/crash/browser";
 import type { Tour } from "@/lib/school/tour";
 import { ROOMS, type Room } from "@/lib/school/places";
 
@@ -32,7 +33,9 @@ export default function SchoolTour() {
         if (!off) setState("ready");
       } catch (e) {
         console.error(e);
-        if (!off) setState("failed");
+        if (off) return;
+        setState("failed");
+        reportCrash(e, "the school did not open");
       }
     })();
     return () => {

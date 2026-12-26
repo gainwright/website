@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent, type PointerEvent } from "react";
 import AllDemos from "@/components/AllDemos";
+import { reportCrash } from "@/lib/crash/browser";
 import { JOBS, pounds, type Job, type Note } from "@/lib/site/jobs";
 import type { Site } from "@/lib/site/site";
 
@@ -73,7 +74,9 @@ export default function SiteJobs() {
         setState("ready");
       } catch (e) {
         console.error(e);
-        if (!off) setState("failed");
+        if (off) return;
+        setState("failed");
+        reportCrash(e, "the site did not open");
       }
     })();
     return () => {
