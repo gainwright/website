@@ -97,6 +97,17 @@ Not built yet:
 - A client area. `/for/<id>` was chosen so later documents for the same client, such as Gain Audit findings, can sit beside this page.
 - Slide 7 is waiting for a testimonial from Josh to replace its fourth row.
 
+## Crashes
+
+When something breaks, PostHog is told (project "Gainwright", Error tracking, as `$exception` events): which page, what went wrong and where in the code.
+
+- **In the browser** (`lib/crash/browser.ts`, started by `instrumentation-client.ts`): anything nothing else caught, on gainwright.ai and the live 3D demos. A 3D demo also reports when it cannot open and when the graphics card gives up, with `reportCrash(error, "what the visitor lost")`. Use that in any new `catch` that shows a visitor an error.
+- **On the server** (`lib/crash/server.ts`, called by `instrumentation.ts`): a public page or request that failed. The page is sent by its route (`/for/[id]`), never the private link.
+- **Never sent:** anything from admin.gainwright.ai, the CRM, the editors or the connector, on any address; localhost; a visitor who pressed "Don't count my visits" or has Do Not Track on. `safeWords` in `lib/crash/words.ts` takes quoted text, emails, long numbers and query strings out of every message.
+- The pages under `/for/`, `/proposal/` and `/show/` are plain HTML without this app's scripts, so only their server crashes are reported.
+- Phones that close the whole tab for lack of memory leave no trace.
+- Browser source maps are published, so PostHog can show our own code. The repo is public.
+
 ## Hosting
 
 Served by Coolify on the Hetzner box, same as donlabs.ai. Pushes to `main`

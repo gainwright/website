@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Privacy · Gainwright" };
 
 export default function Privacy() {
   return (
-    <LegalPage label="Privacy" title="What we do with your data" updated="17 December 2026">
+    <LegalPage label="Privacy" title="What we do with your data" updated="26 December 2026">
       <h2>The short version</h2>
       <p>
         Gainwright runs this site at gainwright.ai. We do not set tracking cookies or sell anything to advertisers. We count
@@ -30,7 +30,11 @@ export default function Privacy() {
         On the booking page it only counts the visit.
       </p>
       <p>
-        If you would rather PostHog did not count you, press the button. We keep one small cookie to remember that, for 13 months. If your
+        If a page breaks, here or in one of our demos, PostHog is told which page it was, what went wrong and which browser you were using, so we
+        can fix it. We take out anything in the error that could be something you typed.
+      </p>
+      <p>
+        If you would rather PostHog did not count you or hear about crashes, press the button. We keep one small cookie to remember that, for 13 months. If your
         browser sends a Do Not Track signal, PostHog is already off for you.
       </p>
       <CountMe />

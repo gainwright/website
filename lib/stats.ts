@@ -1,3 +1,7 @@
+// PostHog, EU hosting. This is the project's public key: it can only send events, not read them.
+export const POSTHOG_KEY = "phc_pTr3YHSEuQT2KmPfWft7TzRcaMafcz6cBBHeuo4WezwY";
+export const POSTHOG_HOST = "https://eu.i.posthog.com";
+
 /**
  * What may be counted, and for whom. The privacy page's button sets one cookie, only when a visitor
  * asks not to be counted. It is on the whole domain so the Fieldhouse demo obeys it too

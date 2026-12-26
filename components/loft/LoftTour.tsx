@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import AllDemos from "@/components/AllDemos";
+import { reportCrash } from "@/lib/crash/browser";
 import type { Here, Loft } from "@/lib/loft/loft";
 import { COVERS, HOUSES, LOFT, START, TODAY, WALLS, feet, fits, hasDormer, metres, pounds, price, type Choice } from "@/lib/loft/options";
 import { floorArea, loftsOf, planning, type HouseId, type LoftId } from "@/lib/loft/plan";
@@ -62,7 +63,10 @@ export default function LoftTour() {
       if (was.cover === TODAY[was.house]) next.cover = TODAY[next.house];
     }
     setChoice(next);
-    loft.current!.set(next).catch((e) => console.error(e));
+    loft.current!.set(next).catch((e) => {
+      console.error(e);
+      reportCrash(e, "a choice did not show");
+    });
   }, []);
 
   useEffect(() => {
@@ -87,7 +91,9 @@ export default function LoftTour() {
         if (!off) setState("ready");
       } catch (e) {
         console.error(e);
-        if (!off) setState("failed");
+        if (off) return;
+        setState("failed");
+        reportCrash(e, "the street did not open");
       }
     })();
     return () => {
