@@ -1,12 +1,16 @@
-// The lead board: everyone we are talking to, or mean to, kept as one file on the server's data volume.
-// It is for us only. Nothing here is ever served without the editor's sign-in cookie.
+// The people in the CRM: everyone we are talking to, or mean to, kept as one file on the server's data
+// volume. It is for us only. Nothing here is ever served without the CRM's sign-in (lib/crm/access.ts).
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { randomBytes } from "node:crypto";
 
 export const STATUSES = ["To send", "Sent", "Replied", "Call booked", "Intro made", "Awaiting payment", "Client", "No / closed"] as const;
+/** The other two boards. Someone with no stage on a board is not on it. */
+export const CLIENT_STAGES = ["To start", "In progress", "Waiting on them", "Delivered"] as const;
+export const PARTNER_STAGES = ["To ask", "Asked", "Introduced someone", "Working together"] as const;
 export const CHANNELS = ["", "LinkedIn", "WhatsApp", "Email", "Telegram", "Other"] as const;
-export type Status = (typeof STATUSES)[number];
+/** Empty means they are not on the sales board (a partner, or someone at a client). */
+export type Status = (typeof STATUSES)[number] | "";
 export type Channel = (typeof CHANNELS)[number];
 
 export type Lead = {
@@ -18,6 +22,12 @@ export type Lead = {
   /** How we know them, or who sent them. */
   relationship: string;
   status: Status;
+  clientStage: (typeof CLIENT_STAGES)[number] | "";
+  partnerStage: (typeof PARTNER_STAGES)[number] | "";
+  /** Lower case. Conversations are matched to a person by these. */
+  emails: string[];
+  phone: string;
+  linkedin: string;
   channel: Channel;
   notes: string;
   /** Dates as "YYYY-MM-DD", or empty. */
@@ -43,13 +53,17 @@ const day = (v: unknown) => {
 
 export function blank(): Lead {
   const now = new Date().toISOString();
-  return { id: newId(), createdAt: now, updatedAt: now, name: "", company: "", relationship: "", status: "To send", channel: "", notes: "", dateSent: "", followUp: "" };
+  return { id: newId(), createdAt: now, updatedAt: now, name: "", company: "", relationship: "", status: "To send", clientStage: "", partnerStage: "", emails: [], phone: "", linkedin: "", channel: "", notes: "", dateSent: "", followUp: "" };
 }
 
 /** The longest each field may be. applyEdits cuts anything longer to this. */
-export const LIMITS = { name: 120, company: 120, relationship: 200, notes: 4000 } as const;
+export const LIMITS = { name: 120, company: 120, relationship: 200, notes: 4000, phone: 40, linkedin: 300 } as const;
 /** The fields applyEdits will change. */
-export const EDITABLE = ["name", "company", "relationship", "status", "channel", "notes", "dateSent", "followUp"] as const;
+export const EDITABLE = ["name", "company", "relationship", "status", "channel", "notes", "dateSent", "followUp", "clientStage", "partnerStage", "emails", "phone", "linkedin"] as const;
+export const MAX_EMAILS = 5;
+const isEmail = (v: unknown): v is string => typeof v === "string" && v.trim().length <= 254 && /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(v.trim());
+const isLinkedin = (v: string) => /^https:\/\/([a-z]+\.)?linkedin\.com\/\S*$/i.test(v);
+const oneOf = (list: readonly string[], v: unknown) => v === "" || (list as readonly unknown[]).includes(v);
 
 /** Something wrong with one field of an edit, said so a person (or a model) can put it right. */
 export class LeadError extends Error {
@@ -68,14 +82,18 @@ export function checkEdits(body: Record<string, unknown>): LeadError[] {
   for (const key of Object.keys(body)) {
     if (!(EDITABLE as readonly string[]).includes(key)) out.push(new LeadError(key, `not a field of a lead. The fields are: ${EDITABLE.join(", ")}.`));
   }
-  for (const key of ["name", "company", "relationship", "notes"] as const) {
+  for (const key of ["name", "company", "relationship", "notes", "phone", "linkedin"] as const) {
     if (!(key in body)) continue;
     const v = body[key];
     if (typeof v !== "string") out.push(new LeadError(key, "must be text."));
     else if (v.trim().length > LIMITS[key]) out.push(new LeadError(key, `is ${v.trim().length} characters; the most is ${LIMITS[key]}.`));
   }
   if ("name" in body && typeof body.name === "string" && !body.name.trim()) out.push(new LeadError("name", "cannot be empty."));
-  if ("status" in body && !(STATUSES as readonly unknown[]).includes(body.status)) out.push(new LeadError("status", `must be one of: ${STATUSES.map((s) => `"${s}"`).join(", ")}.`));
+  if ("status" in body && !oneOf(STATUSES, body.status)) out.push(new LeadError("status", `must be one of: ${STATUSES.map((s) => `"${s}"`).join(", ")} (empty for not on the sales board).`));
+  if ("clientStage" in body && !oneOf(CLIENT_STAGES, body.clientStage)) out.push(new LeadError("clientStage", `must be one of: ${CLIENT_STAGES.map((s) => `"${s}"`).join(", ")} (empty for not on the client board).`));
+  if ("partnerStage" in body && !oneOf(PARTNER_STAGES, body.partnerStage)) out.push(new LeadError("partnerStage", `must be one of: ${PARTNER_STAGES.map((s) => `"${s}"`).join(", ")} (empty for not on the partner board).`));
+  if ("emails" in body && !(Array.isArray(body.emails) && body.emails.length <= MAX_EMAILS && body.emails.every(isEmail))) out.push(new LeadError("emails", `must be a list of up to ${MAX_EMAILS} email addresses.`));
+  if (typeof body.linkedin === "string" && body.linkedin.trim() && !isLinkedin(body.linkedin.trim())) out.push(new LeadError("linkedin", "must be an https://linkedin.com address, or empty."));
   if ("channel" in body && !(CHANNELS as readonly unknown[]).includes(body.channel)) out.push(new LeadError("channel", `must be one of: ${CHANNELS.map((s) => `"${s}"`).join(", ")} (empty for none).`));
   for (const key of ["dateSent", "followUp"] as const) {
     if (!(key in body)) continue;
@@ -91,7 +109,16 @@ export function applyEdits(lead: Lead, body: Record<string, unknown>): Lead {
   if ("company" in body) lead.company = line(body.company, LIMITS.company);
   if ("relationship" in body) lead.relationship = line(body.relationship, LIMITS.relationship);
   if ("notes" in body) lead.notes = text(body.notes, LIMITS.notes);
-  if ("status" in body && (STATUSES as readonly unknown[]).includes(body.status)) lead.status = body.status as Status;
+  if ("clientStage" in body && oneOf(CLIENT_STAGES, body.clientStage)) lead.clientStage = body.clientStage as Lead["clientStage"];
+  if ("partnerStage" in body && oneOf(PARTNER_STAGES, body.partnerStage)) lead.partnerStage = body.partnerStage as Lead["partnerStage"];
+  if (Array.isArray(body.emails)) lead.emails = [...new Set(body.emails.filter(isEmail).map((e) => e.trim().toLowerCase()))].slice(0, MAX_EMAILS);
+  if ("phone" in body) lead.phone = line(body.phone, LIMITS.phone);
+  if ("linkedin" in body) lead.linkedin = isLinkedin(line(body.linkedin, LIMITS.linkedin)) ? line(body.linkedin, LIMITS.linkedin) : "";
+  if ("status" in body && oneOf(STATUSES, body.status)) {
+    // Winning someone puts them on the client board, unless the same edit says where they go.
+    if (body.status === "Client" && lead.status !== "Client" && !lead.clientStage && !("clientStage" in body)) lead.clientStage = "To start";
+    lead.status = body.status as Status;
+  }
   if ("channel" in body && (CHANNELS as readonly unknown[]).includes(body.channel)) lead.channel = body.channel as Channel;
   if ("dateSent" in body) lead.dateSent = day(body.dateSent);
   if ("followUp" in body) lead.followUp = day(body.followUp);
@@ -110,7 +137,12 @@ async function read(): Promise<Lead[]> {
   }
   const parsed = JSON.parse(raw);
   if (!Array.isArray(parsed)) throw new Error("leads.json is not a list");
-  return parsed.filter((l) => l && validId(l.id)).map((l) => ({ ...blank(), ...l }));
+  return parsed.filter((l) => l && validId(l.id)).map((l) => ({
+    ...blank(),
+    ...l,
+    // Records from before there was a client board: whoever is already a client belongs on it.
+    clientStage: l.clientStage ?? (l.status === "Client" ? "In progress" : ""),
+  }));
 }
 
 async function write(leads: Lead[]): Promise<void> {
@@ -181,10 +213,14 @@ export function remove(id: string): Promise<boolean> {
   });
 }
 
-/** Adds leads from a file. One whose name is already on the board is left alone, so importing the same file twice adds nothing. */
-export function importMany(rows: unknown[]): Promise<{ added: number; skipped: number }> {
+/** The person with this email address, if there is one. */
+export const byEmail = (leads: Lead[], email: string) => leads.find((l) => l.emails.includes(email.trim().toLowerCase())) ?? null;
+
+/** Adds leads from a file. `ids` says which new id each added lead's old one became, so what was said with them can follow. One whose name is already on the board is left alone, so importing the same file twice adds nothing. */
+export function importMany(rows: unknown[]): Promise<{ added: number; skipped: number; ids: Record<string, string> }> {
   return change((leads) => {
     const have = new Set(leads.map((l) => l.name.toLowerCase()));
+    const ids: Record<string, string> = {};
     let added = 0, skipped = 0;
     for (const row of rows) {
       if (!row || typeof row !== "object") { skipped++; continue; }
@@ -192,8 +228,9 @@ export function importMany(rows: unknown[]): Promise<{ added: number; skipped: n
       if (!lead.name || have.has(lead.name.toLowerCase()) || leads.length >= MAX_LEADS) { skipped++; continue; }
       have.add(lead.name.toLowerCase());
       leads.push(lead);
+      if (validId((row as { id?: unknown }).id)) ids[(row as { id: string }).id] = lead.id;
       added++;
     }
-    return { added, skipped };
+    return { added, skipped, ids };
   });
 }

@@ -1,8 +1,8 @@
 // admin.gainwright.ai is the same app as gainwright.ai, showing only the parts that are for us: the
-// lead board at its front page, the "Before our call" editor at /before/admin and the proposals
+// CRM at its front page, the "Before our call" editor at /before/admin and the proposals
 // editor at /proposals/admin. In production
-// neither is served on the public address. Everything on the admin address still needs the sign-in
-// cookie; the hostname is a tidy address, not a lock. The MCP server Claude connects to (/mcp) and its
+// neither is served on the public address. Everything on the admin address still needs a sign-in
+// cookie (the CRM has its own); the hostname is a tidy address, not a lock. The MCP server Claude connects to (/mcp) and its
 // OAuth sign-in (/oauth/*, /.well-known/oauth-*) also live only on the admin address.
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
@@ -20,7 +20,7 @@ const MCP_PATHS = /^\/(mcp$|oauth\/|\.well-known\/oauth-)/;
 const SHOW_CONTENT = /^\/api\/show\/[^/]+\/?$/;
 
 /** What the admin address serves. Anything else on it is sent to the public site. */
-const ADMIN_PATHS = [/^\/$/, /^\/leads(\/|$)/, /^\/before\//, /^\/proposals\/admin$/, /^\/for\//, /^\/api\/(leads|before)(\/|$)/, SHOW_CONTENT, MCP_PATHS, /^\/brand\//, /^\/(icon\.svg|favicon\.ico|apple-icon\.png|robots\.txt)$/];
+const ADMIN_PATHS = [/^\/$/, /^\/leads(\/|$)/, /^\/before\//, /^\/proposals\/admin$/, /^\/for\//, /^\/api\/(leads|crm|before)(\/|$)/, SHOW_CONTENT, MCP_PATHS, /^\/brand\//, /^\/(icon\.svg|favicon\.ico|apple-icon\.png|robots\.txt)$/];
 
 /** Where the demos home and the leads board used to be. Both are retired: Fieldhouse has a leads board of its own. */
 const OLD_DEMOS = /^\/demos(\/leads)?\/?$/;
@@ -55,7 +55,7 @@ export function proxy(req: NextRequest) {
     if (OLD_DEMOS.test(pathname)) return NextResponse.redirect(`${FIELDHOUSE}${search}`, 307);
     if (LIVE_3D.includes(pathname)) return NextResponse.redirect(`${demoUrl(pathname)}${search}`, 308);
     if (pathname === "/before/admin" || pathname === "/proposals/admin") return NextResponse.redirect(`https://${ADMIN_HOST}${pathname}${search}`, 307);
-    if (/^\/api\/(leads|before)(\/|$)/.test(pathname) || SHOW_CONTENT.test(pathname) || MCP_PATHS.test(pathname)) return NextResponse.json({ ok: false, error: "Not found" }, { status: 404 });
+    if (/^\/api\/(leads|crm|before)(\/|$)/.test(pathname) || SHOW_CONTENT.test(pathname) || MCP_PATHS.test(pathname)) return NextResponse.json({ ok: false, error: "Not found" }, { status: 404 });
   }
   return NextResponse.next();
 }

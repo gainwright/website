@@ -21,7 +21,7 @@ export function editorPage(kind: keyof typeof SECTIONS): Response {
 <link rel="stylesheet" href="/before/admin.css?v=4">
 </head>
 <body data-kind="${kind}">
-<header><a href="${here.path}"><b>Gainwright</b> · ${here.title}</a><nav><a href="/leads">Leads</a>${link("before")}${link("proposal")}</nav></header>
+<header><a href="${here.path}"><b>Gainwright</b> · ${here.title}</a><nav><a href="/leads">CRM</a>${link("before")}${link("proposal")}</nav></header>
 <main id="app"><p class="muted">Loading…</p></main>
 <script src="/before/admin.js?v=6"></script>
 </body>

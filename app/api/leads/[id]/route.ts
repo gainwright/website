@@ -1,41 +1,30 @@
-import { NextResponse } from "next/server";
-import { isAdmin } from "@/lib/prepitch/auth";
-import { remove, update, validId } from "@/lib/leads/store";
+import { removeFor } from "@/lib/crm/conversations";
+import { bodyOf, guarded, json } from "@/lib/crm/guard";
+import { checkEdits, remove, update, validId } from "@/lib/leads/store";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 type Ctx = { params: Promise<{ id: string }> };
-const denied = () => NextResponse.json({ ok: false, error: "Sign in first." }, { status: 401 });
-const missing = () => NextResponse.json({ ok: false, error: "No such lead." }, { status: 404 });
-const broken = () => NextResponse.json({ ok: false, error: "The lead file could not be read or saved." }, { status: 500 });
+const missing = () => json({ ok: false, error: "No such person." }, 404);
 
-export async function PUT(req: Request, { params }: Ctx) {
-  if (!isAdmin(req)) return denied();
-  const { id } = await params;
-  if (!validId(id)) return missing();
-  let body: Record<string, unknown> = {};
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ ok: false, error: "Invalid request" }, { status: 400 });
-  }
-  if ("name" in body && (typeof body.name !== "string" || !body.name.trim())) return NextResponse.json({ ok: false, error: "Enter a name." }, { status: 400 });
-  try {
+export const PUT = (req: Request, { params }: Ctx) =>
+  guarded(req, async () => {
+    const { id } = await params;
+    if (!validId(id)) return missing();
+    const body = await bodyOf(req);
+    if (!body) return json({ ok: false, error: "Invalid request" }, 400);
+    const problems = checkEdits(body);
+    if (problems.length) return json({ ok: false, error: problems[0].message }, 400);
     const lead = await update(id, body);
-    return lead ? NextResponse.json({ ok: true, lead }) : missing();
-  } catch {
-    return broken();
-  }
-}
+    return lead ? json({ ok: true, lead }) : missing();
+  });
 
-export async function DELETE(req: Request, { params }: Ctx) {
-  if (!isAdmin(req)) return denied();
-  const { id } = await params;
-  if (!validId(id)) return missing();
-  try {
-    return (await remove(id)) ? NextResponse.json({ ok: true }) : missing();
-  } catch {
-    return broken();
-  }
-}
+/** Removes someone and everything said with them. */
+export const DELETE = (req: Request, { params }: Ctx) =>
+  guarded(req, async () => {
+    const { id } = await params;
+    if (!validId(id) || !(await remove(id))) return missing();
+    await removeFor(id);
+    return json({ ok: true });
+  });

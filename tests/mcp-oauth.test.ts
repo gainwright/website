@@ -89,7 +89,7 @@ test("the whole sign-in, then tools work with the token", async () => {
   assert.deepEqual(init.result.capabilities, { tools: { listChanged: false } });
 
   const list = await (await handleMcp(rpc({ jsonrpc: "2.0", id: 2, method: "tools/list" }, auth))).json();
-  assert.deepEqual(list.result.tools.map((t: { name: string }) => t.name), ["list_leads", "get_lead", "add_lead", "update_lead", "list_proposals", "get_proposal", "create_proposal", "update_proposal", "delete_proposal", "start_proposal_upload", "list_showcases", "get_showcase", "get_showcase_visits", "save_showcase"]);
+  assert.deepEqual(list.result.tools.map((t: { name: string }) => t.name), ["list_leads", "get_lead", "add_lead", "update_lead", "log_conversations", "remove_conversation", "suggest_people", "list_proposals", "get_proposal", "create_proposal", "update_proposal", "delete_proposal", "start_proposal_upload", "list_showcases", "get_showcase", "get_showcase_visits", "save_showcase"]);
 
   const added = await (await handleMcp(rpc({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "add_lead", arguments: { name: "Over MCP" } } }, auth))).json();
   assert.equal(added.result.isError, undefined);
@@ -111,7 +111,7 @@ test("the consent page always needs the admin key, even with the board's sign-in
 
   const wrong = await authorizePost(formPost(`${ORIGIN}/oauth/authorize`, { request, decision: "allow", key: "not-the-key" }, { origin: ORIGIN }));
   assert.equal(wrong.status, 401);
-  assert.match(await wrong.text(), /That key is not right/);
+  assert.match(await wrong.text(), /That is not right/);
 
   const noOrigin = await authorizePost(formPost(`${ORIGIN}/oauth/authorize`, { request, decision: "allow", key: KEY }));
   assert.equal(noOrigin.status, 403);

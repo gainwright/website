@@ -10,10 +10,13 @@ export const PROTOCOL_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26"];
 const MAX_BODY = 1_000_000;
 
 const INSTRUCTIONS =
-  "Don's Gainwright lead board: everyone he is talking to about Gainwright, or means to. " +
+  "Don's Gainwright CRM: everyone he is talking to about Gainwright, or means to, his clients and the partners who send him work, with what has been said with each. " +
   "When Don mentions a new prospect, add them with add_lead straight away, even with only a name; put any context in notes. " +
   "When he reports progress with someone, find them with list_leads and change them with update_lead (use note to add to their notes). " +
-  "Leads cannot be deleted here; that is done on the board at admin.gainwright.ai. " +
+  "Leads cannot be deleted here; that is done in the CRM at admin.gainwright.ai. " +
+  "Conversations: log_conversations keeps a short summary of each email, call or message, matched to a person by id or email address. It is safe to log the same thing twice when source is given. " +
+  "Someone not in the CRM comes back as unmatched: pass real people worth knowing to suggest_people for Don to add or ignore, and do not add them yourself unless he says so. " +
+  "get_lead gives everything said with one person: read it before preparing Don for a call. " +
   "Proposals: when Don gives a call transcript or notes and asks for a proposal, write it with create_proposal, using only what was said or agreed on the call, " +
   "and give him the editor address it returns. He adds his video and sends it from there; these tools never email anyone. " +
   "Showcase pages (gainwright.ai/show/<id>) are put up or replaced with save_showcase, only when Don asks; get_showcase first when changing one. get_showcase_visits says who has opened one and how far they got.";
