@@ -657,9 +657,9 @@ export const hasTool = (name: unknown): name is string => typeof name === "strin
 /**
  * Runs a tool. A mistake in the arguments comes back as a tool error the model can read and correct;
  * a failure on our side (a file cannot be read or saved) comes back as a plain tool error too,
- * without detail, and is logged.
+ * without detail, is logged, and is handed to `broke`.
  */
-export async function callTool(name: string, args: unknown): Promise<ToolResult> {
+export async function callTool(name: string, args: unknown, broke: (error: unknown) => void = () => {}): Promise<ToolResult> {
   const fail = (text: string): ToolResult => ({ content: [{ type: "text", text }], isError: true });
   if (args !== undefined && (args === null || typeof args !== "object" || Array.isArray(args))) return fail("arguments: must be an object.");
   try {
@@ -667,6 +667,7 @@ export async function callTool(name: string, args: unknown): Promise<ToolResult>
   } catch (e) {
     if (e instanceof ToolInputError) return fail(e.message);
     console.error(`MCP tool ${name} failed`, e);
+    broke(e);
     return fail("That could not be read or saved. Try again in a moment; if it keeps failing, tell Don.");
   }
 }

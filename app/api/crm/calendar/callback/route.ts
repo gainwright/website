@@ -1,3 +1,4 @@
+import { tellPrivately } from "@/lib/crash/private";
 import { signedIn } from "@/lib/crm/access";
 import { syncQuietly } from "@/lib/crm/calendar";
 import { CalendarError, finishConnect, stateMatches, STATE_COOKIE } from "@/lib/crm/google";
@@ -19,7 +20,10 @@ export async function GET(req: Request) {
       await syncQuietly(true);
     }
   } catch (e) {
-    if (!(e instanceof CalendarError)) console.error("Connecting the calendar failed", e);
+    if (!(e instanceof CalendarError)) {
+      console.error("Connecting the calendar failed", e);
+      tellPrivately(e, req);
+    }
     how = e instanceof CalendarError ? `failed/${encodeURIComponent(e.message)}` : "failed";
   }
   return new Response(null, { status: 303, headers: { Location: `${origin(req)}/leads#/calendar/settings/${how}`, "Cache-Control": "no-store", "Set-Cookie": `${STATE_COOKIE}=; Path=/api/crm/calendar; Max-Age=0; HttpOnly; SameSite=Lax` } });

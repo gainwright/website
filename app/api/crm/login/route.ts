@@ -1,3 +1,4 @@
+import { tellPrivately } from "@/lib/crash/private";
 import { COOKIE_DAYS, CRM_COOKIE, newCookie, passwordMatches } from "@/lib/crm/access";
 import { bodyOf, json } from "@/lib/crm/guard";
 import { clientAddress, forgiveFailure, lockedOut, recordFailure } from "@/lib/prepitch/auth";
@@ -20,6 +21,7 @@ export async function POST(req: Request) {
     return res;
   } catch (e) {
     console.error("CRM sign-in failed", e);
+    tellPrivately(e, req);
     return json({ ok: false, error: "The CRM's files could not be read." }, 500);
   }
 }

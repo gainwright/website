@@ -23,6 +23,7 @@ export function editorPage(kind: keyof typeof SECTIONS): Response {
 <body data-kind="${kind}">
 <header><a href="${here.path}"><b>Gainwright</b> · ${here.title}</a><nav><a href="/leads">CRM</a>${link("before")}${link("proposal")}</nav></header>
 <main id="app"><p class="muted">Loading…</p></main>
+<script src="/leads/crash.js?v=1"></script>
 <script src="/before/admin.js?v=6"></script>
 </body>
 </html>`;

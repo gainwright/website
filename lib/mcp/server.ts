@@ -1,6 +1,7 @@
 // The MCP endpoint at admin.gainwright.ai/mcp: Streamable HTTP, stateless, answering every POST with
 // one JSON reply (no event streams, no sessions). Every request needs a bearer token from the OAuth
 // sign-in in ./oauth.ts; without one it gets a 401 that tells Claude where to sign in.
+import { tellPrivately } from "@/lib/crash/private";
 import { checkBearer } from "./oauth";
 import { mcpEnabled, origin } from "./config";
 import { callTool, hasTool, TOOLS } from "./tools";
@@ -93,7 +94,7 @@ export async function handleMcp(req: Request): Promise<Response> {
     case "tools/call": {
       const name = params?.name;
       if (!hasTool(name)) return rpcError(id, -32602, `Unknown tool ${JSON.stringify(name)}. The tools are: ${TOOLS.map((t) => t.name).join(", ")}.`);
-      return reply({ jsonrpc: "2.0", id, result: await callTool(name, params?.arguments) });
+      return reply({ jsonrpc: "2.0", id, result: await callTool(name, params?.arguments, (e) => tellPrivately(e, req)) });
     }
     default:
       return rpcError(id, -32601, `Method not found: ${method.slice(0, 60)}.`);
