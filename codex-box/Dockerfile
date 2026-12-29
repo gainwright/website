@@ -1,6 +1,7 @@
 FROM node:22-bookworm-slim
 # ripgrep is the search tool Codex gets; ca-certificates lets it reach ChatGPT.
-RUN apt-get update && apt-get install -y --no-install-recommends ripgrep ca-certificates tini && rm -rf /var/lib/apt/lists/*
+# Coolify runs its own health check with curl inside the container, and fails the deploy without it.
+RUN apt-get update && apt-get install -y --no-install-recommends ripgrep ca-certificates curl tini && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
