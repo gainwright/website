@@ -2,7 +2,7 @@
 //
 // Codex here has no shell and can change nothing. It gets one set of tools, files-mcp.mjs, which reads the
 // files sent with the job. (The tool called "exec" that some models are given only runs JavaScript in an
-// empty box to call its other tools; the tests check which ones it can reach.) That matters: this server also runs live client systems, and auth.json works
+// empty box to call its other tools; the tests check which ones it can reach.) That matters: other apps share this server, and auth.json works
 // like a password. If a Codex update ever brought a shell back, its sandbox can't start inside a normal
 // Docker container, so commands would fail rather than run.
 import { spawn } from "node:child_process";

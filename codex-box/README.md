@@ -21,7 +21,7 @@ Then open the page, enter the setup code, choose a password, and sign in to Chat
 
 ## What keeps it safe
 
-The server also runs live client systems, and the login file (`/data/codex/auth.json`) works like a password.
+The server runs other apps too, and the login file (`/data/codex/auth.json`) works like a password.
 
 - Codex gets **no shell and can't change files**. It reads the files sent with a job through `src/files-mcp.mjs`, which refuses anything outside them, links included. So text hidden in a file can't make it run something or read the login.
 - Don't add `--privileged` or loosen seccomp for this app. Codex's own command sandbox can't start without that, so if an update ever brought a shell back, its commands would fail.
