@@ -1,3 +1,4 @@
+import { tellPrivately } from "@/lib/crash/private";
 import { COOKIE_DAYS, CRM_COOKIE, MIN_PASSWORD, newCookie, passwordSet, setPassword } from "@/lib/crm/access";
 import { bodyOf, json } from "@/lib/crm/guard";
 import { clientAddress, forgiveFailure, isAdmin, keyMatches, lockedOut, recordFailure } from "@/lib/prepitch/auth";
@@ -25,6 +26,7 @@ export async function POST(req: Request) {
     return res;
   } catch (e) {
     console.error("Setting the CRM password failed", e);
+    tellPrivately(e, req);
     return json({ ok: false, error: "The CRM's files could not be read or saved." }, 500);
   }
 }
