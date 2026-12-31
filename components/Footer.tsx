@@ -15,7 +15,7 @@ export default function Footer({ home = false }: { home?: boolean }) {
               </svg>
             </a>
             <p className="desc">
-              We help small to medium, owner-run firms catch up on AI. We find where the time and money go, set Claude up to fix it, and keep improving it every month.
+              We help small to medium firms catch up on AI. We find where the time and money go, set Claude up to fix it, and teach your team to run it without us.
             </p>
           </div>
           <div>

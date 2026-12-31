@@ -21,7 +21,7 @@ const business = {
   logo: "https://gainwright.ai/brand/gainwright-mark.svg",
   image: "https://gainwright.ai/opengraph-image.png",
   description:
-    "We find where small to medium, owner-run firms lose time and money, set Claude up to fix it, and keep improving it every month. We also build custom CRMs and software.",
+    "We find where small to medium firms lose time and money, set Claude up to fix it, and teach your team to run it without us. We also build custom CRMs and software.",
   areaServed: "GB",
   sameAs: ["https://www.linkedin.com/company/gainwright"],
   founder: [

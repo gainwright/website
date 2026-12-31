@@ -13,7 +13,7 @@ const ORDER = [
   { icon: "ear", title: "See who uses what", note: "Plenty of teams already use AI on their own logins. We find out where." },
   { icon: "connectors", title: "Move to one account", note: "Company logins, with access set by role." },
   { icon: "skills", title: "Teach it your way", note: "The jobs your best people do, written down as skills." },
-  { icon: "key", title: "Hand over the keys", note: "One person on your team learns to run it. We can stay on each month if you want us to." },
+  { icon: "key", title: "Hand over the keys", note: "One person on your team learns to run it and change it, so you don't have to ask us." },
 ];
 
 export default function ClaudePage() {

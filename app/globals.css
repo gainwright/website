@@ -556,7 +556,7 @@ a:hover>.shot,a:hover .shot{transform:translateY(-4px) rotate(-.2deg);box-shadow
 .shot-stack{display:grid;gap:0}
 .shot-stack .shot+.shot{width:82%;margin:-12% 0 0 18%;position:relative}
 
-/* technical partner: engineers, not developers (Studio) */
+/* engineers, not developers (Studio) */
 .crew{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media (min-width:1000px){.crew{gap:clamp(24px,3vw,48px)}.crew-card{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,2vw,28px);align-items:center}}
 
@@ -812,6 +812,16 @@ a:hover>.shot,a:hover .shot{transform:translateY(-4px) rotate(-.2deg);box-shadow
 @media (max-width:900px){.gap{grid-template-columns:1fr}}
 @media (max-width:520px){.gap-one{grid-template-columns:110px minmax(0,1fr);gap:18px}.gap-dots{gap:3px}}
 
+/* Don's years and where they went */
+.cred{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,3vw,48px);align-items:center;margin-top:28px;padding:24px 0;border-block:1px solid var(--border)}
+.cred-years{display:flex;align-items:center;gap:20px;color:var(--fg-soft);font-size:clamp(17px,1.3vw,19px);line-height:1.35}
+.cred-years .num{font-family:var(--font-display);font-weight:540;font-size:clamp(72px,7.5vw,112px);letter-spacing:-.06em;line-height:.85;color:var(--accent)}
+.cred ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.cred li{display:grid;justify-items:center;align-content:center;gap:10px;padding:18px 6px 14px;background:var(--card);border:1px solid var(--border);border-radius:var(--r-card);font-weight:540;font-size:14px;line-height:1.2;text-align:center}
+.cred li svg{color:var(--accent)}
+@media (max-width:1100px){.cred{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:600px){.cred ul{display:flex;flex-wrap:wrap;gap:8px}.cred li{display:flex;align-items:center;gap:8px;padding:8px 12px}.cred li svg{width:20px;height:20px}}
+
 /* the jobs we take off people */
 .jobs-off{margin-top:44px;display:grid;gap:16px}
 .jobs-off ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
@@ -835,6 +845,8 @@ a:hover>.shot,a:hover .shot{transform:translateY(-4px) rotate(-.2deg);box-shadow
 .months button[data-done="true"]{background:var(--accent-soft);border-color:var(--accent)}
 .months button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
 .months button[aria-pressed="true"] :is(.mono,svg){color:inherit}
+.months button .months-who{font-size:14px;line-height:1.2;color:var(--fg-soft)}
+.months button[aria-pressed="true"] .months-who{color:inherit}
 .offer .months-note{min-height:4.5em;margin:0}
 @media (max-width:520px){.months ol{grid-template-columns:repeat(2,minmax(0,1fr))}}
 

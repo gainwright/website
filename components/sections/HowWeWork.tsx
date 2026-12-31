@@ -28,7 +28,7 @@ const OFFERS = [
     href: "#monthly",
     when: "Then",
     name: "The monthly plan",
-    note: "We stay on, keep it working and find the next job to hand over.",
+    note: "We build your team up, a job at a time, until they can do it without us.",
     fee: charged("monthly"),
   },
   {

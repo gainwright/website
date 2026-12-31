@@ -199,7 +199,7 @@ export function renderDeck(rec: Rec): string {
         <p>What we care about is simple. Owners who built something real should not be held back by the size of their team.</p>
       </div>
       <div class="team">
-        <div class="big"><img src="${img("don.jpg")}" alt="Don Demetrius" loading="lazy"><div class="t"><b>Don Demetrius</b><em>Founder and lead engineer</em><span>Fifteen years shipping software across games, fintech, e-commerce and blockchain. Don runs every Gain Audit and builds what comes out of it. ${speaksTo}</span><span class="pas">AI is his passion, not his job title. He was in it before it was a headline, and every new model and tool that comes out, he has tried by the end of the week, for the fun of it.</span></div></div>
+        <div class="big"><img src="${img("don.jpg")}" alt="Don Demetrius" loading="lazy"><div class="t"><b>Don Demetrius</b><em>Founder and lead engineer</em><span>Sixteen years as a software engineer, including as a lead engineer, across games, fintech, e-commerce and blockchain. Don runs every Gain Audit and builds what comes out of it. ${speaksTo}</span><span class="pas">AI is his passion, not his job title. He was in it before it was a headline, and every new model and tool that comes out, he has tried by the end of the week, for the fun of it.</span></div></div>
         <div class="big"><img src="${img("ivan.jpg")}" alt="Ivan Sesar" loading="lazy"><div class="t"><b>Ivan Sesar</b><em>Full-stack engineer</em><span>Five years and more building web applications across fintech, cybersecurity and business software, from the screen people use to the cloud behind it. Don and Ivan have built together before.</span><span class="pas">Happiest when something that used to need three people and a spreadsheet quietly runs on its own, and nobody has to think about it again.</span></div></div>
         <div class="small">
           <div class="lbl mono">Advisory panel</div>
@@ -234,7 +234,7 @@ export function renderDeck(rec: Rec): string {
         <div class="n"><span>Step three</span><i>Fixed price per job</i></div>
         <h3>Built in</h3>
         <p>We build it into what you already run. Your accounts, your inbox, your CRM, the spreadsheet everyone secretly relies on. Nothing replaced, nothing ripped out. Your people trained. If anything we built breaks in the first ninety days, we fix it for free.</p>
-        <div class="out"><b>You own it.</b> We can stay on each month to keep improving it, if you want us to.</div>
+        <div class="out"><b>You own it.</b> We teach your team to run it and change it, so you don't have to rely on us.</div>
       </div>
     </div>
   </div>`,
