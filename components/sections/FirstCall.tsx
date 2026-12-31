@@ -14,7 +14,7 @@ const STEPS = [
   {
     icon: "measure",
     title: "If you do, you get a plan",
-    note: "Usually a day with us or the Gain Audit, for one fixed fee.",
+    note: "Usually The Wright Day or the Gain Audit, for one fixed fee.",
   },
 ];
 const RING = 2 * Math.PI * 34;

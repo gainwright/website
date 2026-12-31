@@ -86,6 +86,39 @@ const PATHS: Record<string, React.ReactNode> = {
       <path d="M13 13h9v4M18 13v3" />
     </>
   ),
+  kitchen: (
+    <>
+      <path d="M5 4h16v18H5zM5 9h16M9 12.5h8v6H9z" />
+      <path d="M9 6.5h.1M13 6.5h.1M17 6.5h.1" />
+    </>
+  ),
+  loft: (
+    <>
+      <path d="M3 14l10-9 10 9M6 12v10h14V12" />
+      <path d="M10.5 13h5v4h-5z" />
+    </>
+  ),
+  glazing: <path d="M5 4h16v18H5zM13 4v18M5 13h16" />,
+  facade: (
+    <>
+      <path d="M6 3h14v19H6z" />
+      <path d="M6 8h14M6 13h14M6 18h14M13 3v5M10 8v5M16 8v5M13 13v5" />
+    </>
+  ),
+  trades: (
+    <>
+      <path d="M5 5h12v5H5zM17 6.5h4" />
+      <path d="M9.5 10h3v12h-3z" />
+    </>
+  ),
+  eco: <path d="M6 20C4 11 10 5 21 5c0 11-6 16-13 13.5M5 22c2-5 5-8 9-10" />,
+  people: (
+    <>
+      <circle cx="10" cy="9" r="4" />
+      <path d="M3 21c0-4 3-6 7-6s7 2 7 6M17 5.5a4 4 0 0 1 0 7M19.5 15.5c2.2.8 3.5 2.7 3.5 5.5" />
+    </>
+  ),
+  shop: <path d="M4 10l2-6h14l2 6zM6 10v12h14V10M10.5 22v-7h5v7" />,
   report: (
     <>
       <path d="M7 4h9l4 4v14H7z" />

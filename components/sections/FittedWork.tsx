@@ -3,8 +3,8 @@ import CrmPreview from "@/components/visual/CrmPreview";
 import TrainingSteps from "@/components/visual/TrainingSteps";
 import ClaudeHub from "@/components/visual/ClaudeHub";
 import ClaudeParts from "@/components/visual/ClaudeParts";
-import WrightDay from "@/components/visual/WrightDay";
 import Icon from "@/components/visual/Icon";
+import { charged } from "@/lib/offer";
 
 function Included({ items }: { items: string[] }) {
   return (
@@ -40,20 +40,19 @@ export default function FittedWork() {
       <div className="wrap">
         <div className="section-head">
           <div className="mono">
-            <b>05</b>What we build
+            <b>07</b>What we build
           </div>
           <div>
             <h2 className="display">
               Built to order. Fitted to what you <span className="ac">already run</span>
             </h2>
+            <p className="lede" style={{ marginTop: "24px" }}>
+              The Gain Audit tells you which of these you need, and in what order.
+            </p>
             <nav className="offer-jump" aria-label="What we build">
               <a href="#claude">
                 <Icon name="skills" size={20} />
                 Claude, set up properly
-              </a>
-              <a href="#wright-day">
-                <Icon name="routines" size={20} />
-                Claude, set up in a day
               </a>
               <a href="#training">
                 <Icon name="test" size={20} />
@@ -97,23 +96,6 @@ export default function FittedWork() {
                 </div>
                 <ClaudeParts />
               </article>
-              <article className="offer split" id="wright-day">
-                <div className="split-copy">
-                  <div className="mono">
-                    <b>One day</b>The Wright Day
-                  </div>
-                  <h3 className="display">Claude, set up in a day</h3>
-                  <p>
-                    For an owner or a small team. We sit with you and set it up on your own work. You do it while we&apos;re there, so it
-                    sticks.
-                  </p>
-                  <p>One full day or two half days, in person.</p>
-                  <a className="btn ghost read-more" href="/book">
-                    Ask about a day
-                  </a>
-                </div>
-                <WrightDay />
-              </article>
               <article className="offer split" id="training">
                 <div className="split-copy">
                   <div className="mono">
@@ -140,7 +122,7 @@ export default function FittedWork() {
               <article className="offer split" id="crm">
                 <div className="split-copy">
                   <div className="mono">
-                    <b>03</b>Build
+                    <b>03</b>Build · {charged("build")}
                   </div>
                   <h3 className="display">Custom CRM and software</h3>
                   <p>
@@ -164,7 +146,7 @@ export default function FittedWork() {
                       "Tested against last month's work",
                       "Hosting and monitoring",
                       "Written documentation",
-                      "Ninety days of support",
+                      "Ninety days of free fixes if anything breaks",
                       "Started your own CRM already? We take it from there",
                     ]}
                   />
@@ -174,7 +156,7 @@ export default function FittedWork() {
                 </div>
               </article>
             </div>
-            <p className="mono src works-note">Every build is one fixed price, quoted in the Gain Audit report, with ninety days of support.</p>
+            <p className="mono src works-note">Every build comes after a Gain Audit. The report gives you one fixed price, and we fix anything that breaks for ninety days.</p>
           </div>
         </div>
       </div>

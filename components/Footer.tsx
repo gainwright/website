@@ -15,7 +15,7 @@ export default function Footer({ home = false }: { home?: boolean }) {
               </svg>
             </a>
             <p className="desc">
-              We help established businesses catch up on AI: Claude set up properly, your team trained, and custom CRMs and software built into the systems you already run.
+              We help building, home and recruitment firms catch up on AI. We find where the time and money go, set Claude up to fix it, and keep improving it every month.
             </p>
           </div>
           <div>
@@ -31,13 +31,16 @@ export default function Footer({ home = false }: { home?: boolean }) {
                 <a href={to("first-call")}>The 20 minute call</a>
               </li>
               <li>
+                <a href={to("how")}>How we work</a>
+              </li>
+              <li>
                 <a href={to("audit")}>The Gain Audit</a>
               </li>
               <li>
-                <a href={to("fitted")}>What we build</a>
+                <a href={to("monthly")}>The monthly plan</a>
               </li>
               <li>
-                <a href={to("how")}>How we work</a>
+                <a href={to("fitted")}>What we build</a>
               </li>
               <li>
                 <a href="/book">

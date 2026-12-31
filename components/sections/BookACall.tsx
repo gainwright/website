@@ -4,7 +4,7 @@ export default function BookACall() {
       <div className="wrap">
         <div className="section-head">
           <div className="mono">
-            <b>08</b>Book your 20 minute call
+            <b>09</b>Book your 20 minute call
           </div>
           <div>
             <h2 className="display">
@@ -23,7 +23,7 @@ export default function BookACall() {
                     <b>We talk for 20 minutes.</b> You leave knowing what we&apos;d do first, and roughly what it&apos;s worth to you.
                   </li>
                   <li>
-                    <b>You decide.</b> If it&apos;s worth doing, the next step is a day with us or the Gain Audit. If not, we say so.
+                    <b>You decide.</b> If it&apos;s worth doing, the next step is The Wright Day or the Gain Audit. If not, we say so.
                   </li>
                 </ol>
               </div>
