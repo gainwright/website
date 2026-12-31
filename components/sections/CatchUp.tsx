@@ -1,5 +1,6 @@
 import AdminCost from "@/components/sections/AdminCost";
 import Icon from "@/components/visual/Icon";
+import WhoFor from "@/components/visual/WhoFor";
 
 /** Two separate surveys, so two separate grids: the 6 are not a share of the 54. */
 const GAP = [
@@ -7,12 +8,12 @@ const GAP = [
   { n: 6, text: "of small firms have AI embedded in day-to-day work.", source: "Enterprise Nation, May 2026", ac: true },
 ];
 
-/** Where a business is now, and which of the services it should start with. Same order as What we build. */
+/** Where a business is now, and which of the two ways in suits it. Both start with the call. */
 const STARTS = [
-  { icon: "skills", href: "#claude", where: "Everyone uses their own AI", what: "One company Claude, with clear rules on what data goes in.", go: "Claude, set up properly" },
-  { icon: "routines", href: "#wright-day", where: "We haven't really started", what: "A day with us on your own work. Claude is set up by the end of it.", go: "Claude, set up in a day" },
-  { icon: "test", href: "#training", where: "We pay for it and hardly use it", what: "We teach your team on the jobs they do every day.", go: "Your team, trained" },
-  { icon: "artifacts", href: "#crm", where: "Our systems don't talk to each other", what: "We build one around the way you work.", go: "Custom CRM and software" },
+  { icon: "routines", href: "#wright-day", where: "We haven't really started", what: "A day with us on your own work. Claude is set up by the end of it.", go: "The Wright Day" },
+  { icon: "test", href: "#wright-day", where: "We pay for it and hardly use it", what: "We sit with you and put it on the jobs you do every day.", go: "The Wright Day" },
+  { icon: "skills", href: "#audit", where: "Everyone uses their own AI", what: "We find out who uses what, and what company data is going into it.", go: "The Gain Audit" },
+  { icon: "artifacts", href: "#audit", where: "Our systems don't talk to each other", what: "We follow the work through and show you what to fix first.", go: "The Gain Audit" },
 ];
 
 export default function CatchUp() {
@@ -31,6 +32,7 @@ export default function CatchUp() {
               More than half of UK firms use AI now. Very few have it in the day-to-day work. We show you what to do with it, set it up and teach your
               team.
             </p>
+            <WhoFor />
             <div className="gap">
               {GAP.map((g) => (
                 <div className={`gap-one ${g.ac ? "ac" : ""}`} key={g.n}>
@@ -50,7 +52,7 @@ export default function CatchUp() {
             <h3 className="display starts-h">Find yours and start there</h3>
             <ul className="isteps plain starts">
               {STARTS.map((s) => (
-                <li key={s.href}>
+                <li key={s.where}>
                   <a className="istep" href={s.href}>
                     <span className="istep-ic">
                       <Icon name={s.icon} size={28} />

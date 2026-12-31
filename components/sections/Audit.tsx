@@ -6,7 +6,7 @@ export default function Audit() {
       <div className="wrap">
         <div className="section-head">
           <div className="mono">
-            <b>04</b>The Gain Audit
+            <b>05</b>The Gain Audit
           </div>
           <div>
             <h2 className="display">
@@ -21,7 +21,7 @@ export default function Audit() {
               <ul className="audit-facts">
                 <li>
                   <div className="mono">Size</div>
-                  <p>One day, with Claude set up too. Up to five for a bigger business.</p>
+                  <p>Up to five days, depending on how many teams there are.</p>
                 </li>
                 <li>
                   <div className="mono">Price</div>
@@ -29,7 +29,7 @@ export default function Audit() {
                 </li>
                 <li>
                   <div className="mono">Credited</div>
-                  <p>Part of it comes off the build if we do the work.</p>
+                  <p>Had a Wright Day in the last 30 days? What you paid comes off.</p>
                 </li>
                 <li>
                   <div className="mono">Yours</div>

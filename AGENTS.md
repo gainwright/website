@@ -18,13 +18,14 @@ These come from Don, the owner. Each one is here because he had to say it. Follo
 - Say what we do, straight off. No opening that tells the reader what they are thinking ("You know AI could change how your business works. You're just not sure where to start"). Don: "it feels too AI". The line under the hero headline, "Every company needs AI, they just don't know how to use it yet", is Don's own and stays.
 - The angle is that businesses don't know what to do with AI, are falling behind, and we help them catch up (Don, 17 December 2026). Where the hours go is supporting detail, kept in a fold and in the audit. No scare lines and no made-up figures.
 - No "eight weeks" or any other single timescale for the work. Claude, training and a CRM take very different times, so say it depends on the job.
-- The one day option is The Wright Day, described as in the proposals: Claude set up, where the hours go, skills in your words. No price on the site.
-- The Gain Audit runs from one day (audit and Claude set-up together) up to five. Never "three to five days".
+- The one day option is The Wright Day, described as in the proposals: Claude set up, where the hours go, skills in your words.
+- The offer runs in this order (Don, 31 December 2026): free call, then The Wright Day or the Gain Audit, then the monthly plan, then builds, only after an audit. It is for building and home firms and recruitment. No prices on the site, and none in this repo, which is public.
+- The Gain Audit runs up to five days. The one day version is The Wright Day. Never "three to five days".
 - No full stop at the end of a headline, heading, card title or page title. A two-sentence headline keeps its middle stop and loses the last one ("Not consultants. Wrights").
 - No arrow glyph (↗) and no diagonal arrow icon on links, anywhere.
 - Do not quote real people other than clients' own testimonials. Clients stay anonymous in posts.
 - Keep "Not consultants. Wrights" and "engineers, not developers". "Technical partner" comes at the end of the story, not the start.
-- The services go in this order wherever they are listed: Claude, set up properly; your team, trained; custom CRM and software (singular "CRM" in the title).
+- What we build goes in this order wherever it is listed: Claude, set up properly; your team, trained; custom CRM and software (singular "CRM" in the title).
 
 **Visuals**
 - A visual before a paragraph. Every option, card or service gets a picture or icon of its own, and what can be interactive is.

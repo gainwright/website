@@ -4,7 +4,7 @@ export default function Hero() {
       <div className="wrap">
         <div className="hero-copy">
           <div>
-            <div className="mono eyebrow">We help businesses catch up on AI</div>
+            <div className="mono eyebrow">For building, home and recruitment firms</div>
             <h1 className="display">
               AI that earns its <span className="ac">keep</span>
             </h1>
@@ -12,8 +12,7 @@ export default function Hero() {
           </div>
           <div>
             <p className="lede">
-              We set Claude up properly for the whole team, teach you how to use it like a professional, and build custom CRMs and software
-              around the systems you already run.
+              We find where your business is losing time and money, set Claude up to fix it, and keep improving it every month.
             </p>
             <div className="hero-ctas">
               <a className="btn" href="/book">

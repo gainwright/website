@@ -7,6 +7,7 @@ import FirstCall from "@/components/sections/FirstCall";
 import Audit from "@/components/sections/Audit";
 import FittedWork from "@/components/sections/FittedWork";
 import Clients from "@/components/sections/Clients";
+import Monthly from "@/components/sections/Monthly";
 import HowWeWork from "@/components/sections/HowWeWork";
 import Studio from "@/components/sections/Studio";
 import BookACall from "@/components/sections/BookACall";
@@ -20,7 +21,7 @@ const business = {
   logo: "https://gainwright.ai/brand/gainwright-mark.svg",
   image: "https://gainwright.ai/opengraph-image.png",
   description:
-    "We help businesses catch up on AI. We set Claude up properly for the whole team, teach them to use it, and build custom CRMs and software around the systems you already run.",
+    "We find where building, home and recruitment firms lose time and money, set Claude up to fix it, and keep improving it every month. We also build custom CRMs and software.",
   areaServed: "GB",
   sameAs: ["https://www.linkedin.com/company/gainwright"],
   founder: [
@@ -29,7 +30,9 @@ const business = {
   ],
   makesOffer: [
     { "@type": "Offer", name: "A free 20 minute call", url: "https://gainwright.ai/book", price: "0", priceCurrency: "GBP" },
+    { "@type": "Offer", name: "The Wright Day" },
     { "@type": "Offer", name: "The Gain Audit" },
+    { "@type": "Offer", name: "The monthly plan" },
     { "@type": "Offer", name: "Claude, set up properly", url: "https://gainwright.ai/claude" },
     { "@type": "Offer", name: "Team training", url: "https://gainwright.ai/training" },
     { "@type": "Offer", name: "Custom CRM and software", url: "https://gainwright.ai/crm" },
@@ -46,10 +49,11 @@ export default function Page() {
         <Studio />
         <CatchUp />
         <FirstCall />
+        <HowWeWork />
         <Audit />
+        <Monthly />
         <FittedWork />
         <Clients />
-        <HowWeWork />
         <BookACall />
       </main>
       <Footer home />

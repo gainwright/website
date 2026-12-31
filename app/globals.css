@@ -812,6 +812,32 @@ a:hover>.shot,a:hover .shot{transform:translateY(-4px) rotate(-.2deg);box-shadow
 @media (max-width:900px){.gap{grid-template-columns:1fr}}
 @media (max-width:520px){.gap-one{grid-template-columns:110px minmax(0,1fr);gap:18px}.gap-dots{gap:3px}}
 
+/* who it is for */
+.who{margin-top:44px;display:grid;gap:16px}
+.who ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:12px}
+.who li{display:grid;justify-items:center;align-content:center;gap:12px;padding:22px 8px 18px;background:var(--card);border:1px solid var(--border);border-radius:var(--r-card);font-weight:540;font-size:15px;line-height:1.2;letter-spacing:-.01em;text-align:center}
+.who li svg{color:var(--accent)}
+@media (max-width:1100px){.who ul{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:520px){.who ul{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* the offer, in the order people buy it */
+.isteps.ladder{margin-top:40px}
+.ladder .istep{grid-template-rows:auto auto auto 1fr auto}
+.ladder .istep>.mono{color:var(--accent);margin-bottom:6px}
+.ladder-fee{margin-top:14px;padding-top:14px;border-top:1px solid var(--border);font-family:var(--font-display);font-weight:540;font-size:clamp(18px,1.4vw,21px);letter-spacing:-.025em;line-height:1.15}
+
+/* the monthly plan, a month at a time */
+.months{display:grid;gap:16px}
+.months ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.months button{display:grid;gap:10px;width:100%;padding:14px;text-align:left;background:var(--card-2);border:1px solid var(--border);border-radius:var(--r-card);transition:background .25s,color .25s,border-color .25s}
+.months button b{font-family:var(--font-display);font-weight:540;font-size:clamp(16px,1.3vw,19px);letter-spacing:-.02em;line-height:1.15}
+.months button svg{color:var(--accent)}
+.months button[data-done="true"]{background:var(--accent-soft);border-color:var(--accent)}
+.months button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.months button[aria-pressed="true"] :is(.mono,svg){color:inherit}
+.offer .months-note{min-height:4.5em;margin:0}
+@media (max-width:520px){.months ol{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
 /* The car and its engine, moved by the scrollbar (BonnetScene.tsx). It is a photograph of a dark workshop, so its colours
    are its own in both themes. --on is how far in each piece of text is, 0 to 1, set by lib/scroll-scene.ts. */
 .scene{--bg:#08090a;--fg:#fff;--fg-soft:#d3d7da;--muted:#a9afb4;--border:#34383b;--accent:#2257e6;--accent-fg:#fff;color-scheme:dark;background:var(--bg);color:var(--fg);
