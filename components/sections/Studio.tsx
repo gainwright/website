@@ -34,7 +34,7 @@ export default function Studio() {
                 <div className="cred">
                   <div className="cred-years">
                     <span className="num">16</span>
-                    <span>years Don has worked as a software engineer, across these industries</span>
+                    <span>years Don has worked as a software engineer, including as a lead engineer, across these industries</span>
                   </div>
                   <ul aria-label="Industries Don has worked in">
                     {FIELDS.map((f) => (
@@ -56,7 +56,7 @@ export default function Studio() {
                       </b>
                       <span className="mono">Founder and lead engineer</span>
                       <p>
-                        Sixteen years as a software engineer, leading engineering across games, fintech, e-commerce, blockchain and
+                        Sixteen years as a software engineer, including as a lead engineer, across games, fintech, e-commerce, blockchain and
                         self-development products. Don runs every Gain Audit and builds what comes out of it.
                       </p>
                     </div>
