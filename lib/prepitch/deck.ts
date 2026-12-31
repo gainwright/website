@@ -211,7 +211,7 @@ export function renderDeck(rec: Rec): string {
   </div>`,
   });
 
-  // The promises on this slide follow the website: what you leave the call with, and part of the fee coming off the build.
+  // The promises on this slide follow the website: the order of the offer, the Wright Day fee coming off an audit, and free fixes for ninety days.
   slides.push({
     cls: "s-steps-slide", label: "How it works",
     body: `
@@ -226,15 +226,15 @@ export function renderDeck(rec: Rec): string {
       </div>
       <div class="st">
         <div class="n"><span>Step two</span><i>Fixed fee</i></div>
-        <h3>The Gain Audit</h3>
-        <p>Time inside your systems, with your people. We look at where revenue is being left behind as closely as where the hours go: quotes not chased, leads answered late, customers not heard from, prices not reviewed.</p>
-        <div class="out"><b>You leave with:</b> a report. Each job, what it returns, what it costs as one fixed price, in order. Part of the fee comes off the build if you go ahead.</div>
+        <h3>The Wright Day or the Gain Audit</h3>
+        <p>For a small team, one day with us, and Claude is set up by the end of it. For a bigger business, the audit: time inside your systems, with your people. We look at where revenue is being left behind as closely as where the hours go: quotes not chased, leads answered late, customers not heard from, prices not reviewed.</p>
+        <div class="out"><b>The audit gives you:</b> a report. Each job, what it returns, what it costs as one fixed price, in order. Had a Wright Day in the last 30 days? What you paid comes off the audit.</div>
       </div>
       <div class="st hi">
         <div class="n"><span>Step three</span><i>Fixed price per job</i></div>
         <h3>Built in</h3>
-        <p>We build it into what you already run. Your accounts, your inbox, your CRM, the spreadsheet everyone secretly relies on. Nothing replaced, nothing ripped out. Your people trained. Ninety days of support.</p>
-        <div class="out"><b>You own it.</b> No subscription to us.</div>
+        <p>We build it into what you already run. Your accounts, your inbox, your CRM, the spreadsheet everyone secretly relies on. Nothing replaced, nothing ripped out. Your people trained. If anything we built breaks in the first ninety days, we fix it for free.</p>
+        <div class="out"><b>You own it.</b> We can stay on each month to keep improving it, if you want us to.</div>
       </div>
     </div>
   </div>`,
@@ -251,7 +251,7 @@ export function renderDeck(rec: Rec): string {
       <li><span><b>Scheduling, billing and CRM, built to order</b>Job planning that feeds the billing. On track to save about two full-time roles, around eighty hours a week.</span><span class="for">Vogue Worktops · installation business</span></li>
       <li><span><b>A proposal written for every founder he speaks to</b>A Claude skill that turns a day's work into thirty minutes. Fifty thousand pounds of proposals out in two weeks.</span><span class="for">Tillett Film · brand films</span></li>
       <li><span><b>His own business system, audited and deployed</b>Configured properly, security considered, a foundation he can keep building on himself.</span><span class="for">Exact Architectural Glazing</span></li>
-      <li><span><b>Emails into jobs, and credit control that never forgets</b>The shared inbox turned into tasks with an owner and a date; overdue invoices chased in your tone, with a note on who to ring yourself.</span><span class="for">Two of the six fits on gainwright.ai</span></li>
+      <li><span><b>Emails into jobs, and credit control that never forgets</b>The shared inbox turned into tasks with an owner and a date; overdue invoices chased in your tone, with a note on who to ring yourself.</span><span class="for">Two examples of what we fit</span></li>
     </ul>
   </div>`,
   });
