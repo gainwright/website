@@ -20,7 +20,7 @@ export const metadata: Metadata = {
   // The page's own address on gainwright.ai, so www and any other host point search engines here.
   alternates: { canonical: "./" },
   description:
-    "For building, home and recruitment firms. We find where you lose time and money, set Claude up to fix it, and keep improving it every month. Start with a free 20 minute call.",
+    "For small to medium, owner-run firms. We find where you lose time and money, set Claude up to fix it, and keep improving it every month. Start with a free 20 minute call.",
 };
 
 export const viewport: Viewport = {

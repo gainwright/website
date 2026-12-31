@@ -1,6 +1,6 @@
 import AdminCost from "@/components/sections/AdminCost";
 import Icon from "@/components/visual/Icon";
-import WhoFor from "@/components/visual/WhoFor";
+import JobsOff from "@/components/visual/JobsOff";
 
 /** Two separate surveys, so two separate grids: the 6 are not a share of the 54. */
 const GAP = [
@@ -32,7 +32,7 @@ export default function CatchUp() {
               More than half of UK firms use AI now. Very few have it in the day-to-day work. We show you what to do with it, set it up and teach your
               team.
             </p>
-            <WhoFor />
+            <JobsOff />
             <div className="gap">
               {GAP.map((g) => (
                 <div className={`gap-one ${g.ac ? "ac" : ""}`} key={g.n}>

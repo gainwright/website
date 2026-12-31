@@ -4,7 +4,7 @@ export default function Hero() {
       <div className="wrap">
         <div className="hero-copy">
           <div>
-            <div className="mono eyebrow">For building, home and recruitment firms</div>
+            <div className="mono eyebrow">For small to medium, owner-run firms</div>
             <h1 className="display">
               AI that earns its <span className="ac">keep</span>
             </h1>
