@@ -92,6 +92,13 @@ const PATHS: Record<string, React.ReactNode> = {
       <path d="M3 21c0-4 3-6 7-6s7 2 7 6M17 5.5a4 4 0 0 1 0 7M19.5 15.5c2.2.8 3.5 2.7 3.5 5.5" />
     </>
   ),
+  game: (
+    <>
+      <path d="M4 8h18v11H4zM8.5 11.5v4M6.5 13.5h4" />
+      <path d="M16 12h.1M19 15h.1" />
+    </>
+  ),
+  shop: <path d="M4 10l2-6h14l2 6zM6 10v12h14V10M10.5 22v-7h5v7" />,
   report: (
     <>
       <path d="M7 4h9l4 4v14H7z" />

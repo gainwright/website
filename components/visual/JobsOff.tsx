@@ -14,7 +14,7 @@ export default function JobsOff() {
   return (
     <div className="jobs-off">
       <div className="mono">
-        <b>The jobs we take off you</b>In small to medium, owner-run firms
+        <b>The jobs we take off you</b>In small to medium firms
       </div>
       <ul>
         {JOBS.map((j) => (

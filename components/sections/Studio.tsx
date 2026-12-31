@@ -1,4 +1,14 @@
 import BonnetScene from "@/components/visual/BonnetScene";
+import Icon from "@/components/visual/Icon";
+
+/** Where Don's sixteen years went (the figure is Don's own, 31 December 2026). */
+const FIELDS = [
+  { icon: "game", name: "Games" },
+  { icon: "pound", name: "Fintech" },
+  { icon: "shop", name: "E-commerce" },
+  { icon: "branch", name: "Blockchain" },
+  { icon: "test", name: "Self-development" },
+];
 
 export default function Studio() {
   return (
@@ -21,6 +31,20 @@ export default function Studio() {
                 <div className="mono" style={{ marginTop: "36px" }}>
                   <b>The humans behind the AI</b>You work with the engineers who understand AI
                 </div>
+                <div className="cred">
+                  <div className="cred-years">
+                    <span className="num">16</span>
+                    <span>years Don has worked as a software engineer, across these industries</span>
+                  </div>
+                  <ul aria-label="Industries Don has worked in">
+                    {FIELDS.map((f) => (
+                      <li key={f.name}>
+                        <Icon name={f.icon} size={28} />
+                        {f.name}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
                 <div className="crew">
                   <div className="crew-card">
                     <img src="/images/don-demetrius.webp" alt="Don Demetrius" width="800" height="960" loading="lazy" />
@@ -32,7 +56,7 @@ export default function Studio() {
                       </b>
                       <span className="mono">Founder and lead engineer</span>
                       <p>
-                        Fifteen years of shipping software, leading engineering across games, fintech, e-commerce, blockchain and
+                        Sixteen years as a software engineer, leading engineering across games, fintech, e-commerce, blockchain and
                         self-development products. Don runs every Gain Audit and builds what comes out of it.
                       </p>
                     </div>
