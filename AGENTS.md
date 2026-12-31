@@ -24,7 +24,7 @@ These come from Don, the owner. Each one is here because he had to say it. Follo
 - No full stop at the end of a headline, heading, card title or page title. A two-sentence headline keeps its middle stop and loses the last one ("Not consultants. Wrights").
 - No arrow glyph (↗) and no diagonal arrow icon on links, anywhere.
 - Do not quote real people other than clients' own testimonials. Clients stay anonymous in posts.
-- Keep "Not consultants. Wrights" and "engineers, not developers". "Technical partner" comes at the end of the story, not the start.
+- Keep "Not consultants. Wrights" and "engineers, not developers". Never "technical partner": Don, 31 December 2026, "sounds desparate". We help firms run it themselves so they don't rely on us, and the monthly plan is there to build up their team.
 - What we build goes in this order wherever it is listed: Claude, set up properly; your team, trained; custom CRM and software (singular "CRM" in the title).
 
 **Visuals**

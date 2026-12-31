@@ -85,7 +85,7 @@ export default function Studio() {
         <div className="wrap">
           <div>
             <div className="mono" style={{ marginBottom: "22px" }}>
-              <b>Your technical partner</b>After it goes live
+              <b>Yours to run</b>After it goes live
             </div>
             <p className="quote">
               <span className="qm">“</span>A wright does not advise on the ship. A wright builds it so it floats.
@@ -93,8 +93,8 @@ export default function Studio() {
             </p>
           </div>
           <p className="mini">
-            We don&apos;t hand it over and disappear. We stay on as the technical partner in your business, and if it is not saving you
-            hours you can count, we have not finished.
+            You shouldn&apos;t have to rely on us. We teach your team to run it and change it themselves, and if it is not saving you hours
+            you can count, we have not finished.
           </p>
         </div>
       </div>

@@ -556,7 +556,7 @@ a:hover>.shot,a:hover .shot{transform:translateY(-4px) rotate(-.2deg);box-shadow
 .shot-stack{display:grid;gap:0}
 .shot-stack .shot+.shot{width:82%;margin:-12% 0 0 18%;position:relative}
 
-/* technical partner: engineers, not developers (Studio) */
+/* engineers, not developers (Studio) */
 .crew{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media (min-width:1000px){.crew{gap:clamp(24px,3vw,48px)}.crew-card{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,2vw,28px);align-items:center}}
 
@@ -835,6 +835,8 @@ a:hover>.shot,a:hover .shot{transform:translateY(-4px) rotate(-.2deg);box-shadow
 .months button[data-done="true"]{background:var(--accent-soft);border-color:var(--accent)}
 .months button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
 .months button[aria-pressed="true"] :is(.mono,svg){color:inherit}
+.months button .months-who{font-size:14px;line-height:1.2;color:var(--fg-soft)}
+.months button[aria-pressed="true"] .months-who{color:inherit}
 .offer .months-note{min-height:4.5em;margin:0}
 @media (max-width:520px){.months ol{grid-template-columns:repeat(2,minmax(0,1fr))}}
 

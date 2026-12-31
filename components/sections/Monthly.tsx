@@ -12,7 +12,7 @@ export default function Monthly() {
           </div>
           <div>
             <h2 className="display">
-              We stay on and keep making it <span className="ac">better</span>
+              Your team takes it over, a job at a <span className="ac">time</span>
             </h2>
             <div className="offers">
               <article className="offer split">
@@ -21,12 +21,12 @@ export default function Monthly() {
                     <b>After a day or an audit</b>
                     {charged("monthly")}
                   </div>
-                  <h3 className="display">Someone to ask, every month</h3>
+                  <h3 className="display">A bit less of us each month</h3>
                   <p>
-                    Claude changes all the time, and so does your business. We look at what&apos;s working with you, improve what we set up
-                    and pick the next job to hand over.
+                    We do the first jobs with your team, then they do the next ones with us checking. The aim is that they can set up a new
+                    job in Claude on their own.
                   </p>
-                  <p>If something needs a proper build, we tell you and price it separately.</p>
+                  <p>Once they can, you won&apos;t need the plan. If something needs a proper build, we price it separately.</p>
                   <a className="btn ghost read-more" href="/book">
                     Ask about the plan
                   </a>

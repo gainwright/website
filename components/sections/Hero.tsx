@@ -12,7 +12,7 @@ export default function Hero() {
           </div>
           <div>
             <p className="lede">
-              We find where your business is losing time and money, set Claude up to fix it, and keep improving it every month.
+              We find where your business is losing time and money, set Claude up to fix it, and teach your team to run it without us.
             </p>
             <div className="hero-ctas">
               <a className="btn" href="/book">

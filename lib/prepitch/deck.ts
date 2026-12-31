@@ -234,7 +234,7 @@ export function renderDeck(rec: Rec): string {
         <div class="n"><span>Step three</span><i>Fixed price per job</i></div>
         <h3>Built in</h3>
         <p>We build it into what you already run. Your accounts, your inbox, your CRM, the spreadsheet everyone secretly relies on. Nothing replaced, nothing ripped out. Your people trained. If anything we built breaks in the first ninety days, we fix it for free.</p>
-        <div class="out"><b>You own it.</b> We can stay on each month to keep improving it, if you want us to.</div>
+        <div class="out"><b>You own it.</b> We teach your team to run it and change it, so you don't have to rely on us.</div>
       </div>
     </div>
   </div>`,
