@@ -235,7 +235,7 @@ export const TOOLS = [
             properties: {
               name: { type: "string", minLength: 1, maxLength: TALK_LIMITS.name }, email: { type: "string", maxLength: 254 }, company: { type: "string", maxLength: TALK_LIMITS.company },
               why: { type: "string", maxLength: TALK_LIMITS.why, description: "One line: how they came up." },
-              linkedin: { type: "string", maxLength: LIMITS.linkedin, description: "Their LinkedIn profile, starting https://." },
+              linkedin: { type: "string", maxLength: LIMITS.linkedin, description: "Their LinkedIn profile, starting https://. Without a link they then show under \"People to message\"." },
               link: { type: "string", maxLength: TALK_LIMITS.link, description: "The LinkedIn post where they asked for help, starting https://. They then show under \"Asking for help\"." },
               comment: { type: "string", maxLength: TALK_LIMITS.comment, description: "A comment for Don to post under it by hand." },
               message: { type: "string", maxLength: TALK_LIMITS.message, description: "A first message for Don to send by hand once connected." },
