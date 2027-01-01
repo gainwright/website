@@ -89,7 +89,17 @@
   }
   function short(s, n){ s=(s||"").replace(/\s+/g," "); return s.length>n ? s.slice(0,n-1).trim()+"…" : s; }
   function later(p, days){ var d=new Date(Date.now()+days*864e5); return save(p.id,{followUp:day(d)}).then(function(ok){ if(ok) draw(); }); }
+  /* people Claude found, to keep or pass on */
+  function settle(s, action){ return function(){ api("POST","/api/crm/suggestions/"+s.id,{action:action}).then(function(r){ if(!r.ok) return failed(r); if(r.person) notice=s.name+" is in your CRM."; load(); }); }; }
+  function copy(text, words){ var b=link(text,function(){ navigator.clipboard.writeText(words).then(function(){ b.textContent="Copied"; },function(){ b.textContent="Press and hold the words to copy"; }).then(function(){ setTimeout(function(){ b.textContent=text; },1600); }); }); return b; }
+  function asker(s){
+    function words(title, text, button){ return text?h("div",{class:"draft"},[h("span",{class:"when", text:title}), h("p",{text:text}), copy(button,text)]):null; }
+    return h("div",{class:"row"},[face(s.name), h("div",{class:"body"},[h("b",{text:s.name+(s.company?", "+s.company:"")}), s.why?h("p",{text:s.why}):null,
+      words("Comment",s.comment,"Copy comment"), words("Message, once connected",s.message,"Copy message"),
+      h("div",{class:"acts"},[h("a",{href:s.link, target:"_blank", rel:"noopener noreferrer", text:"Open post"}), s.linkedin?h("a",{href:s.linkedin, target:"_blank", rel:"noopener noreferrer", text:"Profile"}):null, link("Keep",settle(s,"add")), link("Pass",settle(s,"ignore"))])])]);
+  }
   function drawToday(){
+    var asking=D.suggestions.filter(function(s){ return s.link; }), names=D.suggestions.filter(function(s){ return !s.link; });
     var ps=D.people, soon=new Date(Date.now()+14*864e5).toISOString();
     var waiting=ps.filter(function(p){ return standing(p).waiting && p.status!=="No / closed"; }).sort(function(a,b){ return standing(a).waiting.at.localeCompare(standing(b).waiting.at); });
     var chase=ps.filter(function(p){ return p.followUp && p.followUp<=today() && p.status!=="No / closed"; }).sort(function(a,b){ return a.followUp.localeCompare(b.followUp); });
@@ -100,13 +110,13 @@
       h("div",{class:"today"},[
         panel("wait","Waiting on you",waiting.map(function(p){ var w=standing(p).waiting; return row(p, w.kind+", "+words(w.at,true), false, w.title||short(w.summary,140),
           [w.link?h("a",{href:w.link, target:"_blank", rel:"noopener noreferrer", text:"Open"}):null, link("Dealt with",function(){ api("PUT","/api/crm/conversations/"+w.id,{needsReply:false}).then(function(r){ r.ok?load():failed(r); }); })]); }),"Nobody is waiting for a reply."),
+        asking.length?panel("new","Asking for help",asking.map(asker),""):null,
         panel("late","Chase",chase.map(function(p){ var l=standing(p).last; return row(p, p.followUp===today()?"Due today":"Due "+words(p.followUp), late(p), l?"Last: "+(l.title||short(l.summary,100)):short(p.notes,140),
           [link("In 3 days",function(){ later(p,3); }), link("Next week",function(){ later(p,7); }), link("Done",function(){ save(p.id,{followUp:""}).then(function(ok){ if(ok) draw(); }); })]); }),"No one to chase today."),
         panel("","Coming up",next.map(function(p){ var n=standing(p).next; return row(p, words(n.at,true), false, n.title, n.link?[h("a",{href:n.link, target:"_blank", rel:"noopener noreferrer", text:"Open"})]:[]); }),"Nothing booked in the next two weeks."),
         loose.length?panel("quiet","No next step",loose.map(function(p){ return row(p, p.status, false, "", [link("Chase in 3 days",function(){ later(p,3); }), link("Next week",function(){ later(p,7); })]); }),""):null,
-        D.suggestions.length?panel("new","New names",D.suggestions.map(function(s){
-          function act(a){ return function(){ api("POST","/api/crm/suggestions/"+s.id,{action:a}).then(function(r){ if(!r.ok) return failed(r); if(r.person) notice=s.name+" is in your CRM."; load(); }); }; }
-          return h("div",{class:"row"},[face(s.name), h("div",{class:"body"},[h("b",{text:s.name+(s.company?", "+s.company:"")}), h("p",{text:[s.why,s.email].filter(Boolean).join(" · ")}), h("div",{class:"acts"},[link("Add",act("add")), link("Ignore",act("ignore"))])])]); }),""):null])]);
+        names.length?panel("new","New names",names.map(function(s){
+          return h("div",{class:"row"},[face(s.name), h("div",{class:"body"},[h("b",{text:s.name+(s.company?", "+s.company:"")}), h("p",{text:[s.why,s.email].filter(Boolean).join(" · ")}), h("div",{class:"acts"},[link("Add",settle(s,"add")), link("Ignore",settle(s,"ignore"))])])]); }),""):null])]);
   }
 
   /* boards */

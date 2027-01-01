@@ -22,9 +22,14 @@ export type Conversation = {
   needsReply: boolean;
   createdAt: string;
 };
-export type Suggestion = { id: string; name: string; email: string; company: string; why: string; createdAt: string; ignored: boolean };
+export type Suggestion = {
+  id: string; name: string; email: string; company: string; why: string; createdAt: string; ignored: boolean;
+  /** Only for someone found asking for help in public: their profile, the post, and words for Don to send by hand. */
+  linkedin?: string; link?: string; comment?: string; message?: string;
+};
+export type Found = Omit<Suggestion, "id" | "createdAt" | "ignored">;
 
-export const LIMITS = { title: 200, summary: 3000, link: 500, source: 200, why: 400, name: 120, company: 120 } as const;
+export const LIMITS = { title: 200, summary: 3000, link: 500, source: 200, why: 400, name: 120, company: 120, comment: 1000, message: 1500 } as const;
 export const MAX_CONVERSATIONS = 20_000;
 const MAX_SUGGESTIONS = 2000;
 
@@ -135,12 +140,20 @@ export function standings(all: Conversation[], now = new Date().toISOString()): 
 }
 
 export const suggestions = async () => (await found.read()).filter((s) => !s.ignored);
-/** Keeps people Claude came across. An address already suggested, or ignored, is left as it is. Returns the ones that are new. */
-export function suggest(rows: { name: string; email: string; company: string; why: string }[]): Promise<Suggestion[]> {
+/** A LinkedIn address without its country, tracking or ending, so the same profile always compares equal. */
+export const profile = (url = "") => url.toLowerCase().replace(/^https:\/\/([a-z]+\.)?linkedin\.com/, "").replace(/[?#].*$/, "").replace(/\/+$/, "");
+/** By email address, then by LinkedIn profile, and by name only when neither can settle it. */
+function same(a: Found, b: Found): boolean {
+  if (a.email && a.email === b.email) return true;
+  if (a.linkedin && b.linkedin) return profile(a.linkedin) === profile(b.linkedin);
+  return !a.email && !b.email && a.name.toLowerCase() === b.name.toLowerCase();
+}
+/** Keeps people Claude came across. Someone already suggested, or ignored, is left as they are. Returns the ones that are new. */
+export function suggest(rows: Found[]): Promise<Suggestion[]> {
   return found.change((all) => {
     const fresh: Suggestion[] = [];
     for (const r of rows) {
-      if (all.some((s) => (r.email ? s.email === r.email : !s.email && s.name.toLowerCase() === r.name.toLowerCase())) || all.length >= MAX_SUGGESTIONS) continue;
+      if (all.some((s) => same(s, r)) || all.length >= MAX_SUGGESTIONS) continue;
       const s = { id: newId(), ...r, createdAt: new Date().toISOString(), ignored: false };
       all.push(s);
       fresh.push(s);
@@ -148,7 +161,7 @@ export function suggest(rows: { name: string; email: string; company: string; wh
     return fresh;
   });
 }
-/** Takes a suggestion off the list. It is kept, marked, so the same address is not suggested again. */
+/** Takes a suggestion off the list. It is kept, marked, so the same person is not suggested again. */
 export function settle(id: string): Promise<Suggestion | null> {
   return found.change((all) => {
     const s = all.find((x) => x.id === id && !x.ignored);

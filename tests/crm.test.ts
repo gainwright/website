@@ -167,6 +167,24 @@ test("suggestions: added once, ignored for good, never someone already here", as
   assert.equal((await list()).filter((l) => l.name === "New Nora").length, 1);
 });
 
+test("someone asking for help: kept with the post and the words to send, and never twice", async () => {
+  const post = "https://www.linkedin.com/posts/asker_activity-1";
+  const asker = { name: "Asking Ann", company: "Ann's Kitchens", why: "Wants help with AI and Xero", linkedin: "https://www.linkedin.com/in/asking-ann?trk=x", link: post, comment: "Hi Ann", message: "Hey Ann,\n\nGreat to connect." };
+  const names = async (people: object[]) => (await tool("suggest_people", { people })).data.suggested.map((s: { name: string }) => s.name);
+  assert.match((await tool("suggest_people", { people: [{ ...asker, link: "https://example.com/post" }] })).text, /link: must be/);
+  assert.match((await tool("suggest_people", { people: [{ ...asker, linkedin: "javascript:alert(1)" }] })).text, /linkedin: must be/);
+  assert.deepEqual(await names([asker, { ...asker, linkedin: "https://www.linkedin.com/in/another-ann" }]), ["Asking Ann", "Asking Ann"], "two people can share a name");
+  const [first, second] = ((await (await overview(req())).json()).suggestions as { id: string; message: string }[]).slice(-2);
+  assert.equal(first.message, asker.message);
+  const { person } = await (await settle(req("POST", { action: "add" }), at(first.id))).json();
+  assert.equal(person.channel, "LinkedIn");
+  assert.equal(person.status, "To send");
+  assert.equal(person.linkedin, asker.linkedin);
+  for (const part of [asker.why, post, asker.comment, asker.message]) assert.ok(person.notes.includes(part), part);
+  await settle(req("POST", { action: "ignore" }), at(second.id));
+  assert.deepEqual(await names([asker, { ...asker, name: "Ann Renamed", linkedin: "https://uk.linkedin.com/in/asking-ann/" }]), []);
+});
+
 test("winning someone puts them on the client board, and someone from before it is on it too", async () => {
   const p = (await create({ name: "Won", status: "Replied" }))!;
   assert.equal(p.clientStage, "");
