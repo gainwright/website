@@ -15,7 +15,7 @@ const HTML = `<!doctype html>
 <header><a href="#/today"><b>Gainwright</b> · CRM</a><nav><a href="#/today">Today</a><a href="#/boards">Boards</a><a href="#/people">People</a><a href="#/calendar">Calendar</a><a class="apart" href="/before/admin">Before our call</a><a href="/proposals/admin">Proposals</a></nav></header>
 <main id="app" class="wide"><p class="muted">Loading…</p></main>
 <script src="/leads/crash.js?v=1"></script>
-<script src="/leads/crm.js?v=2"></script>
+<script src="/leads/crm.js?v=3"></script>
 </body>
 </html>`;
 
