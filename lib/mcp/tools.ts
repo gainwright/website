@@ -7,7 +7,7 @@
 import { setup as calendarSetup } from "@/lib/crm/google";
 import { clearVisits, visitsTo } from "@/lib/showcase/visits";
 import { AssetError, keepLogos } from "@/lib/showcase/assets";
-import { ConversationError, KINDS as TALK_KINDS, LIMITS as TALK_LIMITS, listAll, listFor, log, remove as removeConversation, standings, suggest } from "@/lib/crm/conversations";
+import { ConversationError, KINDS as TALK_KINDS, LIMITS as TALK_LIMITS, listAll, listFor, log, profile, remove as removeConversation, standings, suggest } from "@/lib/crm/conversations";
 import { passwordSet } from "@/lib/crm/access";
 import { byEmail, CHANNELS, checkEdits, CLIENT_STAGES, create, get, LeadError, LIMITS, list, MAX_EMAILS, PARTNER_STAGES, STATUSES, update, validId, type Lead } from "@/lib/leads/store";
 import { applyEdits, blank, checkProposal, list as listPages, load as loadPage, proposalId, remove as removePage, save as savePage, validId as validPageId, type Rec } from "@/lib/prepitch/store";
@@ -224,7 +224,7 @@ export const TOOLS = [
   {
     name: "suggest_people",
     title: "Suggest people for the CRM",
-    description: "Put forward people Don has spoken to who are not in the CRM. They appear on his Today page to add or ignore; nobody is added by this. Someone already in the CRM, already suggested or once ignored is left out. Real people with a business reason only: no newsletters, no suppliers' automatic emails, no friends or family.",
+    description: "Put forward people Don has spoken to, or who asked in public for help he gives, who are not in the CRM. They appear on his Today page to add or ignore; nobody is added by this. Someone already in the CRM, already suggested or once ignored is left out. Real people with a business reason only: no newsletters, no suppliers' automatic emails, no friends or family.",
     inputSchema: {
       type: "object",
       properties: {
@@ -235,6 +235,10 @@ export const TOOLS = [
             properties: {
               name: { type: "string", minLength: 1, maxLength: TALK_LIMITS.name }, email: { type: "string", maxLength: 254 }, company: { type: "string", maxLength: TALK_LIMITS.company },
               why: { type: "string", maxLength: TALK_LIMITS.why, description: "One line: how they came up." },
+              linkedin: { type: "string", maxLength: LIMITS.linkedin, description: "Their LinkedIn profile, starting https://." },
+              link: { type: "string", maxLength: TALK_LIMITS.link, description: "The LinkedIn post where they asked for help, starting https://. They then show under \"Asking for help\"." },
+              comment: { type: "string", maxLength: TALK_LIMITS.comment, description: "A comment for Don to post under it by hand." },
+              message: { type: "string", maxLength: TALK_LIMITS.message, description: "A first message for Don to send by hand once connected." },
             },
             required: ["name"], additionalProperties: false,
           },
@@ -451,18 +455,20 @@ async function suggestPeople(args: Args): Promise<ToolResult> {
   await mustBeLocked();
   const leads = await list();
   const rows = rowsOf(args, "people").map((row, i) => {
-    only(row, ["name", "email", "company", "why"]);
-    const text = (key: "name" | "company" | "why" | "email", max: number) => {
+    only(row, ["name", "email", "company", "why", "linkedin", "link", "comment", "message"]);
+    const text = (key: "name" | "company" | "why" | "email" | "linkedin" | "link" | "comment" | "message", max: number, lines = false) => {
       const v = row[key] ?? "";
       if (typeof v !== "string" || v.trim().length > max) throw new ToolInputError(`people[${i}].${key}: must be text of at most ${max} characters.`);
-      return v.replace(/\s+/g, " ").trim();
+      return lines ? v.replace(/\r\n?/g, "\n").trim() : v.replace(/\s+/g, " ").trim();
     };
-    const p = { name: text("name", TALK_LIMITS.name), email: text("email", 254).toLowerCase(), company: text("company", TALK_LIMITS.company), why: text("why", TALK_LIMITS.why) };
+    const p = { name: text("name", TALK_LIMITS.name), email: text("email", 254).toLowerCase(), company: text("company", TALK_LIMITS.company), why: text("why", TALK_LIMITS.why),
+      linkedin: text("linkedin", LIMITS.linkedin), link: text("link", TALK_LIMITS.link), comment: text("comment", TALK_LIMITS.comment, true), message: text("message", TALK_LIMITS.message, true) };
     if (!p.name) throw new ToolInputError(`people[${i}].name: required.`);
     if (p.email && checkEdits({ emails: [p.email] }).length) throw new ToolInputError(`people[${i}].email: not an email address.`);
+    for (const key of ["linkedin", "link"] as const) if (p[key] && checkEdits({ linkedin: p[key].slice(0, LIMITS.linkedin) }).length) throw new ToolInputError(`people[${i}].${key}: must be an https://linkedin.com address.`);
     return p;
   });
-  const strangers = rows.filter((p) => !(p.email && byEmail(leads, p.email)) && !leads.some((l) => l.name.toLowerCase() === p.name.toLowerCase()));
+  const strangers = rows.filter((p) => !(p.email && byEmail(leads, p.email)) && !leads.some((l) => l.name.toLowerCase() === p.name.toLowerCase() || (p.linkedin && l.linkedin && profile(l.linkedin) === profile(p.linkedin))));
   const fresh = await suggest(strangers);
   return ok(`${fresh.length} put forward, ${rows.length - fresh.length} already known.`, { suggested: fresh.map((s) => ({ name: s.name, email: s.email })) });
 }

@@ -25,7 +25,9 @@ header nav .apart{margin-left:20px}
 .row p{margin:2px 0 0;font-size:14px;color:#3a4147;overflow-wrap:anywhere}
 .row .when{font-size:13px;color:#5d656b}
 .row .when.late{color:#b3261e;font-weight:600}
-.row .acts{display:flex;align-items:center;gap:14px;margin-top:8px;font-size:14px}
+.row .draft{margin-top:10px;padding:10px 12px;background:#f4f5f6;font-size:14px}
+.row .draft p{white-space:pre-line;margin-bottom:6px;color:inherit}
+.row .acts{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-top:8px;font-size:14px}
 
 /* boards */
 .tabs{display:flex;gap:0;flex-wrap:wrap}
