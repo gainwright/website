@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { tellPrivately } from "@/lib/crash/private";
+import { errorLabel } from "@/lib/db/client";
 import { isAdmin } from "@/lib/prepitch/auth";
 import { ConversationError } from "./conversations";
 import { CalendarError } from "./google";
@@ -18,9 +19,9 @@ export async function guarded(req: Request, run: () => Promise<Response>): Promi
   } catch (e) {
     if (e instanceof ConversationError) return json({ ok: false, error: e.message }, 400);
     if (e instanceof CalendarError) return json({ ok: false, error: e.message }, e.status);
-    console.error("CRM request failed", e);
+    console.error("CRM request failed:", errorLabel(e));
     tellPrivately(e, req);
-    return json({ ok: false, error: "The CRM's files could not be read or saved." }, 500);
+    return json({ ok: false, error: "The CRM's data could not be read or saved." }, 500);
   }
 }
 

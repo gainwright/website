@@ -1,8 +1,10 @@
-// The people in the CRM: everyone we are talking to, or mean to, kept as one file on the server's data
-// volume. It is for us only. Nothing here is ever served without the CRM's sign-in (lib/crm/access.ts).
-import { promises as fs } from "node:fs";
-import path from "node:path";
+// The people in the CRM: everyone we are talking to, or mean to, kept in the database (lib/db/).
+// It is for us only. Nothing here is ever served without the CRM's sign-in (lib/crm/access.ts).
 import { randomBytes } from "node:crypto";
+import { asc, eq } from "drizzle-orm";
+import { alone, db } from "@/lib/crm/db";
+import type { Tx } from "@/lib/db/client";
+import { people } from "@/lib/db/schema";
 
 export const STATUSES = ["To send", "Sent", "Replied", "Call booked", "Intro made", "Awaiting payment", "Client", "No / closed"] as const;
 /** The other two boards. Someone with no stage on a board is not on it. */
@@ -35,16 +37,15 @@ export type Lead = {
   followUp: string;
 };
 
-export const LEADS_DIR = process.env.LEADS_DIR || (process.env.NODE_ENV === "production" ? "/data/leads" : path.join(process.cwd(), ".data", "leads"));
-const FILE = () => path.join(LEADS_DIR, "leads.json");
-/** More than a small firm will ever hold; it only stops the file growing without bound. */
+/** More than a small firm will ever hold; it only stops the list growing without bound. */
 export const MAX_LEADS = 2000;
 
 export const validId = (id: unknown): id is string => typeof id === "string" && /^[a-z0-9]{12}$/.test(id);
 const newId = () => Array.from(randomBytes(12), (b) => "abcdefghjkmnpqrstuvwxyz23456789"[b % 31]).join("");
 
-const line = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
-const text = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/\r\n?/g, "\n").trim().slice(0, max) : "");
+// A null character is the one thing Postgres will not keep in text.
+const line = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/\0/g, "").replace(/\s+/g, " ").trim().slice(0, max) : "");
+const text = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/\0/g, "").replace(/\r\n?/g, "\n").trim().slice(0, max) : "");
 const day = (v: unknown) => {
   const s = line(v, 10);
   // Checked by turning it back into text: Date.parse alone accepts 2026-02-30 and rolls it into March.
@@ -125,59 +126,27 @@ export function applyEdits(lead: Lead, body: Record<string, unknown>): Lead {
   return lead;
 }
 
-async function read(): Promise<Lead[]> {
-  let raw: string;
-  try {
-    raw = await fs.readFile(FILE(), "utf8");
-  } catch (e) {
-    // No file yet is an empty board. Anything else (a full disk, a bad mount) must not look empty,
-    // or the next save would write over the real file.
-    if ((e as NodeJS.ErrnoException).code === "ENOENT") return [];
-    throw e;
-  }
-  const parsed = JSON.parse(raw);
-  if (!Array.isArray(parsed)) throw new Error("leads.json is not a list");
-  return parsed.filter((l) => l && validId(l.id)).map((l) => ({
-    ...blank(),
-    ...l,
-    // Records from before there was a client board: whoever is already a client belongs on it.
-    clientStage: l.clientStage ?? (l.status === "Client" ? "In progress" : ""),
-  }));
+function asLead({ position: _, ...row }: typeof people.$inferSelect): Lead {
+  return { ...row, createdAt: row.createdAt.toISOString(), updatedAt: row.updatedAt.toISOString(), dateSent: row.dateSent ?? "", followUp: row.followUp ?? "" } as Lead;
+}
+const asRow = (l: Lead) => ({ ...l, createdAt: new Date(l.createdAt), updatedAt: new Date(l.updatedAt), dateSent: l.dateSent || null, followUp: l.followUp || null });
+const everyone = async (d: Tx) => (await d.select().from(people).orderBy(asc(people.position))).map(asLead);
+async function find(d: Tx, id: string): Promise<Lead | null> {
+  const [row] = await d.select().from(people).where(eq(people.id, id));
+  return row ? asLead(row) : null;
 }
 
-async function write(leads: Lead[]): Promise<void> {
-  await fs.mkdir(LEADS_DIR, { recursive: true });
-  // Written beside the file and moved into place, so a crash cannot leave half a file.
-  const tmp = path.join(LEADS_DIR, `leads.${randomBytes(4).toString("hex")}.tmp`);
-  await fs.writeFile(tmp, JSON.stringify(leads, null, 1));
-  await fs.rename(tmp, FILE());
-}
-
-// Every change reads the file, alters it and writes it back. They run one after another, so two
-// saves at once cannot each write over the other's change.
-let queue: Promise<unknown> = Promise.resolve();
-function change<T>(fn: (leads: Lead[]) => T | Promise<T>): Promise<T> {
-  const run = queue.then(async () => {
-    const leads = await read();
-    const out = await fn(leads);
-    await write(leads);
-    return out;
-  });
-  queue = run.catch(() => {});
-  return run;
-}
-
-export const list = (): Promise<Lead[]> => queue.then(read);
-export const get = (id: string): Promise<Lead | null> => queue.then(read).then((leads) => leads.find((l) => l.id === id) || null);
+export const list = async (): Promise<Lead[]> => everyone(await db());
+export const get = async (id: string): Promise<Lead | null> => find(await db(), id);
 
 /** Today's date in London, as "YYYY-MM-DD", for dating a note. */
 const londonDay = (at = new Date()) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London" }).format(at);
 
 export function create(body: Record<string, unknown>): Promise<Lead | null> {
-  return change((leads) => {
-    if (leads.length >= MAX_LEADS) return null;
+  return alone(async (tx) => {
+    if ((await tx.$count(people)) >= MAX_LEADS) return null;
     const lead = applyEdits(blank(), body);
-    leads.push(lead);
+    await tx.insert(people).values(asRow(lead));
     return lead;
   });
 }
@@ -188,8 +157,8 @@ export function create(body: Record<string, unknown>): Promise<Lead | null> {
  * notes past their limit throws a LeadError and nothing is saved.
  */
 export function update(id: string, body: Record<string, unknown>, note = ""): Promise<Lead | null> {
-  return change((leads) => {
-    const lead = leads.find((l) => l.id === id);
+  return alone(async (tx) => {
+    const lead = await find(tx, id);
     if (!lead) return null;
     const added = text(note, LIMITS.notes);
     if (added) {
@@ -200,25 +169,21 @@ export function update(id: string, body: Record<string, unknown>, note = ""): Pr
     }
     applyEdits(lead, body);
     lead.updatedAt = new Date().toISOString();
+    await tx.update(people).set(asRow(lead)).where(eq(people.id, id));
     return lead;
   });
 }
 
-export function remove(id: string): Promise<boolean> {
-  return change((leads) => {
-    const at = leads.findIndex((l) => l.id === id);
-    if (at < 0) return false;
-    leads.splice(at, 1);
-    return true;
-  });
-}
+/** Takes someone out, and everything said with them. */
+export const remove = async (id: string): Promise<boolean> => (await (await db()).delete(people).where(eq(people.id, id)).returning({ id: people.id })).length > 0;
 
 /** The person with this email address, if there is one. */
 export const byEmail = (leads: Lead[], email: string) => leads.find((l) => l.emails.includes(email.trim().toLowerCase())) ?? null;
 
 /** Adds leads from a file. `ids` says which new id each added lead's old one became, so what was said with them can follow. One whose name is already on the board is left alone, so importing the same file twice adds nothing. */
 export function importMany(rows: unknown[]): Promise<{ added: number; skipped: number; ids: Record<string, string> }> {
-  return change((leads) => {
+  return alone(async (tx) => {
+    const leads = await everyone(tx);
     const have = new Set(leads.map((l) => l.name.toLowerCase()));
     const ids: Record<string, string> = {};
     let added = 0, skipped = 0;
@@ -228,6 +193,7 @@ export function importMany(rows: unknown[]): Promise<{ added: number; skipped: n
       if (!lead.name || have.has(lead.name.toLowerCase()) || leads.length >= MAX_LEADS) { skipped++; continue; }
       have.add(lead.name.toLowerCase());
       leads.push(lead);
+      await tx.insert(people).values(asRow(lead));
       if (validId((row as { id?: unknown }).id)) ids[(row as { id: string }).id] = lead.id;
       added++;
     }

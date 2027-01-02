@@ -9,6 +9,7 @@ import { clearVisits, visitsTo } from "@/lib/showcase/visits";
 import { AssetError, keepLogos } from "@/lib/showcase/assets";
 import { NEAR, type Near, ConversationError, KINDS as TALK_KINDS, LIMITS as TALK_LIMITS, listAll, listFor, log, profile, remove as removeConversation, standings, suggest } from "@/lib/crm/conversations";
 import { passwordSet } from "@/lib/crm/access";
+import { errorLabel } from "@/lib/db/client";
 import { byEmail, CHANNELS, checkEdits, CLIENT_STAGES, create, get, LeadError, LIMITS, list, MAX_EMAILS, PARTNER_STAGES, STATUSES, update, validId, type Lead } from "@/lib/leads/store";
 import { applyEdits, blank, checkProposal, list as listPages, load as loadPage, proposalId, remove as removePage, save as savePage, validId as validPageId, type Rec } from "@/lib/prepitch/store";
 import { isProposal, urlFor } from "@/lib/prepitch/page";
@@ -680,7 +681,7 @@ export async function callTool(name: string, args: unknown, broke: (error: unkno
     return await HANDLERS[name]((args as Args) || {});
   } catch (e) {
     if (e instanceof ToolInputError) return fail(e.message);
-    console.error(`MCP tool ${name} failed`, e);
+    console.error(`MCP tool ${name} failed:`, errorLabel(e));
     broke(e);
     return fail("That could not be read or saved. Try again in a moment; if it keeps failing, tell Don.");
   }

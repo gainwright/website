@@ -1,12 +1,12 @@
 // The CRM's own link to Google Calendar: the app's client file, Don's permission, and the requests.
-// Both are uploaded or granted in the browser and kept in /data/crm/google.json. Nothing here is ever sent
-// to the page, and backups leave it out.
+// Both are uploaded or granted in the browser and kept in the database, in
+// crm_settings. Nothing here is ever sent to the page, and the CRM's own backup leaves it out.
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { origin } from "@/lib/mcp/config";
-import { jsonFile } from "./file";
+import { setting } from "./db";
 
 type Saved = { clientId?: string; clientSecret?: string; refreshToken?: string; account?: string; calendars?: string[]; lapsed?: boolean };
-const store = jsonFile<Saved>("google.json", () => ({}), (v): v is Saved => !!v && typeof v === "object" && !Array.isArray(v));
+const store = setting<Saved>("google", () => ({}), (v): v is Saved => !!v && typeof v === "object" && !Array.isArray(v));
 
 const AUTH = "https://accounts.google.com/o/oauth2/v2/auth";
 const TOKEN = "https://oauth2.googleapis.com/token";

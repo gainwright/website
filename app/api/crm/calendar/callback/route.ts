@@ -1,3 +1,4 @@
+import { errorLabel } from "@/lib/db/client";
 import { tellPrivately } from "@/lib/crash/private";
 import { signedIn } from "@/lib/crm/access";
 import { syncQuietly } from "@/lib/crm/calendar";
@@ -21,7 +22,7 @@ export async function GET(req: Request) {
     }
   } catch (e) {
     if (!(e instanceof CalendarError)) {
-      console.error("Connecting the calendar failed", e);
+      console.error("Connecting the calendar failed:", errorLabel(e));
       tellPrivately(e, req);
     }
     how = e instanceof CalendarError ? `failed/${encodeURIComponent(e.message)}` : "failed";

@@ -2,8 +2,6 @@
 import "./setup";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import path from "node:path";
 import { GET as backup } from "@/app/api/crm/backup/route";
 import { GET as weekGet, PUT as choose, DELETE as disconnect } from "@/app/api/crm/calendar/route";
 import { GET as callback } from "@/app/api/crm/calendar/callback/route";
@@ -11,6 +9,8 @@ import { POST as client } from "@/app/api/crm/calendar/client/route";
 import { POST as connect } from "@/app/api/crm/calendar/connect/route";
 import { DELETE as drop, POST as add, PUT as change } from "@/app/api/crm/calendar/events/route";
 import { newCookie, setPassword } from "@/lib/crm/access";
+import { db } from "@/lib/crm/db";
+import { crmSettings } from "@/lib/db/schema";
 import { fromLondon, londonOf, syncCalls, type View } from "@/lib/crm/calendar";
 import { listFor, log } from "@/lib/crm/conversations";
 import { create } from "@/lib/leads/store";
@@ -47,7 +47,7 @@ test("the client file: only Google's, only for a web app, only with our address"
   }
   assert.equal((await connect(req("POST"))).status, 400, "not before there is a file");
   assert.equal((await client(req("POST", FILE))).status, 200);
-  assert.ok(!readFileSync(path.join(process.env.CRM_DIR!, "google.json"), "utf8").includes("evil"), "the file's own addresses are not kept");
+  assert.ok(!JSON.stringify(await (await db()).select().from(crmSettings)).includes("evil"), "the file's own addresses are not kept");
 });
 
 test("connecting: only this browser's sign-in, and only with both permissions", async () => {

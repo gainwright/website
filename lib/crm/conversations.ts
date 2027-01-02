@@ -1,8 +1,10 @@
 // What has been said with each person: a short summary of every email, call and message, and a link to the
 // original. Also the people Claude came across who are not in the CRM, for Don to add or ignore.
 import { randomBytes } from "node:crypto";
-import { db, put, together } from "./db";
-import { jsonFile } from "./file";
+import { and, asc, eq, inArray } from "drizzle-orm";
+import type { Tx } from "@/lib/db/client";
+import { conversations, people, suggestions as putForward } from "@/lib/db/schema";
+import { alone, db } from "./db";
 
 export const KINDS = ["Email", "Call", "Meeting", "WhatsApp", "LinkedIn", "Note"] as const;
 export type Kind = (typeof KINDS)[number];
@@ -39,8 +41,9 @@ export const MAX_CONVERSATIONS = 20_000;
 const MAX_SUGGESTIONS = 2000;
 
 const newId = () => Array.from(randomBytes(12), (b) => "abcdefghjkmnpqrstuvwxyz23456789"[b % 31]).join("");
-const isList = (v: unknown): v is never[] => Array.isArray(v);
-const talks = jsonFile<Conversation[]>("conversations.json", () => [], isList);
+const asTalk = ({ position: _, ...row }: typeof conversations.$inferSelect) => ({ ...row, at: row.at.toISOString(), createdAt: row.createdAt.toISOString() }) as Conversation;
+const asRow = (c: Conversation) => ({ ...c, at: new Date(c.at), createdAt: new Date(c.createdAt) });
+const save = (d: Tx, c: Conversation) => d.update(conversations).set(asRow(c)).where(eq(conversations.id, c.id));
 
 export class ConversationError extends Error {}
 const FIELDS = ["at", "kind", "direction", "title", "summary", "link", "source", "needsReply"] as const;
@@ -51,7 +54,7 @@ export function readFields(body: Record<string, unknown>, base?: Conversation): 
   const str = (key: "title" | "summary" | "link" | "source") => {
     const v = body[key] === undefined ? (base?.[key] ?? "") : body[key];
     if (typeof v !== "string") throw new ConversationError(`${key}: must be text.`);
-    const s = key === "summary" ? v.replace(/\r\n?/g, "\n").trim() : v.replace(/\s+/g, " ").trim();
+    const s = (key === "summary" ? v.replace(/\r\n?/g, "\n") : v.replace(/\s+/g, " ")).replace(/\0/g, "").trim();
     if (s.length > LIMITS[key]) throw new ConversationError(`${key}: is ${s.length} characters; the most is ${LIMITS[key]}.`);
     return s;
   };
@@ -72,38 +75,44 @@ export function readFields(body: Record<string, unknown>, base?: Conversation): 
 }
 
 const newestFirst = (a: Conversation, b: Conversation) => b.at.localeCompare(a.at) || b.createdAt.localeCompare(a.createdAt);
-export const listAll = () => talks.read();
-export const listFor = async (personId: string) => (await talks.read()).filter((c) => c.personId === personId).sort(newestFirst);
+const everything = async (d: Tx) => (await d.select().from(conversations).orderBy(asc(conversations.position))).map(asTalk);
+export const listAll = async () => everything(await db());
+export const listFor = async (personId: string) => (await (await db()).select().from(conversations).where(eq(conversations.personId, personId)).orderBy(asc(conversations.position))).map(asTalk).sort(newestFirst);
 
 /** Adds entries in one save, or changes the one already there with the same person and source. All of them, or none. */
 export function log(rows: { personId: string; body: Record<string, unknown> }[]): Promise<{ entry: Conversation; added: boolean }[]> {
-  return talks.change((all) => {
-    const out = rows.map(({ personId, body }) => {
-      const source = typeof body.source === "string" ? body.source.replace(/\s+/g, " ").trim() : "";
-      const old = source ? all.find((c) => c.personId === personId && c.source === source) : undefined;
-      // What Don cleared stays cleared when the same email is logged again.
-      if (old) return { entry: Object.assign(old, readFields({ ...body, needsReply: old.needsReply && body.needsReply !== false }, old)), added: false };
-      if (all.length >= MAX_CONVERSATIONS) throw new ConversationError("The CRM is full.");
+  return alone(async (tx) => {
+    const out: { entry: Conversation; added: boolean }[] = [];
+    let room = MAX_CONVERSATIONS - (await tx.$count(conversations));
+    for (const { personId, body } of rows) {
+      const source = typeof body.source === "string" ? body.source.replace(/\s+/g, " ").replace(/\0/g, "").trim() : "";
+      const [found] = source ? await tx.select().from(conversations).where(and(eq(conversations.personId, personId), eq(conversations.source, source))).orderBy(asc(conversations.position)).limit(1) : [];
+      if (found) {
+        const old = asTalk(found);
+        // What Don cleared stays cleared when the same email is logged again.
+        const entry = { ...old, ...readFields({ ...body, needsReply: old.needsReply && body.needsReply !== false }, old) };
+        await save(tx, entry);
+        out.push({ entry, added: false });
+        continue;
+      }
+      if (room-- <= 0) throw new ConversationError("The CRM is full.");
       const entry: Conversation = { id: newId(), personId, ...readFields(body), createdAt: new Date().toISOString() };
-      all.push(entry);
-      return { entry, added: true };
-    });
+      await tx.insert(conversations).values(asRow(entry));
+      out.push({ entry, added: true });
+    }
     return out;
   });
 }
 export function change(id: string, body: Record<string, unknown>): Promise<Conversation | null> {
-  return talks.change((all) => {
-    const c = all.find((x) => x.id === id);
-    return c ? Object.assign(c, readFields(body, c)) : null;
+  return alone(async (tx) => {
+    const [found] = await tx.select().from(conversations).where(eq(conversations.id, id));
+    if (!found) return null;
+    const old = asTalk(found), entry = { ...old, ...readFields(body, old) };
+    await save(tx, entry);
+    return entry;
   });
 }
-const cut = (test: (c: Conversation) => boolean) => talks.change((all) => {
-  const keep = all.filter((c) => !test(c)), gone = all.length - keep.length;
-  all.splice(0, all.length, ...keep);
-  return gone;
-});
-export const remove = async (id: string) => (await cut((c) => c.id === id)) > 0;
-export const removeFor = (personId: string) => cut((c) => c.personId === personId);
+export const remove = async (id: string) => (await (await db()).delete(conversations).where(eq(conversations.id, id)).returning({ id: conversations.id })).length > 0;
 
 type Booked = Pick<Conversation, "personId" | "at" | "kind" | "title" | "link" | "source">;
 /** Makes the calls booked between two moments the same as the calendar's: adds, moves and takes off. Anything typed on an entry stays. */
@@ -111,16 +120,20 @@ export async function syncBooked(wanted: Booked[], from: string, to: string): Pr
   const mine = (c: Conversation, w: Booked) => c.personId === w.personId && c.source === w.source;
   const gone = (c: Conversation) => c.source.startsWith("calendar:") && c.at > from && c.at < to && !wanted.some((w) => mine(c, w));
   const differs = (c: Conversation, w: Booked) => c.at !== w.at || c.kind !== w.kind || c.title !== w.title || c.link !== w.link;
-  const now = await talks.read();
+  const settled = (all: Conversation[]) => !all.some(gone) && wanted.every((w) => all.some((c) => mine(c, w) && !differs(c, w)));
   // Most of the time nothing has changed, and nothing is written.
-  if (!now.some(gone) && wanted.every((w) => now.some((c) => mine(c, w) && !differs(c, w)))) return;
-  await talks.change((all) => {
-    const keep = all.filter((c) => !gone(c));
-    all.splice(0, all.length, ...keep);
-    for (const w of wanted) {
-      const old = all.find((c) => mine(c, w));
-      if (old) Object.assign(old, w);
-      else if (all.length < MAX_CONVERSATIONS) all.push({ id: newId(), direction: "", summary: "", needsReply: false, createdAt: new Date().toISOString(), ...w });
+  if (settled(await listAll())) return;
+  await alone(async (tx) => {
+    const all = await everything(tx), old = all.filter(gone).map((c) => c.id);
+    if (old.length) await tx.delete(conversations).where(inArray(conversations.id, old));
+    // Someone may have been deleted while Google was answering.
+    const here = new Set((await tx.select({ id: people.id }).from(people)).map((p) => p.id));
+    let room = MAX_CONVERSATIONS - (all.length - old.length);
+    for (const w of wanted.filter((x) => here.has(x.personId))) {
+      const was = all.find((c) => mine(c, w));
+      if (was) {
+        if (differs(was, w)) await save(tx, { ...was, ...w });
+      } else if (room-- > 0) await tx.insert(conversations).values(asRow({ id: newId(), direction: "", summary: "", needsReply: false, createdAt: new Date().toISOString(), ...w }));
     }
   });
 }
@@ -144,12 +157,9 @@ export function standings(all: Conversation[], now = new Date().toISOString()): 
 }
 
 /** Everyone ever put forward, oldest first. Blanks are left off. */
-const everyone = (): Suggestion[] =>
-  db().prepare("SELECT * FROM suggestions ORDER BY rowid").all().map((row) => {
-    const { near, staff, ignored, ...words } = row as Record<string, unknown>;
-    return { ...words, ...(near ? { near } : {}), ...(staff ? { staff } : {}), ignored: !!ignored } as Suggestion;
-  });
-export const suggestions = async () => everyone().filter((s) => !s.ignored);
+const everyone = async (d: Tx): Promise<Suggestion[]> =>
+  (await d.select().from(putForward).orderBy(asc(putForward.position))).map(({ position: _, near, staff, createdAt, ...row }) => ({ ...row, ...(near && { near }), ...(staff && { staff }), createdAt: createdAt.toISOString() }));
+export const suggestions = async () => (await everyone(await db())).filter((s) => !s.ignored);
 /** A LinkedIn address without its country, tracking or ending, so the same profile always compares equal. */
 export const profile = (url = "") => url.toLowerCase().replace(/^https:\/\/([a-z]+\.)?linkedin\.com/, "").replace(/[?#].*$/, "").replace(/\/+$/, "");
 /** By email address, then by LinkedIn profile, and by name only when neither can settle it. */
@@ -159,29 +169,32 @@ function same(a: Found, b: Found): boolean {
   return !a.email && !b.email && a.name.toLowerCase() === b.name.toLowerCase();
 }
 /** Keeps people Claude came across. Someone ignored is left as they are, and someone still waiting only has blanks filled in. Returns the ones that are new. */
-export async function suggest(rows: Found[]): Promise<Suggestion[]> {
-  const d = db();
-  return together(d, () => {
-    const all = everyone(), fresh: Suggestion[] = [];
-    for (const r of rows) {
+export function suggest(rows: Found[]): Promise<Suggestion[]> {
+  return alone(async (tx) => {
+    const all = await everyone(tx), fresh: Suggestion[] = [];
+    for (const given of rows) {
+      const r = Object.fromEntries(Object.entries(given).map(([key, v]) => [key, typeof v === "string" ? v.replace(/\0/g, "") : v])) as Found;
       const old = all.find((s) => same(s, r));
       if (old) {
         if (old.ignored) continue;
-        for (const [key, value] of Object.entries(r)) if (value && !old[key as keyof Found]) Object.assign(old, { [key]: value });
-        put(d, old);
+        const blanks = Object.fromEntries(Object.entries(r).filter(([key, value]) => value && !old[key as keyof Found]));
+        if (!Object.keys(blanks).length) continue;
+        Object.assign(old, blanks);
+        await tx.update(putForward).set(blanks).where(eq(putForward.id, old.id));
         continue;
       }
       if (all.length >= MAX_SUGGESTIONS) continue;
       const s: Suggestion = { id: newId(), ...r, createdAt: new Date().toISOString(), ignored: false };
-      put(d, s);
+      await tx.insert(putForward).values({ ...s, createdAt: new Date(s.createdAt) });
       all.push(s);
       fresh.push(s);
     }
     return fresh;
   });
 }
-const mark = (id: string, ignored: boolean) => db().prepare("UPDATE suggestions SET ignored = ? WHERE id = ? AND ignored = ?").run(Number(ignored), id, Number(!ignored)).changes > 0;
+const mark = async (id: string, ignored: boolean) =>
+  (await (await db()).update(putForward).set({ ignored }).where(and(eq(putForward.id, id), eq(putForward.ignored, !ignored))).returning({ id: putForward.id })).length > 0;
 /** Takes a suggestion off the list. It is kept, marked, so the same person is not suggested again. */
-export const settle = async (id: string) => mark(id, true);
+export const settle = (id: string) => mark(id, true);
 /** Puts back someone passed on by mistake. */
-export const restore = async (id: string) => mark(id, false);
+export const restore = (id: string) => mark(id, false);
