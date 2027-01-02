@@ -3,7 +3,9 @@
 // and nothing on a copy says which. The words are withheld here, not hidden on the page.
 import { list, type Lead } from "@/lib/leads/store";
 import { syncBooked, type Kind } from "./conversations";
-import { jsonFile } from "./file";
+import { errorLabel } from "@/lib/db/client";
+import { calendarLinks } from "@/lib/db/schema";
+import { db } from "./db";
 import { CalendarError, calendars, google, setup, type Calendar } from "./google";
 
 export const ZONE = "Europe/London";
@@ -24,7 +26,11 @@ export type View = {
 };
 
 // Which person an event is with, when Don has said so. An empty id means "no one", whatever the title says.
-const links = jsonFile<Record<string, string>>("calendar-links.json", () => ({}), (v): v is Record<string, string> => !!v && typeof v === "object" && !Array.isArray(v));
+const links = async () => Object.fromEntries((await (await db()).select().from(calendarLinks)).map((l) => [l.event, l.personId ?? ""]));
+async function linkTo(event: string, who: string) {
+  const personId = who || null;
+  await (await db()).insert(calendarLinks).values({ event, personId }).onConflictDoUpdate({ target: calendarLinks.event, set: { personId } });
+}
 const keyOf = (calendar: string, e: GoogleEvent) => `${calendar}|${e.recurringEventId || e.id}`;
 
 /* London time */
@@ -86,7 +92,7 @@ async function eventsIn(calendar: string, from: Date, to: Date): Promise<GoogleE
 /** Everything in the chosen calendars between two moments. The same thing in two calendars shows once, the original before a copy. */
 async function between(from: Date, to: Date, all: Calendar[]): Promise<View[]> {
   const chosen = (await setup()).calendars;
-  const [people, picked, ...found] = await Promise.all([list(), links.read(), ...chosen.map((c) => eventsIn(c, from, to))] as [Promise<Lead[]>, Promise<Record<string, string>>, ...Promise<GoogleEvent[]>[]]);
+  const [people, picked, ...found] = await Promise.all([list(), links(), ...chosen.map((c) => eventsIn(c, from, to))] as [Promise<Lead[]>, Promise<Record<string, string>>, ...Promise<GoogleEvent[]>[]]);
   const rows = found.flatMap((events, i) => events.map((e) => ({ e, calendar: chosen[i] }))).sort((a, b) => Number(isCopy(a.e)) - Number(isCopy(b.e)));
   const seen = new Set<string>(), out: View[] = [];
   for (const { e, calendar } of rows) {
@@ -130,7 +136,7 @@ export async function syncCalls(force = false): Promise<void> {
   return run;
 }
 /** The same, for a page that must not wait long or fail because Google is slow. */
-export const syncQuietly = (force = false) => Promise.race([syncCalls(force).catch((e) => console.error("Calendar sync failed", e)), new Promise<void>((done) => setTimeout(done, 3000).unref?.())]);
+export const syncQuietly = (force = false) => Promise.race([syncCalls(force).catch((e) => console.error("Calendar sync failed:", errorLabel(e))), new Promise<void>((done) => setTimeout(done, 3000).unref?.())]);
 
 /* changes */
 const text = (v: unknown, name: string, most: number) => {
@@ -168,7 +174,7 @@ export async function add(body: Record<string, unknown>) {
     ...(meet && { conferenceData: { createRequest: { requestId: crypto.randomUUID(), conferenceSolutionKey: { type: "hangoutsMeet" } } } }),
   });
   if (!made) throw new CalendarError("That calendar is no longer there.", 404);
-  if (person) await links.change((l) => void (l[keyOf(calendar, made)] = person));
+  if (person) await linkTo(keyOf(calendar, made), person);
   await syncQuietly(true);
 }
 async function eventAt(calendar: unknown, id: unknown): Promise<{ calendar: string; e: GoogleEvent }> {
@@ -192,7 +198,7 @@ export async function change(body: Record<string, unknown>) {
     await movable(calendar, e);
     if (!(await google("PATCH", `${at(calendar, e.id)}?sendUpdates=none`, patch))) throw new CalendarError("That is no longer in the calendar.", 404);
   }
-  if (person !== null) await links.change((l) => void (l[keyOf(calendar, e)] = person));
+  if (person !== null) await linkTo(keyOf(calendar, e), person);
   await syncQuietly(true);
 }
 /** Takes an event out of the calendar. For one that repeats, only that day's. */

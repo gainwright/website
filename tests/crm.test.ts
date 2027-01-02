@@ -18,11 +18,15 @@ import { GET as leadsGet } from "@/app/api/leads/route";
 import { DELETE as leadDrop, PUT as leadEdit } from "@/app/api/leads/[id]/route";
 import { POST as importFile } from "@/app/api/leads/import/route";
 import { listAll, listFor, log, standings, type Conversation } from "@/lib/crm/conversations";
-import { create, get, list, LEADS_DIR, update } from "@/lib/leads/store";
+import { eq } from "drizzle-orm";
+import { db } from "@/lib/crm/db";
+import { crmSettings, people } from "@/lib/db/schema";
+import { create, get, list, update } from "@/lib/leads/store";
 import { callTool } from "@/lib/mcp/tools";
 import { COOKIE, cookieValue } from "@/lib/prepitch/auth";
 
-const ACCESS = path.join(process.env.CRM_DIR!, "access.json");
+const password_ = eq(crmSettings.key, "password");
+const kept = async () => (await (await db()).select().from(crmSettings).where(password_))[0].value;
 const EDITOR = `${COOKIE}=${cookieValue()}`;
 let me = "";
 let n = 0;
@@ -53,7 +57,7 @@ test("the first time it takes the editor key, then a password, and after that on
   assert.equal(set.status, 200);
   me = cookieOf(set);
   assert.equal((await overview(req())).status, 200);
-  assert.ok(!readFileSync(ACCESS, "utf8").includes("long-enough-pass"));
+  assert.ok(!JSON.stringify(await kept()).includes("long-enough-pass"));
 
   // The editor key no longer opens anything here, and cannot choose the password again.
   for (const res of [await overview(req("GET", undefined, EDITOR)), await leadsGet(req("GET", undefined, EDITOR)), await backup(req("GET", undefined, EDITOR))]) {
@@ -76,15 +80,16 @@ test("changing the password signs other browsers out, and a forged or stale cook
   for (const bad of [`gw_crm=${Number(until) + 1}.${mark}`, `gw_crm=${until}.`, "gw_crm=1000000000000." + mark, "gw_crm=", "gw_crm=x.y"]) assert.equal((await overview(req("GET", undefined, bad))).status, 401, bad);
 });
 
-test("an access file that cannot be read keeps the CRM shut, and does not offer a new password", async () => {
-  const good = readFileSync(ACCESS);
-  for (const broken of ["", "{}", "[]", '{"salt":"a"}']) {
-    writeFileSync(ACCESS, broken);
+test("a saved password that cannot be read keeps the CRM shut, and does not offer a new password", async () => {
+  const good = await kept(), keep = async (value: unknown) => (await db()).update(crmSettings).set({ value }).where(password_);
+  for (const value of ["", {}, [], { salt: "a" }]) {
+    await keep(value);
+    const broken = JSON.stringify(value);
     assert.equal((await overview(req("GET", undefined, EDITOR))).status, 500, broken);
     assert.equal((await password(req("POST", { password: "a-new-password" }, EDITOR))).status, 500, broken);
-    assert.equal(readFileSync(ACCESS, "utf8"), broken, "left as it was");
+    assert.deepEqual(await kept(), value, "left as it was");
   }
-  writeFileSync(ACCESS, good);
+  await keep(good);
   assert.equal((await overview(req())).status, 200);
 });
 
@@ -205,31 +210,12 @@ test("people Scout found: facts filled in, passed on and put back, and kept with
   assert.equal(person.notes, "Managing Director, Leeds, 11 staff on LinkedIn");
 });
 
-test("the database: names from the old file come across once, and a broken file stops it", () => {
-  const dir = mkdtempSync(path.join(tmpdir(), "crm-db-"));
-  const run = () => JSON.parse(execFileSync(process.execPath, ["--import", "tsx", "--input-type=module", "-e", 'const { default: m } = await import("./lib/crm/conversations.ts").then((x) => ({ default: x.suggestions ? x : x.default })); console.log(JSON.stringify(await m.suggestions()));'], { env: { ...process.env, CRM_DIR: dir }, stdio: ["ignore", "pipe", "ignore"], encoding: "utf8" })) as { name: string }[];
-  const old = path.join(dir, "suggestions.json");
-  writeFileSync(old, "{}");
-  assert.throws(run);
-  writeFileSync(old, JSON.stringify([{ id: "a", name: "Waiting Wendy", email: "", company: "", why: "", createdAt: "2027-01-01", ignored: false }, { id: "b", name: "Passed Pat", email: "", company: "", why: "", createdAt: "2027-01-01", ignored: true }]));
-  assert.deepEqual(run().map((s) => s.name), ["Waiting Wendy"]);
-  assert.deepEqual(run().map((s) => s.name), ["Waiting Wendy"]);
-  assert.equal(statSync(path.join(dir, "crm.db")).mode & 0o777, 0o600);
-});
-
-test("winning someone puts them on the client board, and someone from before it is on it too", async () => {
+test("winning someone puts them on the client board", async () => {
   const p = (await create({ name: "Won", status: "Replied" }))!;
   assert.equal(p.clientStage, "");
   assert.equal((await update(p.id, { status: "Client" }))!.clientStage, "To start");
   await update(p.id, { clientStage: "Delivered" });
   assert.equal((await update(p.id, { status: "Client" }))!.clientStage, "Delivered");
-  const file = path.join(LEADS_DIR, "leads.json");
-  const { clientStage: _c, partnerStage: _p, emails: _e, phone: _h, linkedin: _l, ...old } = p;
-  writeFileSync(file, JSON.stringify([...JSON.parse(readFileSync(file, "utf8")), { ...old, id: "abcdefghjkmn", name: "Old Client", status: "Client" }]));
-  const got = (await get("abcdefghjkmn"))!;
-  assert.equal(got.clientStage, "In progress");
-  assert.deepEqual(got.emails, []);
-  assert.equal((await update(got.id, { status: "", partnerStage: "Asked" }))!.status, "");
 });
 
 test("a bad address is refused on the page, not dropped", async () => {
@@ -254,9 +240,8 @@ test("a backup read into an empty CRM brings everyone and everything back", asyn
   const saved = await (await backup(req())).json();
   const talks = (await listAll()).length;
   assert.ok(saved.leads.length > 3 && talks > 3);
-  rmSync(LEADS_DIR, { recursive: true });
-  mkdirSync(LEADS_DIR);
-  rmSync(path.join(process.env.CRM_DIR!, "conversations.json"));
+  await (await db()).delete(people);
+  assert.equal((await listAll()).length, 0, "what was said goes with them");
   // A spoilt file adds no one, so it can be put right and tried again.
   assert.equal((await importFile(req("POST", { ...saved, conversations: [...saved.conversations, { personId: "x" }] }))).status, 400);
   assert.equal((await list()).length, 0);

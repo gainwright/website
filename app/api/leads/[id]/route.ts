@@ -1,4 +1,3 @@
-import { removeFor } from "@/lib/crm/conversations";
 import { bodyOf, guarded, json } from "@/lib/crm/guard";
 import { checkEdits, remove, update, validId } from "@/lib/leads/store";
 
@@ -25,6 +24,5 @@ export const DELETE = (req: Request, { params }: Ctx) =>
   guarded(req, async () => {
     const { id } = await params;
     if (!validId(id) || !(await remove(id))) return missing();
-    await removeFor(id);
     return json({ ok: true });
   });

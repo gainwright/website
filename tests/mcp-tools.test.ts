@@ -1,11 +1,10 @@
 // The four lead tools, run against a fresh, empty lead file, and checked against what the board's own
 // API then returns.
-import { LEADS_FILE } from "./setup";
+import "./setup";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { callTool, TOOLS } from "@/lib/mcp/tools";
-import { blank, create, type Lead } from "@/lib/leads/store";
+import { blank, create, get, type Lead } from "@/lib/leads/store";
 import { GET as boardList } from "@/app/api/leads/route";
 import { CRM_COOKIE, newCookie, passwordSet, setPassword } from "@/lib/crm/access";
 
@@ -37,9 +36,8 @@ test("add_lead with only a name saves a lead exactly like the board would", asyn
   const { id: _i, createdAt: _c, updatedAt: _u, ...defaults } = blank();
   assert.deepEqual(rest, { ...defaults, name: "Sarah Jones" });
   assert.ok(createdAt && updatedAt);
-  // Saved in the board's own file, and returned by the board's own API.
-  const saved = JSON.parse(readFileSync(LEADS_FILE, "utf8")) as Lead[];
-  assert.deepEqual(saved.find((l) => l.id === id), lead);
+  // Saved in the database just so, and returned by the board's own API.
+  assert.deepEqual(await get(id), lead);
   assert.deepEqual((await onBoard()).find((l) => l.id === id), lead);
 });
 

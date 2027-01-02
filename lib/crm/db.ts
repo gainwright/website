@@ -1,78 +1,53 @@
-// The CRM's database: one SQLite file on the data volume, using the SQLite built into Node. It holds the
-// people put forward for Don to keep or pass on.
-import { chmodSync, mkdirSync, readFileSync } from "node:fs";
-import path from "node:path";
-import { DatabaseSync, type SQLInputValue } from "node:sqlite";
-import { CRM_DIR } from "./file";
+// How the CRM uses the database (lib/db/). Everything it keeps is there: people, conversations, calendar links,
+// people put forward, its password and its link to Google.
+import { eq, sql } from "drizzle-orm";
+import { getDb, type Db, type Tx } from "@/lib/db/client";
+import { crmSettings } from "@/lib/db/schema";
+import { bringOver } from "./old-files";
 
-const COLUMNS = ["id", "name", "email", "company", "why", "linkedin", "link", "comment", "message", "near", "via", "role", "place", "staff", "createdAt", "ignored"] as const;
-type Row = Partial<Record<(typeof COLUMNS)[number], unknown>>;
-
-// Kept on globalThis: the server may load this module more than once, and every copy should share one connection.
-const open = globalThis as { __crmDb?: DatabaseSync };
-
-export function db(): DatabaseSync {
-  if (open.__crmDb) return open.__crmDb;
-  mkdirSync(CRM_DIR, { recursive: true });
-  const file = path.join(CRM_DIR, "crm.db");
-  const d = new DatabaseSync(file);
-  try {
-    chmodSync(file, 0o600);
-    d.exec("PRAGMA busy_timeout = 5000; PRAGMA journal_mode = WAL");
-    setUp(d);
-  } catch (e) {
-    d.close();
-    throw e;
-  }
-  return (open.__crmDb = d);
-}
-
-/** Runs `fn` so that all of it is saved, or none. */
-export function together<R>(d: DatabaseSync, fn: () => R): R {
-  d.exec("BEGIN IMMEDIATE");
-  try {
-    const out = fn();
-    d.exec("COMMIT");
-    return out;
-  } catch (e) {
-    d.exec("ROLLBACK");
-    throw e;
-  }
-}
-
-function setUp(d: DatabaseSync) {
-  together(d, () => {
-    if ((d.prepare("PRAGMA user_version").get() as { user_version: number }).user_version > 0) return;
-    d.exec(`CREATE TABLE suggestions (
-      id TEXT PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL DEFAULT '', company TEXT NOT NULL DEFAULT '', why TEXT NOT NULL DEFAULT '',
-      linkedin TEXT NOT NULL DEFAULT '', link TEXT NOT NULL DEFAULT '', comment TEXT NOT NULL DEFAULT '', message TEXT NOT NULL DEFAULT '',
-      near TEXT CHECK (near IN ('connected', 'mutual', 'commented')), via TEXT NOT NULL DEFAULT '', role TEXT NOT NULL DEFAULT '', place TEXT NOT NULL DEFAULT '',
-      staff INTEGER CHECK (staff > 0), createdAt TEXT NOT NULL, ignored INTEGER NOT NULL DEFAULT 0
-    ) STRICT`);
-    for (const row of before()) put(d, row);
-    d.exec("PRAGMA user_version = 1");
+/** Any fixed number: changes that read before they write take turns under it, across servers too. */
+const CHANGE_LOCK = 7_302_118_053;
+const inTurn = <R>(d: Db, fn: (tx: Tx) => Promise<R>): Promise<R> =>
+  d.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(${CHANGE_LOCK})`);
+    return fn(tx);
   });
-}
 
-/** These were kept in a file until January 2027. It is read in once and left where it is. */
-function before(): Row[] {
-  let raw: string;
-  try {
-    raw = readFileSync(path.join(CRM_DIR, "suggestions.json"), "utf8");
-  } catch (e) {
-    // Only a missing file means there was nothing. Anything else stops here, so no names are lost.
-    if ((e as NodeJS.ErrnoException).code === "ENOENT") return [];
-    throw e;
+// The first use, not the start of the server, brings the old files over: until then another copy of the server may still be saving to them.
+const holder = globalThis as { __crmReady?: Promise<Db> };
+export function db(): Promise<Db> {
+  if (!holder.__crmReady) {
+    const ready = getDb().then(async (d) => {
+      await inTurn(d, bringOver);
+      return d;
+    });
+    holder.__crmReady = ready;
+    ready.catch(() => {
+      if (holder.__crmReady === ready) holder.__crmReady = undefined;
+    });
   }
-  const rows: unknown = JSON.parse(raw);
-  if (!Array.isArray(rows)) throw new Error("suggestions.json is not in the shape expected");
-  return rows;
+  return holder.__crmReady;
 }
 
-/** Adds a suggestion, or saves it again. */
-export function put(d: DatabaseSync, row: Row) {
-  const given = COLUMNS.filter((c) => row[c] !== undefined);
-  const values = given.map((c) => (c === "ignored" ? Number(row[c]) : row[c])) as SQLInputValue[];
-  d.prepare(`INSERT INTO suggestions (${given.join(", ")}) VALUES (${given.map(() => "?").join(", ")})
-    ON CONFLICT (id) DO UPDATE SET ${given.map((c) => `${c} = excluded.${c}`).join(", ")}`).run(...values);
+/** Runs `fn` with nothing else changing the CRM meanwhile. All of it is saved, or none. */
+export const alone = async <R>(fn: (tx: Tx) => Promise<R>): Promise<R> => inTurn(await db(), fn);
+
+/** One row of settings, read whole and written whole. */
+export function setting<T extends object>(key: string, empty: () => T, valid: (v: unknown) => v is T) {
+  async function load(d: Tx): Promise<T> {
+    const [row] = await d.select().from(crmSettings).where(eq(crmSettings.key, key));
+    if (!row) return empty();
+    // Never treated as empty: that would offer a new password to whoever asked first.
+    if (!valid(row.value)) throw new Error(`The setting "${key}" is not in the shape expected`);
+    return row.value;
+  }
+  return {
+    read: async (): Promise<T> => load(await db()),
+    change: <R>(fn: (data: T) => R | Promise<R>): Promise<R> =>
+      alone(async (tx) => {
+        const value = await load(tx), out = await fn(value);
+        await tx.insert(crmSettings).values({ key, value }).onConflictDoUpdate({ target: crmSettings.key, set: { value } });
+        return out;
+      }),
+  };
 }

@@ -1,14 +1,14 @@
 // Who may open the CRM. It holds what people wrote to us, so it has a password of its own: the editor key
 // alone does not open it. The editor key is only needed once, to choose that password.
 import { createHmac, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
-import { jsonFile } from "./file";
+import { setting } from "./db";
 
 type Access = { salt?: string; hash?: string; secret?: string };
 export const CRM_COOKIE = "gw_crm";
 export const COOKIE_DAYS = 60;
 export const MIN_PASSWORD = 10;
 
-const store = jsonFile<Access>("access.json", () => ({}), (v): v is Access => {
+const store = setting<Access>("password", () => ({}), (v): v is Access => {
   if (!v || typeof v !== "object" || Array.isArray(v)) return false;
   const a = v as Access;
   return [a.salt, a.hash, a.secret].every((x) => typeof x === "string" && x.length >= 32);
@@ -16,7 +16,7 @@ const store = jsonFile<Access>("access.json", () => ({}), (v): v is Access => {
 const derive = (password: string, salt: string) => new Promise<Buffer>((done, fail) => scrypt(password, salt, 32, (e, key) => (e ? fail(e) : done(key))));
 const same = (a: Buffer, b: Buffer) => a.length === b.length && timingSafeEqual(a, b);
 
-/** Throws if the file is there but cannot be read, so a fault never looks like "not set yet". */
+/** Throws if it is there but cannot be read, so a fault never looks like "not set yet". */
 export const passwordSet = async () => !!(await store.read()).hash;
 
 export async function passwordMatches(given: string): Promise<boolean> {
