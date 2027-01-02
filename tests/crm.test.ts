@@ -2,7 +2,9 @@
 import "./setup";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { GET as overview } from "@/app/api/crm/route";
 import { POST as login } from "@/app/api/crm/login/route";
@@ -183,6 +185,36 @@ test("someone asking for help: kept with the post and the words to send, and nev
   for (const part of [asker.why, post, asker.comment, asker.message]) assert.ok(person.notes.includes(part), part);
   await settle(req("POST", { action: "ignore" }), at(second.id));
   assert.deepEqual(await names([asker, { ...asker, name: "Ann Renamed", linkedin: "https://uk.linkedin.com/in/asking-ann/" }]), []);
+});
+
+test("people Scout found: facts filled in, passed on and put back, and kept with how Don knows them", async () => {
+  const sam = { name: "Scouted Sam", company: "Sam's Joinery", linkedin: "https://www.linkedin.com/in/scouted-sam", near: "commented", via: "Known One", role: "Managing Director", place: "Leeds", staff: 11 };
+  const waiting = async () => ((await (await overview(req())).json()).suggestions as { id: string; name: string; staff: number }[]).filter((s) => s.name === sam.name);
+  for (const wrong of [{ near: "friend" }, { staff: 0 }, { staff: "11" }, { linkedin: "" }]) assert.ok((await tool("suggest_people", { people: [{ ...sam, ...wrong }] })).text.includes(Object.keys(wrong)[0] + ":"), JSON.stringify(wrong));
+  await tool("suggest_people", { people: [{ name: sam.name, linkedin: sam.linkedin }] });
+  assert.deepEqual((await tool("suggest_people", { people: [sam] })).data.suggested, []);
+  const [first, ...others] = await waiting();
+  assert.equal(others.length, 0);
+  assert.equal(first.staff, 11, "what was blank is filled in");
+  await settle(req("POST", { action: "ignore" }), at(first.id));
+  assert.deepEqual(await waiting(), []);
+  assert.equal((await settle(req("POST", { action: "restore" }), at(first.id))).status, 200);
+  assert.equal((await settle(req("POST", { action: "restore" }), at(first.id))).status, 404);
+  const { person } = await (await settle(req("POST", { action: "add" }), at(first.id))).json();
+  assert.equal(person.relationship, "Commented on Known One's LinkedIn post");
+  assert.equal(person.notes, "Managing Director, Leeds, 11 staff on LinkedIn");
+});
+
+test("the database: names from the old file come across once, and a broken file stops it", () => {
+  const dir = mkdtempSync(path.join(tmpdir(), "crm-db-"));
+  const run = () => JSON.parse(execFileSync(process.execPath, ["--import", "tsx", "--input-type=module", "-e", 'const { default: m } = await import("./lib/crm/conversations.ts").then((x) => ({ default: x.suggestions ? x : x.default })); console.log(JSON.stringify(await m.suggestions()));'], { env: { ...process.env, CRM_DIR: dir }, stdio: ["ignore", "pipe", "ignore"], encoding: "utf8" })) as { name: string }[];
+  const old = path.join(dir, "suggestions.json");
+  writeFileSync(old, "{}");
+  assert.throws(run);
+  writeFileSync(old, JSON.stringify([{ id: "a", name: "Waiting Wendy", email: "", company: "", why: "", createdAt: "2027-01-01", ignored: false }, { id: "b", name: "Passed Pat", email: "", company: "", why: "", createdAt: "2027-01-01", ignored: true }]));
+  assert.deepEqual(run().map((s) => s.name), ["Waiting Wendy"]);
+  assert.deepEqual(run().map((s) => s.name), ["Waiting Wendy"]);
+  assert.equal(statSync(path.join(dir, "crm.db")).mode & 0o777, 0o600);
 });
 
 test("winning someone puts them on the client board, and someone from before it is on it too", async () => {

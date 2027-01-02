@@ -1,6 +1,7 @@
 // What has been said with each person: a short summary of every email, call and message, and a link to the
 // original. Also the people Claude came across who are not in the CRM, for Don to add or ignore.
 import { randomBytes } from "node:crypto";
+import { db, put, together } from "./db";
 import { jsonFile } from "./file";
 
 export const KINDS = ["Email", "Call", "Meeting", "WhatsApp", "LinkedIn", "Note"] as const;
@@ -26,17 +27,20 @@ export type Suggestion = {
   id: string; name: string; email: string; company: string; why: string; createdAt: string; ignored: boolean;
   /** Only for someone found asking for help in public: their profile, the post, and words for Don to send by hand. */
   linkedin?: string; link?: string; comment?: string; message?: string;
+  /** Only for someone Scout found: what they run, and how Don is near them. `via` names the connection whose post they commented on. */
+  near?: Near; via?: string; role?: string; place?: string; staff?: number;
 };
+export const NEAR = ["connected", "mutual", "commented"] as const;
+export type Near = (typeof NEAR)[number];
 export type Found = Omit<Suggestion, "id" | "createdAt" | "ignored">;
 
-export const LIMITS = { title: 200, summary: 3000, link: 500, source: 200, why: 400, name: 120, company: 120, comment: 1000, message: 1500 } as const;
+export const LIMITS = { title: 200, summary: 3000, link: 500, source: 200, why: 400, name: 120, company: 120, comment: 1000, message: 1500, via: 120, role: 120, place: 120 } as const;
 export const MAX_CONVERSATIONS = 20_000;
 const MAX_SUGGESTIONS = 2000;
 
 const newId = () => Array.from(randomBytes(12), (b) => "abcdefghjkmnpqrstuvwxyz23456789"[b % 31]).join("");
 const isList = (v: unknown): v is never[] => Array.isArray(v);
 const talks = jsonFile<Conversation[]>("conversations.json", () => [], isList);
-const found = jsonFile<Suggestion[]>("suggestions.json", () => [], isList);
 
 export class ConversationError extends Error {}
 const FIELDS = ["at", "kind", "direction", "title", "summary", "link", "source", "needsReply"] as const;
@@ -139,7 +143,13 @@ export function standings(all: Conversation[], now = new Date().toISOString()): 
   return out;
 }
 
-export const suggestions = async () => (await found.read()).filter((s) => !s.ignored);
+/** Everyone ever put forward, oldest first. Blanks are left off. */
+const everyone = (): Suggestion[] =>
+  db().prepare("SELECT * FROM suggestions ORDER BY rowid").all().map((row) => {
+    const { near, staff, ignored, ...words } = row as Record<string, unknown>;
+    return { ...words, ...(near ? { near } : {}), ...(staff ? { staff } : {}), ignored: !!ignored } as Suggestion;
+  });
+export const suggestions = async () => everyone().filter((s) => !s.ignored);
 /** A LinkedIn address without its country, tracking or ending, so the same profile always compares equal. */
 export const profile = (url = "") => url.toLowerCase().replace(/^https:\/\/([a-z]+\.)?linkedin\.com/, "").replace(/[?#].*$/, "").replace(/\/+$/, "");
 /** By email address, then by LinkedIn profile, and by name only when neither can settle it. */
@@ -148,24 +158,30 @@ function same(a: Found, b: Found): boolean {
   if (a.linkedin && b.linkedin) return profile(a.linkedin) === profile(b.linkedin);
   return !a.email && !b.email && a.name.toLowerCase() === b.name.toLowerCase();
 }
-/** Keeps people Claude came across. Someone already suggested, or ignored, is left as they are. Returns the ones that are new. */
-export function suggest(rows: Found[]): Promise<Suggestion[]> {
-  return found.change((all) => {
-    const fresh: Suggestion[] = [];
+/** Keeps people Claude came across. Someone ignored is left as they are, and someone still waiting only has blanks filled in. Returns the ones that are new. */
+export async function suggest(rows: Found[]): Promise<Suggestion[]> {
+  const d = db();
+  return together(d, () => {
+    const all = everyone(), fresh: Suggestion[] = [];
     for (const r of rows) {
-      if (all.some((s) => same(s, r)) || all.length >= MAX_SUGGESTIONS) continue;
-      const s = { id: newId(), ...r, createdAt: new Date().toISOString(), ignored: false };
+      const old = all.find((s) => same(s, r));
+      if (old) {
+        if (old.ignored) continue;
+        for (const [key, value] of Object.entries(r)) if (value && !old[key as keyof Found]) Object.assign(old, { [key]: value });
+        put(d, old);
+        continue;
+      }
+      if (all.length >= MAX_SUGGESTIONS) continue;
+      const s: Suggestion = { id: newId(), ...r, createdAt: new Date().toISOString(), ignored: false };
+      put(d, s);
       all.push(s);
       fresh.push(s);
     }
     return fresh;
   });
 }
+const mark = (id: string, ignored: boolean) => db().prepare("UPDATE suggestions SET ignored = ? WHERE id = ? AND ignored = ?").run(Number(ignored), id, Number(!ignored)).changes > 0;
 /** Takes a suggestion off the list. It is kept, marked, so the same person is not suggested again. */
-export function settle(id: string): Promise<Suggestion | null> {
-  return found.change((all) => {
-    const s = all.find((x) => x.id === id && !x.ignored);
-    if (s) s.ignored = true;
-    return s ?? null;
-  });
-}
+export const settle = async (id: string) => mark(id, true);
+/** Puts back someone passed on by mistake. */
+export const restore = async (id: string) => mark(id, false);

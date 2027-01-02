@@ -99,7 +99,7 @@
       h("div",{class:"acts"},[s.link?h("a",{href:s.link, target:"_blank", rel:"noopener noreferrer", text:"Open post"}):null, s.linkedin?h("a",{href:s.linkedin, target:"_blank", rel:"noopener noreferrer", text:"Profile"}):null, link("Keep",settle(s,"add")), link("Pass",settle(s,"ignore"))])])]);
   }
   function drawToday(){
-    var asking=D.suggestions.filter(function(s){ return s.link; }), near=D.suggestions.filter(function(s){ return !s.link && s.linkedin; }), names=D.suggestions.filter(function(s){ return !s.link && !s.linkedin; });
+    var left=D.suggestions.filter(function(s){ return !s.done; }), asking=left.filter(function(s){ return s.link; }), near=left.filter(function(s){ return !s.link && s.linkedin && (s.message || !s.near); }), names=left.filter(function(s){ return !s.link && !s.linkedin; });
     var ps=D.people, soon=new Date(Date.now()+14*864e5).toISOString();
     var waiting=ps.filter(function(p){ return standing(p).waiting && p.status!=="No / closed"; }).sort(function(a,b){ return standing(a).waiting.at.localeCompare(standing(b).waiting.at); });
     var chase=ps.filter(function(p){ return p.followUp && p.followUp<=today() && p.status!=="No / closed"; }).sort(function(a,b){ return a.followUp.localeCompare(b.followUp); });
@@ -118,6 +118,41 @@
         loose.length?panel("quiet","No next step",loose.map(function(p){ return row(p, p.status, false, "", [link("Chase in 3 days",function(){ later(p,3); }), link("Next week",function(){ later(p,7); })]); }),""):null,
         names.length?panel("new","New names",names.map(function(s){
           return h("div",{class:"row"},[face(s.name), h("div",{class:"body"},[h("b",{text:s.name+(s.company?", "+s.company:"")}), h("p",{text:[s.why,s.email].filter(Boolean).join(" · ")}), h("div",{class:"acts"},[link("Add",settle(s,"add")), link("Ignore",settle(s,"ignore"))])])]); }),""):null])]);
+  }
+
+  /* scout: heads of small firms, to keep or pass on. The filters live in the address, so a refresh keeps them. */
+  var NEAR={connected:"Connected to you", mutual:"Shares a connection", commented:"Commented on a connection's post"};
+  var SIZES={"5":["1 to 5 staff",1,5], "20":["6 to 20 staff",6,20], "50":["21 to 50 staff",21,50]};
+  function drawScout(){
+    var at=new URLSearchParams(location.hash.split("?")[1]||""), limit=30, list=h("div",{class:"scout"}), more=h("button",{class:"btn ghost", type:"button", text:"Show more", onclick:function(){ limit+=30; fill(); }});
+    var all=D.suggestions.filter(function(s){ return s.near; }).sort(function(a,b){ return Object.keys(NEAR).indexOf(a.near)-Object.keys(NEAR).indexOf(b.near) || a.name.localeCompare(b.name); });
+    function pick(key, label, first, options){ var el=h("select",{"aria-label":label, onchange:function(){ set(key, el.value); }},[h("option",{value:"", text:first})].concat(options.map(function(o){ return h("option",{value:o[0], text:o[1]}); }))); el.value=at.get(key)||""; if(el.selectedIndex<0) el.value=""; return el; }
+    function set(key, value){ value?at.set(key,value):at.delete(key); history.replaceState(null,"","#/scout"+(String(at)?"?"+at:"")); limit=30; fill(); }
+    function item(s){
+      var row=h("div",{class:"found"}), acts;
+      function act(action, then){ return function(){ acts.querySelectorAll("button").forEach(function(b){ b.disabled=true; }); api("POST","/api/crm/suggestions/"+s.id,{action:action}).then(function(r){ if(!r.ok) return failed(r); then(r); }); }; }
+      function open(){ s.done=null; row.classList.remove("done"); put([s.message?copy("Copy message",s.message):null, link("Keep",act("add",function(r){ s.done=r.person; D.people=D.people.filter(function(p){ return p.id!==r.person.id; }).concat(r.person); kept(); })), link("Pass",act("ignore",function(){ s.done=true; passed(); }))]); }
+      function kept(){ row.classList.add("done"); put([h("span",{role:"status", text:"Kept"}), h("a",{href:"#/person/"+s.done.id, text:"Open"})]); }
+      function passed(){ row.classList.add("done"); put([h("span",{role:"status", text:"Passed"}), link("Undo",act("restore",open))]); }
+      function put(kids){ acts.textContent=""; kids.forEach(function(k){ if(k) acts.appendChild(k); }); }
+      acts=h("div",{class:"acts"});
+      [h("a",{class:"name", href:s.linkedin, target:"_blank", rel:"noopener noreferrer", text:s.name}),
+        h("span",{class:"job", text:[s.role,s.company].filter(Boolean).join(", ")}), h("span",{class:"where", text:[s.place, s.staff?s.staff+" staff":""].filter(Boolean).join(", ")}),
+        h("span",{class:"near", text:s.via?"Commented on "+s.via+"'s post":NEAR[s.near]}), acts].forEach(function(n){ row.appendChild(n); });
+      s.done?(s.done===true?passed():kept()):open();
+      return row;
+    }
+    function fill(){
+      var q=(at.get("find")||"").trim().toLowerCase(), size=SIZES[at.get("size")], near=at.get("near");
+      var fits=all.filter(function(s){ return (!NEAR[near] || s.near===near) && (!size || s.staff>=size[1] && s.staff<=size[2]) && (!q || [s.name,s.company,s.role,s.place,s.via].join(" ").toLowerCase().indexOf(q)>=0); });
+      list.textContent=""; fits.slice(0,limit).forEach(function(s){ list.appendChild(item(s)); });
+      if(!fits.length) list.appendChild(h("p",{class:"muted", text:"No one matches that."}));
+      more.hidden=fits.length<=limit;
+    }
+    if(!all.length) return show([h("h1",{text:"Scout"}), said(), h("p",{text:"Scout finds people who run small businesses and are close to you on LinkedIn. Ask Claude to run Scout and they'll appear here."})]);
+    var find=h("input",{type:"search", placeholder:"Search name, firm or town", "aria-label":"Search name, firm or town", oninput:function(){ set("find",find.value); }}); find.value=at.get("find")||"";
+    fill();
+    show([h("h1",{text:"Scout"}), said(), h("div",{class:"filters"},[find, pick("near","How you know them","Everyone",Object.keys(NEAR).map(function(k){ return [k,NEAR[k]]; })), pick("size","Firm size","Any size",Object.keys(SIZES).map(function(k){ return [k,SIZES[k][0]]; }))]), list, more]);
   }
 
   /* boards */
@@ -365,9 +400,9 @@
   function draw(){
     if(!D) return;
     turn++;
-    var at=(location.hash.replace(/^#\/?/,"")||"today").split("/");
+    var at=(location.hash.replace(/^#\/?/,"").split("?")[0]||"today").split("/");
     [].forEach.call(document.querySelectorAll("header nav a"), function(a){ var on=a.getAttribute("href")==="#/"+(at[0]==="person"?"people":at[0]); on?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"); });
-    if(at[0]==="boards") drawBoard(at[1]); else if(at[0]==="people") drawPeople(); else if(at[0]==="person") drawPerson(at[1]); else if(at[0]==="calendar") drawCalendar(at[1], at[2], at[3]); else drawToday();
+    if(at[0]==="boards") drawBoard(at[1]); else if(at[0]==="scout") drawScout(); else if(at[0]==="people") drawPeople(); else if(at[0]==="person") drawPerson(at[1]); else if(at[0]==="calendar") drawCalendar(at[1], at[2], at[3]); else drawToday();
   }
   window.addEventListener("hashchange", function(){ draw(); window.scrollTo(0,0); });
   // Left open overnight, it catches up when looked at again. Not while a form is open.
