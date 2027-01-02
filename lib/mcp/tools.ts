@@ -7,7 +7,7 @@
 import { setup as calendarSetup } from "@/lib/crm/google";
 import { clearVisits, visitsTo } from "@/lib/showcase/visits";
 import { AssetError, keepLogos } from "@/lib/showcase/assets";
-import { ConversationError, KINDS as TALK_KINDS, LIMITS as TALK_LIMITS, listAll, listFor, log, profile, remove as removeConversation, standings, suggest } from "@/lib/crm/conversations";
+import { NEAR, type Near, ConversationError, KINDS as TALK_KINDS, LIMITS as TALK_LIMITS, listAll, listFor, log, profile, remove as removeConversation, standings, suggest } from "@/lib/crm/conversations";
 import { passwordSet } from "@/lib/crm/access";
 import { byEmail, CHANNELS, checkEdits, CLIENT_STAGES, create, get, LeadError, LIMITS, list, MAX_EMAILS, PARTNER_STAGES, STATUSES, update, validId, type Lead } from "@/lib/leads/store";
 import { applyEdits, blank, checkProposal, list as listPages, load as loadPage, proposalId, remove as removePage, save as savePage, validId as validPageId, type Rec } from "@/lib/prepitch/store";
@@ -235,10 +235,14 @@ export const TOOLS = [
             properties: {
               name: { type: "string", minLength: 1, maxLength: TALK_LIMITS.name }, email: { type: "string", maxLength: 254 }, company: { type: "string", maxLength: TALK_LIMITS.company },
               why: { type: "string", maxLength: TALK_LIMITS.why, description: "One line: how they came up." },
-              linkedin: { type: "string", maxLength: LIMITS.linkedin, description: "Their LinkedIn profile, starting https://. Without a link they then show under \"People to message\"." },
+              linkedin: { type: "string", maxLength: LIMITS.linkedin, description: "Their LinkedIn profile, starting https://. With a message and no link they then show under \"People to message\"." },
               link: { type: "string", maxLength: TALK_LIMITS.link, description: "The LinkedIn post where they asked for help, starting https://. They then show under \"Asking for help\"." },
               comment: { type: "string", maxLength: TALK_LIMITS.comment, description: "A comment for Don to post under it by hand." },
               message: { type: "string", maxLength: TALK_LIMITS.message, description: "A first message for Don to send by hand once connected." },
+              near: { type: "string", enum: [...NEAR], description: "For heads of small firms Scout found: how Don is near them. Needs linkedin. They then show on the CRM's Scout page." },
+              via: { type: "string", maxLength: TALK_LIMITS.via, description: "With near \"commented\": whose post they commented on." },
+              role: { type: "string", maxLength: TALK_LIMITS.role, description: "Their job title." }, place: { type: "string", maxLength: TALK_LIMITS.place, description: "Town or city." },
+              staff: { type: "integer", minimum: 1, description: "How many staff the firm has on LinkedIn. Leave out if not known." },
             },
             required: ["name"], additionalProperties: false,
           },
@@ -455,14 +459,18 @@ async function suggestPeople(args: Args): Promise<ToolResult> {
   await mustBeLocked();
   const leads = await list();
   const rows = rowsOf(args, "people").map((row, i) => {
-    only(row, ["name", "email", "company", "why", "linkedin", "link", "comment", "message"]);
-    const text = (key: "name" | "company" | "why" | "email" | "linkedin" | "link" | "comment" | "message", max: number, lines = false) => {
+    only(row, ["name", "email", "company", "why", "linkedin", "link", "comment", "message", "near", "via", "role", "place", "staff"]);
+    const text = (key: "name" | "company" | "why" | "email" | "linkedin" | "link" | "comment" | "message" | "via" | "role" | "place", max: number, lines = false) => {
       const v = row[key] ?? "";
       if (typeof v !== "string" || v.trim().length > max) throw new ToolInputError(`people[${i}].${key}: must be text of at most ${max} characters.`);
       return lines ? v.replace(/\r\n?/g, "\n").trim() : v.replace(/\s+/g, " ").trim();
     };
     const p = { name: text("name", TALK_LIMITS.name), email: text("email", 254).toLowerCase(), company: text("company", TALK_LIMITS.company), why: text("why", TALK_LIMITS.why),
-      linkedin: text("linkedin", LIMITS.linkedin), link: text("link", TALK_LIMITS.link), comment: text("comment", TALK_LIMITS.comment, true), message: text("message", TALK_LIMITS.message, true) };
+      linkedin: text("linkedin", LIMITS.linkedin), link: text("link", TALK_LIMITS.link), comment: text("comment", TALK_LIMITS.comment, true), message: text("message", TALK_LIMITS.message, true),
+      via: text("via", TALK_LIMITS.via), role: text("role", TALK_LIMITS.role), place: text("place", TALK_LIMITS.place), near: row.near as Near | undefined, staff: row.staff as number | undefined };
+    if (p.near !== undefined && !NEAR.includes(p.near)) throw new ToolInputError(`people[${i}].near: must be one of: ${NEAR.join(", ")}.`);
+    if (p.near && !p.linkedin) throw new ToolInputError(`people[${i}].linkedin: needed with near.`);
+    if (p.staff !== undefined && !(Number.isInteger(p.staff) && p.staff > 0)) throw new ToolInputError(`people[${i}].staff: must be a whole number above 0.`);
     if (!p.name) throw new ToolInputError(`people[${i}].name: required.`);
     if (p.email && checkEdits({ emails: [p.email] }).length) throw new ToolInputError(`people[${i}].email: not an email address.`);
     for (const key of ["linkedin", "link"] as const) if (p[key] && checkEdits({ linkedin: p[key].slice(0, LIMITS.linkedin) }).length) throw new ToolInputError(`people[${i}].${key}: must be an https://linkedin.com address.`);
